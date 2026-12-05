@@ -56,7 +56,7 @@ export async function POST(request: Request) {
 
   try {
     const razorpayPlanId = await getOrCreateRazorpayPlan({
-      planCode: plan.code as 'PRO' | 'PREMIUM',
+      planCode: plan.code as 'GO' | 'PRO' | 'PREMIUM',
       displayName: plan.displayName,
       description: plan.description,
       interval: parsed.data.billingInterval as Exclude<BillingInterval, 'manual'>,
@@ -66,7 +66,7 @@ export async function POST(request: Request) {
 
     await db.insert(memberships).values({
       userId: current.account.id,
-      planCode: 'GO',
+      planCode: 'FREE',
       status: 'active',
       billingInterval: 'manual',
       startsAt: new Date(),

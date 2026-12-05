@@ -85,7 +85,7 @@ function PlanEditor({ plan, pending, onSave }: { plan: MembershipPlanView; pendi
             <input id={`${prefix}-currency`} name="currency" defaultValue={plan.currency} minLength={3} maxLength={3} pattern="[A-Za-z]{3}" required />
           </label>
         </div>
-        <p className="admin-membership-pricing-note">These are the actual Razorpay checkout amounts for new subscribers. The 3-month option is calculated as three times the monthly price. Existing subscriptions keep their current price. A blank or zero price disables a paid interval; GO remains free.</p>
+        <p className="admin-membership-pricing-note">These are the actual Razorpay checkout amounts for new subscribers. The 3-month option is calculated as three times the monthly price. Existing subscriptions keep their current price. A blank or zero price disables a paid interval; FREE remains free.</p>
         <div className="admin-membership-field-grid">
           <label htmlFor={`${prefix}-chat-limit`}>AI chats / month
             <input id={`${prefix}-chat-limit`} name="monthlyChatLimit" type="number" min="0" max="10000000" step="1" defaultValue={plan.monthlyChatLimit} required />
@@ -183,7 +183,7 @@ export function AdminMembershipManagement() {
   const [actionError, setActionError] = useState('')
   const plans = data?.plans ?? []
   const accounts = data?.memberships ?? []
-  const activeCount = accounts.filter((account) => account.status === 'active' && account.planCode !== 'GO').length
+  const activeCount = accounts.filter((account) => account.status === 'active' && account.planCode !== 'FREE').length
   const expiredCount = accounts.filter((account) => account.status === 'expired').length
 
   async function saveChange(key: string, payload: AdminActionPayload, successMessage: string) {

@@ -114,7 +114,7 @@ export async function POST(request: Request) {
     const membershipContext = await getMembershipContext(sessionResult.data.user)
     const memberPlan = membershipContext.membership?.plan
     if (!membershipContext.isAdmin && (memberPlan?.monthlyPortfolioLimit ?? 0) === 0) {
-      return NextResponse.json({ error: getFeatureUpgradeMessage(memberPlan?.code ?? 'GO', 'Portfolio generation') }, { status: 403 })
+      return NextResponse.json({ error: getFeatureUpgradeMessage(memberPlan?.code ?? 'FREE', 'Portfolio generation') }, { status: 403 })
     }
     const form = await request.formData()
     const resume = form.get('resume')
@@ -163,7 +163,7 @@ export async function POST(request: Request) {
       const portfolioLimit = memberPlan?.monthlyPortfolioLimit ?? 0
       const reservation = await reserveMonthlyUsage(ownerUserId, 'portfolio_generations', portfolioLimit)
       if (!reservation.allowed) {
-        return NextResponse.json({ error: getUsageLimitMessage(memberPlan?.code ?? 'GO', 'portfolio generations', portfolioLimit) }, { status: 429 })
+        return NextResponse.json({ error: getUsageLimitMessage(memberPlan?.code ?? 'FREE', 'portfolio generations', portfolioLimit) }, { status: 429 })
       }
     }
 

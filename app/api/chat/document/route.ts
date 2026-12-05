@@ -67,10 +67,10 @@ export async function POST(request: Request) {
   const membershipContext = await getMembershipContext(current.account)
   const memberPlan = membershipContext.membership?.plan
   if (!membershipContext.isAdmin && (memberPlan?.monthlyDocumentLimit ?? 0) === 0) {
-    return NextResponse.json({ error: getFeatureUpgradeMessage(memberPlan?.code ?? 'GO', 'Document generation') }, { status: 403 })
+    return NextResponse.json({ error: getFeatureUpgradeMessage(memberPlan?.code ?? 'FREE', 'Document generation') }, { status: 403 })
   }
   if (attachmentDataUrl && !membershipContext.isAdmin && !memberPlan?.allowFileUploads) {
-    return NextResponse.json({ error: getFeatureUpgradeMessage(memberPlan?.code ?? 'GO', 'Document uploads') }, { status: 403 })
+    return NextResponse.json({ error: getFeatureUpgradeMessage(memberPlan?.code ?? 'FREE', 'Document uploads') }, { status: 403 })
   }
   if (Boolean(attachmentName) !== Boolean(attachmentDataUrl)) {
     return NextResponse.json({ error: 'The attached document could not be read. Please attach it again.' }, { status: 400 })
@@ -136,7 +136,7 @@ export async function POST(request: Request) {
   ].filter(Boolean).join('\n\n').slice(-20_000)
 
   if (!membershipContext.isAdmin) {
-    const planCode = memberPlan?.code ?? 'GO'
+    const planCode = memberPlan?.code ?? 'FREE'
     const documentLimit = memberPlan?.monthlyDocumentLimit ?? 0
     const documentReservation = await reserveMonthlyUsage(userId, 'document_generations', documentLimit)
     if (!documentReservation.allowed) {

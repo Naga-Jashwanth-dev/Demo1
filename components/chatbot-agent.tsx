@@ -407,7 +407,7 @@ export function ChatbotAgent({
   function requireFileEntitlement() {
     if (isAdmin !== false || membership?.plan.allowFileUploads) return true
     setShowAttachmentOptions(false)
-    setError(`${membership?.planCode ?? 'GO'} membership does not include chat uploads. Open Membership to request PRO or PREMIUM access.`)
+    setError(`${membership?.planCode ?? 'FREE'} membership does not include chat uploads. Open Membership to request PRO or PREMIUM access.`)
     return false
   }
 
@@ -967,7 +967,7 @@ export function ChatbotAgent({
                   </div>
                   <button type="button" className={`chatbot-tool-button chatbot-think-button ${isThinking ? 'selected' : ''}`} onClick={() => {
                     if (isAdmin === false && !membership?.plan.allowAdvancedModels) {
-                      setError(`${membership?.planCode ?? 'GO'} membership does not include Think mode or advanced models. Open Membership to request PRO or PREMIUM access.`)
+                      setError(`${membership?.planCode ?? 'FREE'} membership does not include Think mode or advanced models. Open Membership to request PRO or PREMIUM access.`)
                       return
                     }
                     setError('')

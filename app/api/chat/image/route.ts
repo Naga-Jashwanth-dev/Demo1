@@ -36,7 +36,7 @@ export async function POST(request: Request) {
   const memberPlan = membershipContext.membership?.plan
   const { conversationId: requestedConversationId, prompt } = parsed.data
   if (!membershipContext.isAdmin && (memberPlan?.monthlyImageLimit ?? 0) === 0) {
-    return NextResponse.json({ error: getFeatureUpgradeMessage(memberPlan?.code ?? 'GO', 'Image generation') }, { status: 403 })
+    return NextResponse.json({ error: getFeatureUpgradeMessage(memberPlan?.code ?? 'FREE', 'Image generation') }, { status: 403 })
   }
   if (requestedConversationId) {
     const [conversation] = await db
@@ -53,7 +53,7 @@ export async function POST(request: Request) {
   }
 
   if (!membershipContext.isAdmin) {
-    const planCode = memberPlan?.code ?? 'GO'
+    const planCode = memberPlan?.code ?? 'FREE'
     const imageLimit = memberPlan?.monthlyImageLimit ?? 0
     const imageReservation = await reserveMonthlyUsage(userId, 'image_generations', imageLimit)
     if (!imageReservation.allowed) {

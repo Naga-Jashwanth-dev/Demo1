@@ -468,7 +468,7 @@ export function AgentWorkspace({ authBaseUrl }: { authBaseUrl?: string }) {
           <div className="agent-model-select">INFINITY CODERS</div>
           <div className="agent-topbar-right"><span className="agent-status-dot" /> <span>AI workspace</span></div>
           {candidate && accountProfileData?.profile.isAdmin === false && (
-            <button className="agent-membership-shortcut" type="button" onClick={() => selectDashboardOption('membership')} aria-label={`Manage ${membershipData?.membership?.planCode ?? 'GO'} membership`}>
+            <button className="agent-membership-shortcut" type="button" onClick={() => selectDashboardOption('membership')} aria-label={`Manage ${membershipData?.membership?.planCode ?? 'FREE'} membership`}>
               <BadgeCheck aria-hidden="true" /><span>{membershipData?.membership?.planCode ?? 'Membership'}</span>
             </button>
           )}
