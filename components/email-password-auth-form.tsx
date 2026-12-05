@@ -105,7 +105,7 @@ export function EmailPasswordAuthForm({
       if (isForgotPassword) {
         const result = await auth.requestPasswordReset({
           email: email.trim(),
-          redirectTo: `${window.location.origin}/reset-password`,
+          redirectTo: new URL('/reset-password', window.location.origin).toString(),
         })
         if (result.error) {
           setError(result.error.message || 'We couldn’t send a reset link. Please try again.')
