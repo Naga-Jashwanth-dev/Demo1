@@ -71,6 +71,9 @@ export async function POST(request: Request) {
 
   const membershipContext = await getMembershipContext(current.account)
   const memberPlan = membershipContext.membership?.plan
+  if (!membershipContext.isAdmin && !memberPlan?.allowAiChat) {
+    return NextResponse.json({ error: getFeatureUpgradeMessage(memberPlan?.code ?? 'FREE', 'AI chat') }, { status: 403 })
+  }
   const hasImage = Boolean(userMessage.imageDataUrl)
   const hasFile = Boolean(userMessage.attachmentDataUrl)
   if ((hasImage || hasFile) && !membershipContext.isAdmin && !memberPlan?.allowFileUploads) {
@@ -79,7 +82,7 @@ export async function POST(request: Request) {
   if (parsed.data.think && !membershipContext.isAdmin && !memberPlan?.allowAdvancedModels) {
     return NextResponse.json({ error: getFeatureUpgradeMessage(memberPlan?.code ?? 'FREE', 'Think mode and advanced AI models') }, { status: 403 })
   }
-  if (hasFile && !membershipContext.isAdmin && (memberPlan?.monthlyDocumentLimit ?? 0) === 0) {
+  if (hasFile && !membershipContext.isAdmin && (!memberPlan?.allowDocumentAnalysis || memberPlan.monthlyDocumentLimit === 0)) {
     return NextResponse.json({ error: getFeatureUpgradeMessage(memberPlan?.code ?? 'FREE', 'Document analysis') }, { status: 403 })
   }
   if (hasImage && !/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/]+=*$/.test(userMessage.imageDataUrl!)) {

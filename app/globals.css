@@ -1218,8 +1218,9 @@
 .admin-membership-plan-state.is-inactive { color:#8a6a3d; background:#f5eee3; }
 .admin-membership-plan-form { display:flex; flex-direction:column; gap:10px; }
 .admin-membership-plan-form label,.admin-membership-assignment-form label { display:flex; min-width:0; flex-direction:column; gap:5px; color:var(--admin-muted); font-size:8px; font-weight:650; }
-.admin-membership-plan-form input:not([type="checkbox"]),.admin-membership-assignment-form input,.admin-membership-assignment-form select { width:100%; min-width:0; min-height:31px; padding:6px 7px; color:var(--admin-ink); border:1px solid var(--admin-line); border-radius:6px; background:var(--admin-surface); font:inherit; font-size:9px; }
-.admin-membership-plan-form input:focus-visible,.admin-membership-assignment-form input:focus-visible,.admin-membership-assignment-form select:focus-visible { outline:2px solid var(--admin-accent); outline-offset:1px; }
+.admin-membership-plan-form input:not([type="checkbox"]),.admin-membership-plan-form select,.admin-membership-assignment-form input,.admin-membership-assignment-form select { width:100%; min-width:0; min-height:31px; padding:6px 7px; color:var(--admin-ink); border:1px solid var(--admin-line); border-radius:6px; background:var(--admin-surface); font:inherit; font-size:9px; }
+  .admin-membership-plan-form input:focus-visible,.admin-membership-plan-form select:focus-visible,.admin-membership-assignment-form input:focus-visible,.admin-membership-assignment-form select:focus-visible { outline:2px solid var(--admin-accent); outline-offset:1px; }
+  .admin-membership-availability { grid-column:1 / -1; max-width:180px; }
 .admin-membership-field-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(92px,1fr)); gap:7px; }
 .admin-membership-plan-flags { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; margin:0; padding:10px; border:1px solid var(--admin-line); border-radius:7px; }
 .admin-membership-plan-flags legend { padding:0 4px; color:var(--admin-muted); font-size:8px; font-weight:700; }

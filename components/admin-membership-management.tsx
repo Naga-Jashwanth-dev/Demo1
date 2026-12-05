@@ -55,10 +55,15 @@ function PlanEditor({ plan, pending, onSave }: { plan: MembershipPlanView; pendi
       monthlyPortfolioLimit: Number(values.get('monthlyPortfolioLimit')),
       monthlyDocumentLimit: Number(values.get('monthlyDocumentLimit')),
       monthlyImageLimit: Number(values.get('monthlyImageLimit')),
+      monthlyResumeLimit: Number(values.get('monthlyResumeLimit')),
+      allowAiChat: values.get('allowAiChat') === 'on',
+      allowPortfolioBuilder: values.get('allowPortfolioBuilder') === 'on',
+      allowDocumentAnalysis: values.get('allowDocumentAnalysis') === 'on',
+      allowImageGeneration: values.get('allowImageGeneration') === 'on',
       allowFileUploads: values.get('allowFileUploads') === 'on',
       allowAdvancedModels: values.get('allowAdvancedModels') === 'on',
       allowAgentTools: values.get('allowAgentTools') === 'on',
-      isActive: values.get('isActive') === 'on',
+      isActive: values.get('isActive') === 'available',
     }, `${plan.displayName} settings saved.`)
   }
 
@@ -99,13 +104,25 @@ function PlanEditor({ plan, pending, onSave }: { plan: MembershipPlanView; pendi
           <label htmlFor={`${prefix}-image-limit`}>Images / month
             <input id={`${prefix}-image-limit`} name="monthlyImageLimit" type="number" min="0" max="10000000" step="1" defaultValue={plan.monthlyImageLimit} required />
           </label>
+          <label htmlFor={`${prefix}-resume-limit`}>Resume builds / month
+            <input id={`${prefix}-resume-limit`} name="monthlyResumeLimit" type="number" min="0" max="10000000" step="1" defaultValue={plan.monthlyResumeLimit} required />
+          </label>
         </div>
         <fieldset className="admin-membership-plan-flags">
           <legend>Included capabilities</legend>
+          <label><input name="allowAiChat" type="checkbox" defaultChecked={plan.allowAiChat} /> AI chat access</label>
+          <label><input name="allowPortfolioBuilder" type="checkbox" defaultChecked={plan.allowPortfolioBuilder} /> Portfolio builder</label>
+          <label><input name="allowDocumentAnalysis" type="checkbox" defaultChecked={plan.allowDocumentAnalysis} /> Document analysis</label>
+          <label><input name="allowImageGeneration" type="checkbox" defaultChecked={plan.allowImageGeneration} /> AI image generation</label>
           <label><input name="allowFileUploads" type="checkbox" defaultChecked={plan.allowFileUploads} /> Chat file uploads</label>
           <label><input name="allowAdvancedModels" type="checkbox" defaultChecked={plan.allowAdvancedModels} /> Advanced AI models</label>
           <label><input name="allowAgentTools" type="checkbox" defaultChecked={plan.allowAgentTools} /> Agent tools</label>
-          <label><input name="isActive" type="checkbox" defaultChecked={plan.isActive} /> Show plan to users</label>
+          <label className="admin-membership-availability" htmlFor={`${prefix}-availability`}>Plan availability
+            <select id={`${prefix}-availability`} name="isActive" defaultValue={plan.isActive ? 'available' : 'unavailable'}>
+              <option value="available">Available</option>
+              <option value="unavailable">Not available</option>
+            </select>
+          </label>
         </fieldset>
         <button className="admin-backup-button" type="submit" disabled={pending}>
           {pending ? <LoaderCircle aria-hidden="true" /> : <Save aria-hidden="true" />}{pending ? 'Saving…' : 'Save plan settings'}
@@ -147,6 +164,7 @@ function MembershipAccountRow({ record, plans, pending, onSave }: { record: Admi
           <span>Portfolios {record.usage.portfolioGenerations}</span>
           <span>Docs {record.usage.documentGenerations}</span>
           <span>Images {record.usage.imageGenerations}</span>
+          <span>Resumes {record.usage.resumeGenerations}</span>
         </div>
       </td>
       <td>

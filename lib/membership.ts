@@ -20,6 +20,7 @@ const usagePropertyByMetric: Record<MembershipMetric, keyof MembershipUsageView>
   portfolio_generations: 'portfolioGenerations',
   document_generations: 'documentGenerations',
   image_generations: 'imageGenerations',
+  resume_generations: 'resumeGenerations',
 }
 
 export function isPlanCode(value: string | null | undefined): value is PlanCode {
@@ -51,8 +52,13 @@ function toPlanView(plan: typeof membershipPlans.$inferSelect): MembershipPlanVi
     monthlyChatLimit: plan.monthlyChatLimit,
     monthlyPortfolioLimit: plan.monthlyPortfolioLimit,
     monthlyDocumentLimit: plan.monthlyDocumentLimit,
-    monthlyImageLimit: plan.monthlyImageLimit,
-    allowFileUploads: plan.allowFileUploads,
+  monthlyImageLimit: plan.monthlyImageLimit,
+  monthlyResumeLimit: plan.monthlyResumeLimit,
+  allowAiChat: plan.allowAiChat,
+  allowPortfolioBuilder: plan.allowPortfolioBuilder,
+  allowDocumentAnalysis: plan.allowDocumentAnalysis,
+  allowImageGeneration: plan.allowImageGeneration,
+  allowFileUploads: plan.allowFileUploads,
     allowAdvancedModels: plan.allowAdvancedModels,
     allowAgentTools: plan.allowAgentTools,
     isActive: plan.isActive,
@@ -60,7 +66,7 @@ function toPlanView(plan: typeof membershipPlans.$inferSelect): MembershipPlanVi
 }
 
 function zeroUsage(): MembershipUsageView {
-  return { chatMessages: 0, portfolioGenerations: 0, documentGenerations: 0, imageGenerations: 0 }
+  return { chatMessages: 0, portfolioGenerations: 0, documentGenerations: 0, imageGenerations: 0, resumeGenerations: 0 }
 }
 
 async function getUsageForUser(userId: string): Promise<MembershipUsageView> {

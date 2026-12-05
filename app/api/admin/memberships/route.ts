@@ -23,6 +23,11 @@ const membershipUpdateSchema = z.discriminatedUnion('action', [
     monthlyPortfolioLimit: z.number().int().min(0).max(10_000_000),
     monthlyDocumentLimit: z.number().int().min(0).max(10_000_000),
     monthlyImageLimit: z.number().int().min(0).max(10_000_000),
+    monthlyResumeLimit: z.number().int().min(0).max(10_000_000),
+    allowAiChat: z.boolean(),
+    allowPortfolioBuilder: z.boolean(),
+    allowDocumentAnalysis: z.boolean(),
+    allowImageGeneration: z.boolean(),
     allowFileUploads: z.boolean(),
     allowAdvancedModels: z.boolean(),
     allowAgentTools: z.boolean(),
@@ -38,7 +43,7 @@ const membershipUpdateSchema = z.discriminatedUnion('action', [
   }).strict(),
 ])
 
-type UsageTotals = { chatMessages: number; portfolioGenerations: number; documentGenerations: number; imageGenerations: number }
+type UsageTotals = { chatMessages: number; portfolioGenerations: number; documentGenerations: number; imageGenerations: number; resumeGenerations: number }
 
 function mapPlan(plan: typeof membershipPlans.$inferSelect): MembershipPlanView {
   return {
@@ -52,6 +57,11 @@ function mapPlan(plan: typeof membershipPlans.$inferSelect): MembershipPlanView 
     monthlyPortfolioLimit: plan.monthlyPortfolioLimit,
     monthlyDocumentLimit: plan.monthlyDocumentLimit,
     monthlyImageLimit: plan.monthlyImageLimit,
+    monthlyResumeLimit: plan.monthlyResumeLimit,
+    allowAiChat: plan.allowAiChat,
+    allowPortfolioBuilder: plan.allowPortfolioBuilder,
+    allowDocumentAnalysis: plan.allowDocumentAnalysis,
+    allowImageGeneration: plan.allowImageGeneration,
     allowFileUploads: plan.allowFileUploads,
     allowAdvancedModels: plan.allowAdvancedModels,
     allowAgentTools: plan.allowAgentTools,
@@ -65,6 +75,7 @@ function addUsage(totals: UsageTotals, metric: string, count: number) {
     portfolio_generations: 'portfolioGenerations',
     document_generations: 'documentGenerations',
     image_generations: 'imageGenerations',
+    resume_generations: 'resumeGenerations',
   }
   if (Object.hasOwn(properties, metric)) totals[properties[metric as MembershipMetric]] = count
 }
@@ -105,7 +116,7 @@ export async function GET() {
 
     const usageByUser = new Map<string, UsageTotals>()
     for (const row of usageRows) {
-      const totals = usageByUser.get(row.userId) ?? { chatMessages: 0, portfolioGenerations: 0, documentGenerations: 0, imageGenerations: 0 }
+      const totals = usageByUser.get(row.userId) ?? { chatMessages: 0, portfolioGenerations: 0, documentGenerations: 0, imageGenerations: 0, resumeGenerations: 0}
       addUsage(totals, row.metric, row.usageCount)
       usageByUser.set(row.userId, totals)
     }
@@ -124,7 +135,7 @@ export async function GET() {
         billingInterval: account.billingInterval === 'monthly' || account.billingInterval === 'quarterly' || account.billingInterval === 'yearly' ? account.billingInterval : 'manual',
         razorpayManaged: Boolean(account.razorpaySubscriptionId && account.status !== 'pending'),
         cancelAtPeriodEnd: account.cancelAtPeriodEnd === 'canceling',
-        usage: usageByUser.get(account.userId) ?? { chatMessages: 0, portfolioGenerations: 0, documentGenerations: 0, imageGenerations: 0 },
+        usage: usageByUser.get(account.userId) ?? { chatMessages: 0, portfolioGenerations: 0, documentGenerations: 0, imageGenerations: 0, resumeGenerations: 0},
       }))
 
     return NextResponse.json({ plans: plans.map(mapPlan), memberships: memberRows }, { headers: { 'Cache-Control': 'private, no-store' } })
