@@ -8,7 +8,7 @@ export const dynamic = 'force-dynamic'
 
 export const metadata: Metadata = {
   title: 'Admin dashboard | INFINITY CODERS AI',
-  description: 'Manage registered accounts, candidate portfolios, and AI chat history created with INFINITY CODERS AI.',
+  description: 'Manage accounts, portfolios, AI conversations, resumes, membership plans, templates, and encrypted backups for INFINITY CODERS AI.',
   robots: { index: false, follow: false },
 }
 
@@ -29,5 +29,5 @@ export default async function AdminPage() {
     )
   }
 
-  return <AdminDashboard adminName="INFINITY CODERS" adminEmail={account.email} />
+  return <AdminDashboard adminName="INFINITY CODERS" adminEmail={account.email} adminUserId={account.id} />
 }

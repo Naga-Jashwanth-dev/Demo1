@@ -74,13 +74,13 @@ export async function POST(request: Request) {
   const hasImage = Boolean(userMessage.imageDataUrl)
   const hasFile = Boolean(userMessage.attachmentDataUrl)
   if ((hasImage || hasFile) && !membershipContext.isAdmin && !memberPlan?.allowFileUploads) {
-    return NextResponse.json({ error: getFeatureUpgradeMessage(memberPlan?.code ?? 'GO', 'Image and document uploads') }, { status: 403 })
+    return NextResponse.json({ error: getFeatureUpgradeMessage(memberPlan?.code ?? 'FREE', 'Image and document uploads') }, { status: 403 })
   }
   if (parsed.data.think && !membershipContext.isAdmin && !memberPlan?.allowAdvancedModels) {
-    return NextResponse.json({ error: getFeatureUpgradeMessage(memberPlan?.code ?? 'GO', 'Think mode and advanced AI models') }, { status: 403 })
+    return NextResponse.json({ error: getFeatureUpgradeMessage(memberPlan?.code ?? 'FREE', 'Think mode and advanced AI models') }, { status: 403 })
   }
   if (hasFile && !membershipContext.isAdmin && (memberPlan?.monthlyDocumentLimit ?? 0) === 0) {
-    return NextResponse.json({ error: getFeatureUpgradeMessage(memberPlan?.code ?? 'GO', 'Document analysis') }, { status: 403 })
+    return NextResponse.json({ error: getFeatureUpgradeMessage(memberPlan?.code ?? 'FREE', 'Document analysis') }, { status: 403 })
   }
   if (hasImage && !/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/]+=*$/.test(userMessage.imageDataUrl!)) {
     return NextResponse.json({ error: 'That image could not be read. Choose a JPG, PNG, or WEBP image and try again.' }, { status: 400 })
@@ -171,7 +171,7 @@ export async function POST(request: Request) {
   }
 
   if (!membershipContext.isAdmin) {
-    const planCode = memberPlan?.code ?? 'GO'
+    const planCode = memberPlan?.code ?? 'FREE'
     const chatLimit = memberPlan?.monthlyChatLimit ?? 0
     const chatReservation = await reserveMonthlyUsage(current.account.id, 'chat_messages', chatLimit)
     if (!chatReservation.allowed) {

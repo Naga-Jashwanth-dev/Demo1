@@ -76,7 +76,7 @@ function CurrentMembership({ membership, onRefresh }: { membership: MembershipSu
             ? `Your access continues through ${formatDate(membership.endsAt)}.`
             : isAssignedPlanActive
               ? membership.plan.description
-              : `Your ${membership.assignedPlanCode} assignment is ${membership.status}. GO access remains available.`}</p>
+              : `Your ${membership.assignedPlanCode} assignment is ${membership.status}. FREE access remains available.`}</p>
         </div>
         <span className={`membership-status-pill ${isAssignedPlanActive ? 'is-active' : 'is-inactive'}`}>
           <i aria-hidden="true" />{membership.cancelAtPeriodEnd ? 'Cancellation scheduled' : membership.status}

@@ -1243,6 +1243,41 @@
 .admin-membership-assignment-form { display:grid; grid-template-columns:repeat(4,minmax(85px,1fr)); gap:7px; }
 .admin-membership-save { min-width:50px; color:var(--admin-accent); border-color:var(--admin-line); background:var(--admin-surface); }
 .admin-membership-save:hover:not(:disabled) { background:var(--admin-accent-soft); }
+.admin-template-section { margin:19px 0; padding:20px; border:1px solid var(--admin-line); border-radius:13px; background:var(--admin-surface); box-shadow:0 8px 24px rgb(24 39 63 / 3%); }
+.admin-template-section-heading { display:flex; align-items:flex-start; justify-content:space-between; gap:16px; margin-bottom:16px; }
+.admin-template-section-heading h2 { margin:0; font-size:17px; font-weight:650; letter-spacing:-.02em; }
+.admin-template-section-heading>div>p:last-child { margin:6px 0 0; color:var(--admin-muted); font-size:10px; line-height:1.6; }
+.admin-template-total { display:flex; align-items:center; gap:8px; flex:0 0 auto; padding:9px 11px; color:var(--admin-muted); border:1px solid var(--admin-line); border-radius:9px; background:var(--admin-bg); font-size:9px; }
+.admin-template-total svg { width:15px; height:15px; color:var(--admin-accent); }
+.admin-template-total strong { color:var(--admin-ink); font-size:18px; }
+.admin-template-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,270px),1fr)); gap:11px; }
+.admin-template-card { min-width:0; padding:14px; border:1px solid var(--admin-line); border-radius:10px; background:var(--admin-bg); }
+.admin-template-card-heading { display:flex; align-items:center; gap:9px; margin-bottom:13px; }
+.admin-template-card-heading .admin-kicker { margin:0 0 3px; font-size:8px; }
+.admin-template-card-heading h3 { margin:0; color:var(--admin-ink); font-size:13px; }
+.admin-template-form { display:flex; flex-direction:column; gap:10px; }
+.admin-template-form>label { display:flex; flex-direction:column; gap:5px; color:var(--admin-muted); font-size:8px; font-weight:650; }
+.admin-template-form input:not([type="checkbox"]),.admin-template-form textarea,.admin-template-form select { width:100%; min-width:0; min-height:31px; padding:7px 8px; color:var(--admin-ink); border:1px solid var(--admin-line); border-radius:6px; background:var(--admin-surface); font:inherit; font-size:9px; }
+.admin-template-form textarea { resize:vertical; }
+.admin-template-form input:focus-visible,.admin-template-form textarea:focus-visible,.admin-template-form select:focus-visible { outline:2px solid var(--admin-accent); outline-offset:1px; }
+.admin-template-plans { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; margin:0; padding:10px; border:1px solid var(--admin-line); border-radius:7px; }
+.admin-template-plans legend { padding:0 4px; color:var(--admin-muted); font-size:8px; font-weight:700; }
+.admin-template-plans label,.admin-template-new-enabled { display:flex; align-items:center; gap:6px; color:var(--admin-muted); font-size:8px; }
+.admin-template-plans input,.admin-template-new-enabled input { accent-color:var(--admin-accent); }
+.admin-template-actions { display:flex; align-items:center; gap:8px; }
+.admin-template-actions .admin-backup-button { flex:1; min-height:33px; margin:0; font-size:9px; }
+.admin-template-actions .admin-delete-button { flex:0 0 auto; }
+.admin-resume-toolbar-actions { display:flex; align-items:center; gap:8px; }
+.admin-resume-count { color:var(--admin-muted); font-size:9px; white-space:nowrap; }
+.admin-resume-detail { margin:12px 22px; padding:15px; border:1px solid var(--admin-line); border-radius:9px; background:var(--admin-bg); }
+.admin-resume-detail .admin-detail-header h3 { margin:0; color:var(--admin-ink); font-size:14px; }
+.admin-resume-detail .admin-detail-header p:last-child { margin:4px 0 0; color:var(--admin-muted); font-size:9px; }
+.admin-resume-detail-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(120px,1fr)); gap:9px; margin:12px 0; }
+.admin-resume-detail-grid div { padding:9px; border:1px solid var(--admin-line); border-radius:7px; }
+.admin-resume-detail-grid dt { color:var(--admin-muted); font-size:8px; }
+.admin-resume-detail-grid dd { margin:4px 0 0; color:var(--admin-ink); font-size:10px; font-weight:600; }
+.admin-resume-summary { margin:0; color:var(--admin-muted); font-size:10px; line-height:1.6; white-space:pre-wrap; }
+.admin-resume-builder { margin:12px 22px 22px; }
 @media (max-width:760px) {
   .admin-content { width:calc(100% - 30px); padding-top:30px; }
   .admin-membership-section { padding:15px; }

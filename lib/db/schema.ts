@@ -106,6 +106,17 @@ export const portfolios = pgTable('candidate_portfolios', {
   createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
 }, (table) => [index('candidate_portfolios_owner_created_idx').on(table.ownerUserId, table.createdAt)])
 
+export const portfolioTemplates = pgTable('portfolio_templates', {
+  slug: text('slug').primaryKey(),
+  name: text('name').notNull().unique(),
+  description: text('description').notNull().default(''),
+  layoutStyle: text('layout_style').notNull(),
+  availablePlans: jsonb('available_plans').$type<string[]>().notNull().default(['FREE', 'GO', 'PRO', 'PREMIUM']),
+  enabledForNewPortfolios: boolean('enabled_for_new_portfolios').notNull().default(true),
+  createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+  updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
+})
+
 export const membershipPlans = pgTable('membership_plans', {
   code: text('code').primaryKey(),
   displayName: text('display_name').notNull(),

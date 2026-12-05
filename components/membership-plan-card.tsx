@@ -67,7 +67,7 @@ export function MembershipPlanCard({
   hasActiveRazorpaySubscription: boolean
   children: ReactNode
 }) {
-  const intervals = plan.code === 'GO' ? [] : (['monthly', 'quarterly', 'yearly'] as const).flatMap((value) => {
+  const intervals = plan.code === 'FREE' ? [] : (['monthly', 'quarterly', 'yearly'] as const).flatMap((value) => {
     const amount = getMembershipIntervalPrice(plan, value)
     return amount !== null && amount > 0 ? [{ value, amount }] : []
   })
@@ -76,7 +76,7 @@ export function MembershipPlanCard({
   const [error, setError] = useState('')
   const [notice, setNotice] = useState('')
   const selectedPrice = intervals.find((interval) => interval.value === billingInterval)
-  const canPurchase = plan.code !== 'GO' && plan.isActive && intervals.length > 0
+  const canPurchase = plan.code !== 'FREE' && plan.isActive && intervals.length > 0
 
   async function startCheckout(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
@@ -151,8 +151,8 @@ export function MembershipPlanCard({
             <strong>{formatPrice(interval.amount, plan.currency)}</strong>
             <span> / {interval.value === 'monthly' ? 'month' : interval.value === 'quarterly' ? '3 months' : 'year'}</span>
           </div>
-        )) : <strong>{plan.code === 'GO' ? 'Free' : 'Price not configured'}</strong>}
-        {plan.code !== 'GO' && <small>Secure recurring billing through Razorpay.</small>}
+        )) : <strong>{plan.code === 'FREE' ? 'Free' : 'Price not configured'}</strong>}
+        {plan.code !== 'FREE' && <small>Secure recurring billing through Razorpay.</small>}
       </div>
       {children}
       {isCurrent ? (
@@ -186,7 +186,7 @@ export function MembershipPlanCard({
         </form>
       ) : (
         <button className="membership-plan-action is-current" type="button" disabled>
-          {plan.code === 'GO' ? 'Free plan' : 'Price not configured'}
+          {plan.code === 'FREE' ? 'Free plan' : 'Price not configured'}
         </button>
       )}
     </article>

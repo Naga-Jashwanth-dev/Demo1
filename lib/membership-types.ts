@@ -1,4 +1,4 @@
-export type PlanCode = 'GO' | 'PRO' | 'PREMIUM'
+export type PlanCode = 'FREE' | 'GO' | 'PRO' | 'PREMIUM'
 export type MembershipStatus = 'active' | 'expired' | 'canceled'
 export type PaidBillingInterval = 'monthly' | 'quarterly' | 'yearly'
 export type BillingInterval = 'manual' | PaidBillingInterval

@@ -224,14 +224,14 @@ export async function POST(request: Request, { params }: { params: Promise<{ con
   const membershipContext = await getMembershipContext(current.account)
   const memberPlan = membershipContext.membership?.plan
   if (!membershipContext.isAdmin && (memberPlan?.monthlyDocumentLimit ?? 0) === 0) {
-    return new NextResponse(getFeatureUpgradeMessage(memberPlan?.code ?? 'GO', 'Document restoration'), { status: 403 })
+    return new NextResponse(getFeatureUpgradeMessage(memberPlan?.code ?? 'FREE', 'Document restoration'), { status: 403 })
   }
 
   const models = getChatDocumentModels(membershipContext.isAdmin || Boolean(memberPlan?.allowAdvancedModels))
   if (models.length === 0) return new NextResponse('Document generation is not configured.', { status: 503 })
 
   if (!membershipContext.isAdmin) {
-    const planCode = memberPlan?.code ?? 'GO'
+    const planCode = memberPlan?.code ?? 'FREE'
     const documentLimit = memberPlan?.monthlyDocumentLimit ?? 0
     const documentReservation = await reserveMonthlyUsage(current.account.id, 'document_generations', documentLimit)
     if (!documentReservation.allowed) {

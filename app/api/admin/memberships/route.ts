@@ -10,7 +10,7 @@ import type { MembershipMetric, MembershipPlanView, PlanCode } from '@/lib/membe
 
 export const dynamic = 'force-dynamic'
 
-const planCodeSchema = z.enum(['GO', 'PRO', 'PREMIUM'])
+const planCodeSchema = z.enum(['FREE', 'GO', 'PRO', 'PREMIUM'])
 const membershipUpdateSchema = z.discriminatedUnion('action', [
   z.object({
     action: z.literal('update-plan'),
@@ -42,7 +42,7 @@ type UsageTotals = { chatMessages: number; portfolioGenerations: number; documen
 
 function mapPlan(plan: typeof membershipPlans.$inferSelect): MembershipPlanView {
   return {
-    code: isPlanCode(plan.code) ? plan.code : 'GO',
+    code: isPlanCode(plan.code) ? plan.code : 'FREE',
     displayName: plan.displayName,
     description: plan.description,
     monthlyPrice: plan.monthlyPrice === null ? null : Number(plan.monthlyPrice),
@@ -116,7 +116,7 @@ export async function GET() {
         userId: account.userId,
         name: account.name,
         email: account.email,
-        planCode: isPlanCode(account.planCode) ? account.planCode : 'GO' as PlanCode,
+        planCode: isPlanCode(account.planCode) ? account.planCode : 'FREE' as PlanCode,
         status: resolveMembershipStatus(account.assignmentId ? { status: account.status ?? 'active', endsAt: account.endsAt } : null),
         hasAssignment: Boolean(account.assignmentId),
         startsAt: account.startsAt?.toISOString() ?? null,

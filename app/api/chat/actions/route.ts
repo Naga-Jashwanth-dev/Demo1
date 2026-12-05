@@ -149,7 +149,7 @@ export async function POST(request: Request) {
   const membershipContext = await getMembershipContext(current.account)
   const memberPlan = membershipContext.membership?.plan
   if (!membershipContext.isAdmin && !memberPlan?.allowAgentTools) {
-    return NextResponse.json({ error: getFeatureUpgradeMessage(memberPlan?.code ?? 'GO', 'Approving agent actions') }, { status: 403 })
+    return NextResponse.json({ error: getFeatureUpgradeMessage(memberPlan?.code ?? 'FREE', 'Approving agent actions') }, { status: 403 })
   }
 
   if (action.type === 'portfolio-visibility') {

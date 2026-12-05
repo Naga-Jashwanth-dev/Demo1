@@ -1,11 +1,11 @@
-import { desc, eq } from 'drizzle-orm'
+import { count, desc, eq } from 'drizzle-orm'
 import { NextResponse } from 'next/server'
 import { z } from 'zod'
 import { getCurrentAccount } from '@/lib/auth/admin'
 import { canAccessAdmin } from '@/lib/auth/admin-policy'
 import { getAuth } from '@/lib/auth/server'
 import { db } from '@/lib/db'
-import { authUsers, portfolios, userProfiles } from '@/lib/db/schema'
+import { authUsers, portfolios, resumes, userProfiles } from '@/lib/db/schema'
 
 export const runtime = 'nodejs'
 export const dynamic = 'force-dynamic'
@@ -59,7 +59,7 @@ export async function GET() {
   if (!canAccessAdmin(account)) return NextResponse.json({ error: 'Administrator access required.' }, { status: 403 })
 
   try {
-    const [accounts, portfolioRows] = await Promise.all([
+    const [accounts, portfolioRows, resumeCount] = await Promise.all([
       db
         .select({
           id: authUsers.id,
@@ -90,9 +90,10 @@ export async function GET() {
         .from(portfolios)
         .leftJoin(authUsers, eq(portfolios.ownerUserId, authUsers.id))
         .orderBy(desc(portfolios.createdAt)),
+      db.select({ value: count() }).from(resumes),
     ])
 
-    return NextResponse.json({ accounts, portfolios: portfolioRows })
+    return NextResponse.json({ accounts, portfolios: portfolioRows, resumeCount: resumeCount[0]?.value ?? 0 })
   } catch (error) {
     console.error('Admin overview could not be loaded:', error)
     return NextResponse.json({ error: 'The admin records could not be loaded. Please try again.' }, { status: 500 })

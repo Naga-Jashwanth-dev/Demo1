@@ -2,11 +2,39 @@ import { createCipheriv, createDecipheriv, randomBytes, scrypt as scryptCallback
 import { gzip as gzipCallback, gunzip as gunzipCallback } from 'node:zlib'
 import { z } from 'zod'
 
+
 const maxArchiveBytes = 64 * 1024 * 1024
 const maxUncompressedBytes = 128 * 1024 * 1024
 const aad = Buffer.from('infinity-coders-data-backup:v1')
 
 const isoDate = z.string().datetime({ offset: true })
+const resumeContentSchema = z.object({
+  fullName: z.string().max(120),
+  headline: z.string().max(180),
+  email: z.string().max(200),
+  phone: z.string().max(80),
+  location: z.string().max(160),
+  linkedin: z.string().max(300),
+  github: z.string().max(300),
+  portfolio: z.string().max(300),
+  summary: z.string().max(2_400),
+  objective: z.string().max(1_600),
+  yearsExperience: z.string().max(80),
+  experience: z.array(z.object({ role: z.string().max(180), company: z.string().max(180), dates: z.string().max(120), description: z.string().max(2_400), achievements: z.string().max(1_600) }).strict()).max(30),
+  education: z.array(z.object({ degree: z.string().max(180), school: z.string().max(180), dates: z.string().max(120), specialization: z.string().max(180), graduationYear: z.string().max(20), score: z.string().max(80) }).strict()).max(20),
+  skills: z.array(z.string().max(100)).max(80),
+  programmingLanguages: z.array(z.string().max(100)).max(40),
+  frameworks: z.array(z.string().max(100)).max(40),
+  tools: z.array(z.string().max(100)).max(40),
+  softSkills: z.array(z.string().max(100)).max(40),
+  projects: z.array(z.object({ name: z.string().max(180), description: z.string().max(1_600), technologies: z.string().max(500), url: z.string().max(300) }).strict()).max(30),
+  certifications: z.array(z.object({ name: z.string().max(180), issuer: z.string().max(180) }).strict()).max(30),
+  languages: z.array(z.string().max(100)).max(30),
+  awards: z.array(z.string().max(300)).max(30),
+  achievements: z.array(z.string().max(300)).max(30),
+  internships: z.array(z.string().max(500)).max(30),
+  volunteerExperience: z.array(z.string().max(500)).max(30),
+}).strict()
 const archiveSchema = z.object({
   format: z.literal('infinity-coders-data-backup'),
   version: z.literal(1),
@@ -150,6 +178,27 @@ const archiveSchema = z.object({
     published: z.boolean(),
     createdAt: isoDate,
   }).strict()).max(500_000),
+  resumes: z.array(z.object({
+    sourceId: z.string().uuid(),
+    sourceOwnerUserId: z.string().uuid(),
+    sourceCreatedByUserId: z.string().uuid(),
+    title: z.string().min(1).max(160),
+    content: resumeContentSchema,
+    jobDescription: z.string().max(12_000).nullable(),
+    atsScore: z.number().int().nullable(),
+    createdAt: isoDate,
+    updatedAt: isoDate,
+  }).strict()).max(500_000).optional(),
+  portfolioTemplates: z.array(z.object({
+    slug: z.string().min(1).max(100).regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/),
+    name: z.string().min(1).max(120),
+    description: z.string().max(500),
+    layoutStyle: z.enum(['editorial', 'minimal', 'modern']),
+    availablePlans: z.array(z.string().min(1).max(100)).max(100),
+    enabledForNewPortfolios: z.boolean(),
+    createdAt: isoDate,
+    updatedAt: isoDate,
+  }).strict()).max(10_000).optional(),
 }).strict().superRefine((archive, context) => {
   const checkUnique = (values: string[], label: string) => {
     const seen = new Set<string>()
@@ -172,6 +221,9 @@ const archiveSchema = z.object({
   checkUnique(archive.shares?.map((item) => item.sourceConversationId) ?? [], 'shared conversation ID')
   checkUnique(archive.uploads?.map((item) => item.sourceKey) ?? [], 'uploaded file key')
   checkUnique(archive.portfolios.map((item) => item.sourceId), 'portfolio ID')
+  checkUnique(archive.resumes?.map((item) => item.sourceId) ?? [], 'resume ID')
+  checkUnique(archive.portfolioTemplates?.map((item) => item.slug) ?? [], 'portfolio template slug')
+  checkUnique(archive.portfolioTemplates?.map((item) => item.name.trim().toLowerCase()) ?? [], 'portfolio template name')
   checkUnique(archive.membershipPlans?.map((item) => item.code) ?? [], 'membership plan code')
   checkUnique(archive.memberships?.map((item) => item.sourceUserId) ?? [], 'membership user ID')
   checkUnique(

@@ -72,3 +72,98 @@ CREATE TABLE IF NOT EXISTS candidate_portfolios (
 
 CREATE INDEX IF NOT EXISTS candidate_portfolios_owner_created_idx
   ON candidate_portfolios (owner_user_id, created_at);
+
+CREATE TABLE IF NOT EXISTS portfolio_templates (
+  slug text PRIMARY KEY,
+  name text NOT NULL UNIQUE,
+  description text NOT NULL DEFAULT '',
+  layout_style text NOT NULL CHECK (layout_style IN ('editorial', 'minimal', 'modern')),
+  available_plans jsonb NOT NULL DEFAULT '["FREE", "GO", "PRO", "PREMIUM"]'::jsonb CHECK (jsonb_typeof(available_plans) = 'array'),
+  enabled_for_new_portfolios boolean NOT NULL DEFAULT true,
+  created_at timestamptz NOT NULL DEFAULT now(),
+  updated_at timestamptz NOT NULL DEFAULT now()
+);
+
+CREATE TABLE IF NOT EXISTS resumes (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  owner_user_id uuid NOT NULL,
+  created_by_user_id uuid NOT NULL,
+  title text NOT NULL DEFAULT 'Untitled resume',
+  content jsonb NOT NULL,
+  job_description text,
+  ats_score integer,
+  created_at timestamptz NOT NULL DEFAULT now(),
+  updated_at timestamptz NOT NULL DEFAULT now()
+);
+
+CREATE INDEX IF NOT EXISTS resumes_owner_updated_idx
+  ON resumes (owner_user_id, updated_at);
+
+CREATE TABLE IF NOT EXISTS membership_plans (
+  code text PRIMARY KEY,
+  display_name text NOT NULL,
+  description text NOT NULL DEFAULT '',
+  monthly_price numeric(10, 2),
+  yearly_price numeric(10, 2),
+  currency text NOT NULL DEFAULT 'INR',
+  monthly_chat_limit integer NOT NULL,
+  monthly_portfolio_limit integer NOT NULL,
+  monthly_document_limit integer NOT NULL,
+  monthly_image_limit integer NOT NULL,
+  allow_file_uploads boolean NOT NULL DEFAULT false,
+  allow_advanced_models boolean NOT NULL DEFAULT false,
+  allow_agent_tools boolean NOT NULL DEFAULT false,
+  is_active boolean NOT NULL DEFAULT true,
+  created_at timestamptz NOT NULL DEFAULT now(),
+  updated_at timestamptz NOT NULL DEFAULT now()
+);
+
+CREATE TABLE IF NOT EXISTS memberships (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  user_id uuid NOT NULL UNIQUE,
+  plan_code text NOT NULL,
+  status text NOT NULL DEFAULT 'active',
+  starts_at timestamptz NOT NULL DEFAULT now(),
+  ends_at timestamptz,
+  billing_interval text NOT NULL DEFAULT 'manual',
+  razorpay_subscription_id text,
+  stripe_customer_id text,
+  stripe_subscription_id text,
+  updated_by_user_id uuid,
+  created_at timestamptz NOT NULL DEFAULT now(),
+  updated_at timestamptz NOT NULL DEFAULT now()
+);
+
+CREATE INDEX IF NOT EXISTS memberships_plan_status_idx
+  ON memberships (plan_code, status);
+
+CREATE TABLE IF NOT EXISTS membership_usage (
+  user_id uuid NOT NULL,
+  period_start date NOT NULL,
+  metric text NOT NULL,
+  usage_count integer NOT NULL DEFAULT 0,
+  updated_at timestamptz NOT NULL DEFAULT now(),
+  PRIMARY KEY (user_id, period_start, metric)
+);
+
+CREATE TABLE IF NOT EXISTS razorpay_plan_mappings (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  plan_code text NOT NULL,
+  billing_interval text NOT NULL,
+  amount_minor bigint NOT NULL,
+  currency text NOT NULL,
+  razorpay_plan_id text NOT NULL UNIQUE,
+  created_at timestamptz NOT NULL DEFAULT now(),
+  UNIQUE (plan_code, billing_interval, amount_minor, currency)
+);
+
+INSERT INTO membership_plans (
+  code, display_name, description, monthly_price, yearly_price, currency,
+  monthly_chat_limit, monthly_portfolio_limit, monthly_document_limit, monthly_image_limit,
+  allow_file_uploads, allow_advanced_models, allow_agent_tools, is_active
+) VALUES
+  ('FREE', 'FREE', 'Free membership with essential AI chat and portfolio access.', 0, 0, 'INR', 100, 1, 8, 0, true, false, false, true),
+  ('GO', 'GO', 'Core AI chat and portfolio tools for getting started.', 29, 348, 'INR', 100, 5, 15, 0, true, false, false, true),
+  ('PRO', 'PRO', 'Advanced AI models, file uploads, and document analysis.', 119, 1428, 'INR', 1000, 12, 40, 100, true, true, true, true),
+  ('PREMIUM', 'PREMIUM', 'Expanded limits and full access to the Infinity Coders AI workspace.', 399, 4788, 'INR', 5000, 100, 500, 500, true, true, true, false)
+ON CONFLICT (code) DO NOTHING;

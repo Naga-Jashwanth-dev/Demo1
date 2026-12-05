@@ -6,6 +6,8 @@ import { ArrowDownRight, ArrowUpRight, BadgeCheck, Ban, BriefcaseBusiness, Circl
 import { ADMINISTRATOR_CONTACTS } from '@/lib/auth/admin-policy'
 import { AdminDataBackup } from '@/components/admin-data-backup'
 import { AdminMembershipManagement } from '@/components/admin-membership-management'
+import { AdminResumeManagement } from '@/components/admin-resume-management'
+import { AdminTemplateManagement } from '@/components/admin-template-management'
 
 type Account = {
   id: string
@@ -59,7 +61,7 @@ type ChatConversation = {
 }
 type ChatMessage = { id: string; role: 'user' | 'assistant'; content: string; attachmentName: string | null; createdAt: string }
 type ChatDetail = { id: string; title: string; createdAt: string; updatedAt: string; ownerName: string | null; ownerEmail: string | null }
-type Overview = { accounts: Account[]; portfolios: Portfolio[] }
+type Overview = { accounts: Account[]; portfolios: Portfolio[]; resumeCount: number }
 type DetailResponse = { portfolio: PortfolioDetail }
 type ChatsResponse = { conversations: ChatConversation[] }
 type ChatDetailResponse = { conversation: ChatDetail; messages: ChatMessage[] }
@@ -85,8 +87,8 @@ function formatDate(value: string) {
   return new Intl.DateTimeFormat('en', { dateStyle: 'medium' }).format(new Date(value))
 }
 
-export function AdminDashboard({ adminName, adminEmail }: { adminName: string; adminEmail: string }) {
-  const [tab, setTab] = useState<'portfolios' | 'accounts' | 'chats'>('portfolios')
+export function AdminDashboard({ adminName, adminEmail, adminUserId }: { adminName: string; adminEmail: string; adminUserId: string }) {
+  const [tab, setTab] = useState<'portfolios' | 'accounts' | 'chats' | 'resumes'>('portfolios')
   const [search, setSearch] = useState('')
   const [ownerFilter, setOwnerFilter] = useState('')
   const [selectedPortfolio, setSelectedPortfolio] = useState<string | null>(null)
@@ -207,7 +209,7 @@ export function AdminDashboard({ adminName, adminEmail }: { adminName: string; a
           <div>
             <p className="admin-kicker">CENTRAL ADMINISTRATION</p>
             <h1>Portfolio operations</h1>
-            <p className="admin-subtitle">Manage accounts, portfolios, and AI conversations across this workspace.</p>
+            <p className="admin-subtitle">Manage accounts, portfolios, AI conversations, resumes, memberships, templates, and portable backups.</p>
           </div>
           <div className="admin-private-note"><ShieldCheck aria-hidden="true" /><span>Visible to administrators only</span></div>
         </div>
@@ -236,6 +238,7 @@ export function AdminDashboard({ adminName, adminEmail }: { adminName: string; a
 
 		<AdminDataBackup onRestore={() => Promise.all([mutate(), mutateChats()])} />
           <AdminMembershipManagement />
+          <AdminTemplateManagement />
 
 		<section className="admin-workspace-card" aria-labelledby="admin-records-title">
           <div className="admin-toolbar">
@@ -243,13 +246,14 @@ export function AdminDashboard({ adminName, adminEmail }: { adminName: string; a
               <h2 id="admin-records-title">Workspace records</h2>
               <p>Accounts and portfolios are stored centrally and linked to their creator.</p>
             </div>
-            <label className="admin-search"><Search aria-hidden="true" /><span className="sr-only">Search records</span><input value={search} onChange={(event) => setSearch(event.target.value)} placeholder={tab === 'accounts' ? 'Search people or email' : tab === 'chats' ? 'Search chats or accounts' : 'Search portfolios or owners'} /></label>
+            <label className="admin-search"><Search aria-hidden="true" /><span className="sr-only">Search records</span><input value={search} onChange={(event) => setSearch(event.target.value)} placeholder={tab === 'accounts' ? 'Search people or email' : tab === 'chats' ? 'Search chats or accounts' : tab === 'resumes' ? 'Search resumes or owners' : 'Search portfolios or owners'} /></label>
           </div>
 
           <div className="admin-tabs" role="tablist" aria-label="Choose record type">
             <button type="button" role="tab" id="admin-portfolios-tab" aria-selected={tab === 'portfolios'} aria-controls="admin-records-panel" onClick={() => { setTab('portfolios'); setOwnerFilter('') }}>Portfolios <span>{portfolios.length}</span></button>
             <button type="button" role="tab" id="admin-accounts-tab" aria-selected={tab === 'accounts'} aria-controls="admin-records-panel" onClick={() => setTab('accounts')}>Registered accounts <span>{accounts.length}</span></button>
             <button type="button" role="tab" id="admin-chats-tab" aria-selected={tab === 'chats'} aria-controls="admin-records-panel" onClick={() => { setTab('chats'); setOwnerFilter('') }}>AI chats <span>{conversations.length}</span></button>
+            <button type="button" role="tab" id="admin-resumes-tab" aria-selected={tab === 'resumes'} aria-controls="admin-records-panel" onClick={() => { setTab('resumes'); setOwnerFilter('') }}>Resume generators <span>{isLoading ? '—' : data?.resumeCount ?? 0}</span></button>
           </div>
 
           {ownerFilter && tab === 'portfolios' && (
@@ -257,8 +261,8 @@ export function AdminDashboard({ adminName, adminEmail }: { adminName: string; a
           )}
           {(error || chatsError || actionMessage) && <p className={`admin-status-message ${error || chatsError ? 'is-error' : ''}`} role={error || chatsError ? 'alert' : 'status'}>{error?.message ?? chatsError?.message ?? actionMessage}</p>}
           {isLoading ? <div className="admin-empty-state" role="status">Loading workspace records…</div> : error ? <div className="admin-empty-state">The account list could not be loaded.</div> : (
-            <div className="admin-table-scroll" id="admin-records-panel" role="tabpanel" aria-labelledby={tab === 'accounts' ? 'admin-accounts-tab' : tab === 'chats' ? 'admin-chats-tab' : 'admin-portfolios-tab'}>
-              {tab === 'chats' ? (
+            <div className="admin-table-scroll" id="admin-records-panel" role="tabpanel" aria-labelledby={tab === 'accounts' ? 'admin-accounts-tab' : tab === 'chats' ? 'admin-chats-tab' : tab === 'resumes' ? 'admin-resumes-tab' : 'admin-portfolios-tab'}>
+              {tab === 'resumes' ? <AdminResumeManagement adminUserId={adminUserId} search={search} /> : tab === 'chats' ? (
                 isLoadingChats ? <div className="admin-empty-state" role="status">Loading AI chat history…</div> : chatsError ? <div className="admin-empty-state">The AI chat history could not be loaded.</div> : filteredChats.length ? (
                   <table className="admin-table admin-chats-table">
                     <thead><tr><th scope="col">Conversation</th><th scope="col">Account</th><th scope="col">Messages</th><th scope="col">Last activity</th><th scope="col"><span className="sr-only">Actions</span></th></tr></thead>

@@ -29,7 +29,9 @@ import {
   membershipUsage,
   memberships,
   portfolios,
+  portfolioTemplates,
   razorpayPlanMappings,
+  resumes,
   userProfiles,
 } from '@/lib/db/schema'
 
@@ -136,6 +138,8 @@ async function buildArchive(): Promise<DataBackupArchive> {
     activities,
     shares,
     portfolioRows,
+    resumeRows,
+    templateRows,
     planRows,
     membershipRows,
     usageRows,
@@ -173,6 +177,8 @@ async function buildArchive(): Promise<DataBackupArchive> {
       .from(chatShares),
     db.select({ sourceId: portfolios.id, sourceOwnerUserId: portfolios.ownerUserId, slug: portfolios.slug, name: portfolios.name, title: portfolios.title, themeColor: portfolios.themeColor, location: portfolios.location, summary: portfolios.summary, experience: portfolios.experience, skills: portfolios.skills, education: portfolios.education, highlights: portfolios.highlights, photoPath: portfolios.photoPath, published: portfolios.published, createdAt: portfolios.createdAt })
       .from(portfolios),
+    db.select({ sourceId: resumes.id, sourceOwnerUserId: resumes.ownerUserId, sourceCreatedByUserId: resumes.createdByUserId, title: resumes.title, content: resumes.content, jobDescription: resumes.jobDescription, atsScore: resumes.atsScore, createdAt: resumes.createdAt, updatedAt: resumes.updatedAt }).from(resumes),
+    db.select().from(portfolioTemplates),
     db.select({
       code: membershipPlans.code,
       displayName: membershipPlans.displayName,
@@ -257,6 +263,8 @@ async function buildArchive(): Promise<DataBackupArchive> {
     })),
     uploads,
     portfolios: portfolioRows.map((portfolio) => ({ ...portfolio, createdAt: toIso(portfolio.createdAt) })),
+    resumes: resumeRows.map((resume) => ({ ...resume, createdAt: toIso(resume.createdAt), updatedAt: toIso(resume.updatedAt) })),
+    portfolioTemplates: templateRows.map((template) => ({ ...template, layoutStyle: template.layoutStyle as 'editorial' | 'minimal' | 'modern', createdAt: toIso(template.createdAt), updatedAt: toIso(template.updatedAt) })),
     membershipPlans: planRows.map((plan) => ({
       ...plan,
       createdAt: toIso(plan.createdAt),
@@ -594,9 +602,49 @@ async function restoreArchive(
         highlights: portfolio.highlights,
         photoPath: portfolio.photoPath ? remapBackupReference(portfolio.photoPath, uploads) : null,
         published: portfolio.published,
-        createdAt: new Date(portfolio.createdAt),
+      createdAt: new Date(portfolio.createdAt),
+    }]
+    })
+
+    const newResumes = (archive.resumes ?? []).flatMap((resume) => {
+      const ownerUserId = sourceToTargetUser.get(resume.sourceOwnerUserId)
+      const createdByUserId = sourceToTargetUser.get(resume.sourceCreatedByUserId)
+      if (!ownerUserId || !createdByUserId) return []
+      return [{
+        id: randomUUID(),
+        ownerUserId,
+        createdByUserId,
+        title: resume.title,
+        content: resume.content,
+        jobDescription: resume.jobDescription,
+        atsScore: resume.atsScore,
+        createdAt: new Date(resume.createdAt),
+        updatedAt: new Date(resume.updatedAt),
       }]
     })
+
+    let importedTemplateSettings = 0
+    for (const template of archive.portfolioTemplates ?? []) {
+      const [nameOwner] = await transaction.select({ slug: portfolioTemplates.slug }).from(portfolioTemplates)
+        .where(eq(portfolioTemplates.name, template.name)).limit(1)
+      if (nameOwner && nameOwner.slug !== template.slug) continue
+      await transaction.insert(portfolioTemplates).values({
+        ...template,
+        createdAt: new Date(template.createdAt),
+        updatedAt: new Date(template.updatedAt),
+      }).onConflictDoUpdate({
+        target: portfolioTemplates.slug,
+        set: {
+          name: template.name,
+          description: template.description,
+          layoutStyle: template.layoutStyle,
+          availablePlans: template.availablePlans,
+          enabledForNewPortfolios: template.enabledForNewPortfolios,
+          updatedAt: new Date(template.updatedAt),
+        },
+      })
+      importedTemplateSettings += 1
+    }
 
     let importedProfiles = 0
     for (const profile of archive.profiles) {
@@ -633,6 +681,9 @@ async function restoreArchive(
     for (let start = 0; start < newPortfolios.length; start += 200) {
       await transaction.insert(portfolios).values(newPortfolios.slice(start, start + 200))
     }
+    for (let start = 0; start < newResumes.length; start += 200) {
+      await transaction.insert(resumes).values(newResumes.slice(start, start + 200))
+    }
 
     const newActivities = archive.activities.flatMap((activity) => {
       const userId = sourceToTargetUser.get(activity.sourceUserId)
@@ -661,6 +712,8 @@ async function restoreArchive(
       + archive.messages.length - newMessages.length
       + (archive.shares?.length ?? 0) - importedShares
       + archive.portfolios.length - newPortfolios.length
+      + (archive.resumes?.length ?? 0) - newResumes.length
+      + (archive.portfolioTemplates?.length ?? 0) - importedTemplateSettings
       + archive.activities.length - newActivities.length
       + (archive.memberships?.length ?? 0) - membershipRows.length
       + (archive.membershipUsage?.length ?? 0) - usageRows.length
@@ -678,6 +731,8 @@ async function restoreArchive(
         shares: importedShares,
         uploads: uploads.size,
         portfolios: newPortfolios.length,
+        resumes: newResumes.length,
+        portfolioTemplates: importedTemplateSettings,
         activities: newActivities.length,
         membershipPlans: planRows.length,
         memberships: membershipRows.length,

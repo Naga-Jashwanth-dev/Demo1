@@ -23,7 +23,7 @@ const usagePropertyByMetric: Record<MembershipMetric, keyof MembershipUsageView>
 }
 
 export function isPlanCode(value: string | null | undefined): value is PlanCode {
-  return value === 'GO' || value === 'PRO' || value === 'PREMIUM'
+  return value === 'FREE' || value === 'GO' || value === 'PRO' || value === 'PREMIUM'
 }
 
 export function getMembershipPeriodStart(date = new Date()) {
@@ -42,7 +42,7 @@ export function resolveMembershipStatus(
 
 function toPlanView(plan: typeof membershipPlans.$inferSelect): MembershipPlanView {
   return {
-    code: isPlanCode(plan.code) ? plan.code : 'GO',
+    code: isPlanCode(plan.code) ? plan.code : 'FREE',
     displayName: plan.displayName,
     description: plan.description,
     monthlyPrice: plan.monthlyPrice === null ? null : Number(plan.monthlyPrice),
@@ -83,7 +83,7 @@ export async function getMembershipContext(account: MembershipAccountIdentity): 
 
   await db.insert(memberships).values({
     userId: account.id,
-    planCode: 'GO',
+    planCode: 'FREE',
     status: 'active',
     startsAt: account.createdAt ?? new Date(),
     billingInterval: 'manual',
@@ -102,22 +102,22 @@ export async function getMembershipContext(account: MembershipAccountIdentity): 
     .where(eq(memberships.userId, account.id))
     .limit(1)
 
-  const assignedPlanCode: PlanCode = isPlanCode(assignment?.planCode) ? assignment.planCode : 'GO'
+  const assignedPlanCode: PlanCode = isPlanCode(assignment?.planCode) ? assignment.planCode : 'FREE'
   const [assignedPlan] = await db
     .select()
     .from(membershipPlans)
     .where(eq(membershipPlans.code, assignedPlanCode))
     .limit(1)
-  const [goPlan] = assignedPlanCode === 'GO' ? [assignedPlan] : await db
+  const [freePlan] = assignedPlanCode === 'FREE' ? [assignedPlan] : await db
     .select()
     .from(membershipPlans)
-    .where(eq(membershipPlans.code, 'GO'))
+    .where(eq(membershipPlans.code, 'FREE'))
     .limit(1)
 
-  if (!goPlan && !assignedPlan) throw new Error('Membership plans are not configured.')
+  if (!freePlan && !assignedPlan) throw new Error('Membership plans are not configured.')
 
   const status = resolveMembershipStatus(assignment ? { status: assignment.status, endsAt: assignment.endsAt } : null)
-  const effectivePlan = status === 'active' ? assignedPlan ?? goPlan : goPlan
+  const effectivePlan = status === 'active' ? assignedPlan ?? freePlan : freePlan
   if (!effectivePlan) throw new Error('The assigned membership plan is not available.')
 
   const plan = toPlanView(effectivePlan)
@@ -200,7 +200,7 @@ export async function releaseMonthlyUsage(userId: string, metric: MembershipMetr
 }
 
 export function getFeatureUpgradeMessage(planCode: PlanCode, feature: string) {
-  return `${feature} is not included with your ${planCode} membership. Choose PRO or PREMIUM from the Membership dashboard to upgrade.`
+  return `${feature} is not included with your ${planCode} membership. Choose GO, PRO, or PREMIUM from the Membership dashboard to upgrade.`
 }
 
 export function getUsageLimitMessage(planCode: PlanCode, feature: string, limit: number) {
