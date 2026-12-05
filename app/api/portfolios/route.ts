@@ -11,7 +11,7 @@ import { db } from '@/lib/db'
 import { recordAgentActivity } from '@/lib/agent-activity'
 import { getFeatureUpgradeMessage, getMembershipContext, getUsageLimitMessage, reserveMonthlyUsage } from '@/lib/membership'
 import { portfolios } from '@/lib/db/schema'
-import { auth } from '@/lib/auth/server'
+import { getAuth } from '@/lib/auth/server'
 
 export const runtime = 'nodejs'
 export const dynamic = 'force-dynamic'
@@ -79,7 +79,7 @@ async function generatePortfolioOutput(prompt: string, allowAdvancedModels: bool
 }
 
 export async function GET() {
-  const sessionResult = await auth.getSession()
+  const sessionResult = await getAuth().getSession()
   const ownerUserId = sessionResult.data?.user?.id
   if (sessionResult.error || !ownerUserId) {
     return NextResponse.json({ error: 'Sign in to view your portfolio history.' }, { status: 401 })
@@ -105,7 +105,7 @@ export async function GET() {
 export async function POST(request: Request) {
   let uploadedPhotoUrl: string | undefined
   try {
-    const sessionResult = await auth.getSession()
+    const sessionResult = await getAuth().getSession()
     if (sessionResult.error || !sessionResult.data?.user?.id) {
       return NextResponse.json({ error: 'Sign in before creating a portfolio.' }, { status: 401 })
     }

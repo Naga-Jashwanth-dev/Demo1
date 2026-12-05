@@ -3,7 +3,7 @@ import { NextResponse } from 'next/server'
 import { z } from 'zod'
 import { getCurrentAccount } from '@/lib/auth/admin'
 import { canAccessAdmin } from '@/lib/auth/admin-policy'
-import { auth } from '@/lib/auth/server'
+import { getAuth } from '@/lib/auth/server'
 import { db } from '@/lib/db'
 import { authUsers, portfolios, userProfiles } from '@/lib/db/schema'
 
@@ -40,7 +40,7 @@ export async function PATCH(request: Request) {
   }
 
   try {
-    const adminApi = auth.admin as NeonAdminMethods
+    const adminApi = getAuth().admin as NeonAdminMethods
     const result = parsed.data.banned
       ? await adminApi.banUser({ userId: parsed.data.accountId, reason: 'Suspended by an administrator.' })
       : await adminApi.unbanUser({ userId: parsed.data.accountId })
