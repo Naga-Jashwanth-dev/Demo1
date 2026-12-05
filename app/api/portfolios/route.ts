@@ -35,10 +35,10 @@ const maxResumeBytes = 3 * 1024 * 1024
 const maxPortraitBytes = 1 * 1024 * 1024
 
 function getPublicPortfolioOrigin(request: Request) {
-  const productionHost = process.env.VERCEL_PROJECT_PRODUCTION_URL?.trim()
-    || (process.env.VERCEL_ENV === 'production' ? 'v0-infinity-coders-ai-agent-portfolio-generation.vercel.app' : undefined)
-  const originCandidate = productionHost
-    ? productionHost.startsWith('http') ? productionHost : `https://${productionHost}`
+  const deploymentHost = process.env.VERCEL_PROJECT_PRODUCTION_URL?.trim()
+    || process.env.VERCEL_URL?.trim()
+  const originCandidate = deploymentHost
+    ? deploymentHost.startsWith('http') ? deploymentHost : `https://${deploymentHost}`
     : new URL(request.url).origin
 
   try {
