@@ -4,6 +4,7 @@ import { useRef, useState, type FormEvent, type KeyboardEvent } from 'react'
 import { useRouter } from 'next/navigation'
 import { Eye, EyeOff } from 'lucide-react'
 import { createAppAuthClient } from '@/lib/auth/client'
+import { getPasswordResetRedirectUrl } from '@/lib/auth/password-reset-url'
 import { ADMIN_EMAIL, canAccessAdmin } from '@/lib/auth/admin-policy'
 import { Button } from '@/components/ui/button'
 
@@ -105,7 +106,7 @@ export function EmailPasswordAuthForm({
       if (isForgotPassword) {
         const result = await auth.requestPasswordReset({
           email: email.trim(),
-          redirectTo: new URL('/reset-password', window.location.origin).toString(),
+          redirectTo: getPasswordResetRedirectUrl(window.location.href),
         })
         if (result.error) {
           setError(result.error.message || 'We couldn’t send a reset link. Please try again.')
