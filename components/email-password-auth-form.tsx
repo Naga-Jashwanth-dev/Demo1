@@ -105,7 +105,7 @@ export function EmailPasswordAuthForm({
       if (isForgotPassword) {
         const result = await auth.requestPasswordReset({
           email: email.trim(),
-          redirectTo: 'https://infinity-coders-jashuhack123-1519.vercel.app/reset-password',
+          redirectTo: `${window.location.origin}/reset-password`,
         })
         if (result.error) {
           setError(result.error.message || 'We couldn’t send a reset link. Please try again.')
