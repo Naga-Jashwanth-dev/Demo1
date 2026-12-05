@@ -31,9 +31,15 @@ function getChatProviders() {
 
 export function getChatGroqModels(allowAdvancedModels = false) {
   const modelId = allowAdvancedModels ? 'openai/gpt-oss-120b' : 'openai/gpt-oss-20b'
-  return getChatProviders().map((provider) => provider(modelId))
+  const chatProviders = getChatProviders()
+  return chatProviders.length
+    ? chatProviders.map((provider) => provider(modelId))
+    : [gateway(modelId)]
 }
 
 export function getChatGroqVisionModels() {
-  return getChatProviders().map((provider) => provider('qwen/qwen3.8-27b'))
+  const chatProviders = getChatProviders()
+  return chatProviders.length
+    ? chatProviders.map((provider) => provider('qwen/qwen3.8-27b'))
+    : [gateway('alibaba/qwen3.8-27b')]
 }
