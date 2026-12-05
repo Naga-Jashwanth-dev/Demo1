@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { decryptDataBackup, encryptDataBackup } from '../lib/data-backup.ts'
+import { emptyResumeContent } from '../lib/resume-builder.ts'
 
 const timestamp = '2026-11-26T12:00:00.000Z'
 const userId = '00000000-0000-4000-8000-000000000001'
@@ -31,6 +32,27 @@ function createArchive(includeBilling = true) {
     messages: [],
     activities: [],
     portfolios: [],
+    resumes: [{
+      sourceId: '00000000-0000-4000-8000-000000000002',
+      sourceOwnerUserId: userId,
+      sourceCreatedByUserId: userId,
+      title: 'Sample resume',
+      content: { ...emptyResumeContent, fullName: 'Alex Candidate' },
+      jobDescription: null,
+      atsScore: null,
+      createdAt: timestamp,
+      updatedAt: timestamp,
+    }],
+    portfolioTemplates: [{
+      slug: 'gemini-editorial',
+      name: 'Gemini Editorial',
+      description: 'Editorial portfolio layout',
+      layoutStyle: 'editorial',
+      availablePlans: ['FREE', 'GO', 'PRO', 'PREMIUM'],
+      enabledForNewPortfolios: true,
+      createdAt: timestamp,
+      updatedAt: timestamp,
+    }],
   }
 
   if (includeBilling) {

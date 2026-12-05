@@ -17,6 +17,8 @@ type RestoreResult = {
     shares: number
     uploads: number
     portfolios: number
+    resumes: number
+    portfolioTemplates: number
     activities: number
     membershipPlans: number
     memberships: number
@@ -44,7 +46,7 @@ async function loadAutomaticBackups(url: string): Promise<AutomaticBackupList> {
 
 function restoreSummary(restored: RestoreResult) {
   const { imported } = restored
-  const counts = `${restored.matchedAccounts} matched accounts, ${restored.createdAccounts} new accounts (${restored.restoredCredentialAccounts} password hashes restored), ${imported.profiles} profiles, ${imported.conversations} conversations, ${imported.messages} messages, ${imported.shares} shared chats, ${imported.uploads} uploaded files, ${imported.portfolios} portfolios, ${imported.activities} activity records, ${imported.membershipPlans} membership plans, ${imported.memberships} memberships, ${imported.membershipUsage} usage counters, and ${imported.razorpayPlanMappings} payment plan mappings`
+  const counts = `${restored.matchedAccounts} matched accounts, ${restored.createdAccounts} new accounts (${restored.restoredCredentialAccounts} password hashes restored), ${imported.profiles} profiles, ${imported.conversations} conversations, ${imported.messages} messages, ${imported.shares} shared chats, ${imported.uploads} uploaded files, ${imported.portfolios} portfolios, ${imported.resumes} resumes, ${imported.portfolioTemplates} portfolio template settings, ${imported.activities} activity records, ${imported.membershipPlans} membership plans, ${imported.memberships} memberships, ${imported.membershipUsage} usage counters, and ${imported.razorpayPlanMappings} payment plan mappings`
   const skipped = restored.unmatchedEmails.length || restored.skippedRecords
     ? ` ${restored.unmatchedEmails.length} ambiguous account(s) could not be matched and ${restored.skippedRecords} associated record(s) were skipped.`
     : ''
@@ -179,7 +181,7 @@ export function AdminDataBackup({ onRestore }: { onRestore: () => Promise<unknow
         <div>
           <p className="admin-kicker">PORTABLE DATA</p>
           <h2 id="admin-backup-title">Encrypted workspace backup</h2>
-          <p>Move accounts, profiles, chat and shared-chat history, activity, portfolios, membership plans, subscriptions, usage counters, payment plan mappings, and uploaded files between compatible deployments.</p>
+          <p>Move accounts and profiles, chats and shared history, activity, portfolios and saved resumes, portfolio template settings, memberships, subscriptions, usage counters, payment plan mappings, and uploaded files between compatible deployments.</p>
           <p>The encrypted ZIP contains data, not runnable application code. Restore it here with its passphrase; a new deployment also needs the matching app source and separately configured environment variables.</p>
         </div>
       </div>

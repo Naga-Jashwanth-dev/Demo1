@@ -72,3 +72,29 @@ CREATE TABLE IF NOT EXISTS candidate_portfolios (
 
 CREATE INDEX IF NOT EXISTS candidate_portfolios_owner_created_idx
   ON candidate_portfolios (owner_user_id, created_at);
+
+CREATE TABLE IF NOT EXISTS portfolio_templates (
+  slug text PRIMARY KEY,
+  name text NOT NULL UNIQUE,
+  description text NOT NULL DEFAULT '',
+  layout_style text NOT NULL CHECK (layout_style IN ('editorial', 'minimal', 'modern')),
+  available_plans jsonb NOT NULL DEFAULT '["FREE", "GO", "PRO", "PREMIUM"]'::jsonb CHECK (jsonb_typeof(available_plans) = 'array'),
+  enabled_for_new_portfolios boolean NOT NULL DEFAULT true,
+  created_at timestamptz NOT NULL DEFAULT now(),
+  updated_at timestamptz NOT NULL DEFAULT now()
+);
+
+CREATE TABLE IF NOT EXISTS resumes (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  owner_user_id uuid NOT NULL,
+  created_by_user_id uuid NOT NULL,
+  title text NOT NULL DEFAULT 'Untitled resume',
+  content jsonb NOT NULL,
+  job_description text,
+  ats_score integer,
+  created_at timestamptz NOT NULL DEFAULT now(),
+  updated_at timestamptz NOT NULL DEFAULT now()
+);
+
+CREATE INDEX IF NOT EXISTS resumes_owner_updated_idx
+  ON resumes (owner_user_id, updated_at);
