@@ -78,6 +78,12 @@ const starters = [
   'Create an Excel workbook for tracking a monthly budget',
   'Summarize this PDF and extract its key details',
 ]
+const documentFormatOptions = [
+  { format: 'pdf', label: 'PDF', prompt: 'Create a downloadable PDF document about ' },
+  { format: 'word', label: 'Word', prompt: 'Create a downloadable Word document about ' },
+  { format: 'excel', label: 'Excel', prompt: 'Create a downloadable Excel workbook about ' },
+  { format: 'powerpoint', label: 'PowerPoint', prompt: 'Create a downloadable PowerPoint presentation about ' },
+] as const
 const maxAttachmentCharacters = 8_000
 const maxImageBytes = 4 * 1024 * 1024
 const maxDocumentBytes = 3 * 1024 * 1024
@@ -129,6 +135,7 @@ export function ChatbotAgent({
   const [prompt, setPrompt] = useState('')
   const [attachment, setAttachment] = useState<{ name: string; imageDataUrl?: string; fileDataUrl?: string; kind: 'image' | 'file' } | null>(null)
   const [showAttachmentOptions, setShowAttachmentOptions] = useState(false)
+  const [showDocumentOptions, setShowDocumentOptions] = useState(false)
   const [isCameraOpen, setIsCameraOpen] = useState(false)
   const [isThinking, setIsThinking] = useState(false)
   const [isStreaming, setIsStreaming] = useState(false)
@@ -963,6 +970,28 @@ export function ChatbotAgent({
                       <button type="button" onClick={() => void openDeviceCamera()} disabled={!isSignedIn}><Camera aria-hidden="true" /><span>Camera</span></button>
                       <button type="button" onClick={() => { if (!requireFileEntitlement()) return; setShowAttachmentOptions(false); photoInputRef.current?.click() }} disabled={!isSignedIn}><ImageIcon aria-hidden="true" /><span>Photos</span></button>
                       <button type="button" onClick={() => { if (!requireFileEntitlement()) return; setShowAttachmentOptions(false); fileInputRef.current?.click() }} disabled={!isSignedIn}><Paperclip aria-hidden="true" /><span>Files</span></button>
+                    </div>}
+                  </div>
+                  <div className="chatbot-document-picker">
+                    <button type="button" className="chatbot-tool-button chatbot-document-button" onClick={() => { setShowDocumentOptions((value) => !value); setShowAttachmentOptions(false) }} disabled={!isSignedIn || isStreaming || Boolean(editingMessageId)} aria-expanded={showDocumentOptions} aria-controls="chatbot-document-options">
+                      <FileText aria-hidden="true" /> <span>Create file</span>
+                    </button>
+                    {showDocumentOptions && <div className="chatbot-document-options" id="chatbot-document-options" role="group" aria-label="Choose a document format">
+                      <span className="chatbot-document-options-hint">Choose a format, then describe what to create.</span>
+                      {documentFormatOptions.map((option) => (
+                        <button key={option.format} type="button" onClick={() => {
+                          setPrompt(option.prompt)
+                          setShowDocumentOptions(false)
+                          setError('')
+                          requestAnimationFrame(() => {
+                            const input = textareaRef.current
+                            input?.focus()
+                            input?.setSelectionRange(input.value.length, input.value.length)
+                          })
+                        }}>
+                          <FileText aria-hidden="true" /><span>{option.label}</span>
+                        </button>
+                      ))}
                     </div>}
                   </div>
                   <button type="button" className={`chatbot-tool-button chatbot-think-button ${isThinking ? 'selected' : ''}`} onClick={() => {
