@@ -9,7 +9,7 @@ export const metadata: Metadata = {
   description: 'Create a candidate-owned portfolio and get expert help with visual media, audio and video, software development, and documents.',
   generator: 'v0.app',
   icons: {
-    icon: '/agent-logo.jpg',
+    icon: '/agent-logo-circular.png',
     apple: '/apple-icon.png',
   },
 }
