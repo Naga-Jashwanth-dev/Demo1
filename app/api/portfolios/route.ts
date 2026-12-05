@@ -113,7 +113,7 @@ export async function POST(request: Request) {
     const ownerUserId = sessionResult.data.user.id
     const membershipContext = await getMembershipContext(sessionResult.data.user)
     const memberPlan = membershipContext.membership?.plan
-    if (!membershipContext.isAdmin && (memberPlan?.monthlyPortfolioLimit ?? 0) === 0) {
+    if (!membershipContext.isAdmin && (!memberPlan?.allowPortfolioBuilder || memberPlan.monthlyPortfolioLimit === 0)) {
       return NextResponse.json({ error: getFeatureUpgradeMessage(memberPlan?.code ?? 'FREE', 'Portfolio generation') }, { status: 403 })
     }
     const form = await request.formData()

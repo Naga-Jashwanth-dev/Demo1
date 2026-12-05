@@ -35,7 +35,7 @@ export async function POST(request: Request) {
   const membershipContext = await getMembershipContext(current.account)
   const memberPlan = membershipContext.membership?.plan
   const { conversationId: requestedConversationId, prompt } = parsed.data
-  if (!membershipContext.isAdmin && (memberPlan?.monthlyImageLimit ?? 0) === 0) {
+  if (!membershipContext.isAdmin && (!memberPlan?.allowImageGeneration || memberPlan.monthlyImageLimit === 0)) {
     return NextResponse.json({ error: getFeatureUpgradeMessage(memberPlan?.code ?? 'FREE', 'Image generation') }, { status: 403 })
   }
   if (requestedConversationId) {

@@ -22,7 +22,8 @@ function getUsageValue(usage: MembershipUsageView, metric: MembershipMetric) {
   if (metric === 'chat_messages') return usage.chatMessages
   if (metric === 'portfolio_generations') return usage.portfolioGenerations
   if (metric === 'document_generations') return usage.documentGenerations
-  return usage.imageGenerations
+  if (metric === 'image_generations') return usage.imageGenerations
+  return usage.resumeGenerations
 }
 
 function UsageCard({ label, used, limit }: UsageCardProps) {
@@ -40,10 +41,11 @@ function UsageCard({ label, used, limit }: UsageCardProps) {
 
 function PlanFeatures({ plan }: { plan: MembershipPlanView }) {
   const features = [
-    { included: true, label: `${plan.monthlyChatLimit.toLocaleString()} AI chat messages per month`, icon: Sparkles },
-    { included: plan.monthlyPortfolioLimit > 0, label: plan.monthlyPortfolioLimit > 0 ? `${plan.monthlyPortfolioLimit.toLocaleString()} portfolio generations per month` : 'Portfolio generation not included', icon: BadgeCheck },
-    { included: plan.allowFileUploads && plan.monthlyDocumentLimit > 0, label: plan.allowFileUploads && plan.monthlyDocumentLimit > 0 ? `Document analysis and file uploads · ${plan.monthlyDocumentLimit.toLocaleString()} monthly` : 'Document analysis and chat uploads', icon: FileText },
-    { included: plan.monthlyImageLimit > 0, label: plan.monthlyImageLimit > 0 ? `${plan.monthlyImageLimit.toLocaleString()} AI images per month` : 'AI image generation not included', icon: FileImage },
+    { included: plan.allowAiChat && plan.monthlyChatLimit > 0, label: plan.allowAiChat && plan.monthlyChatLimit > 0 ? `${plan.monthlyChatLimit.toLocaleString()} AI chat messages per month` : 'AI chat access not included', icon: Sparkles },
+    { included: plan.allowPortfolioBuilder && plan.monthlyPortfolioLimit > 0, label: plan.allowPortfolioBuilder && plan.monthlyPortfolioLimit > 0 ? `${plan.monthlyPortfolioLimit.toLocaleString()} portfolio generations per month` : 'Portfolio generation not included', icon: BadgeCheck },
+    { included: plan.allowDocumentAnalysis && plan.monthlyDocumentLimit > 0, label: plan.allowDocumentAnalysis && plan.monthlyDocumentLimit > 0 ? `Document analysis · ${plan.monthlyDocumentLimit.toLocaleString()} monthly` : 'Document analysis not included', icon: FileText },
+    { included: plan.allowImageGeneration && plan.monthlyImageLimit > 0, label: plan.allowImageGeneration && plan.monthlyImageLimit > 0 ? `${plan.monthlyImageLimit.toLocaleString()} AI images per month` : 'AI image generation not included', icon: FileImage },
+    { included: plan.monthlyResumeLimit > 0, label: plan.monthlyResumeLimit > 0 ? `${plan.monthlyResumeLimit.toLocaleString()} resume builds per month` : 'Resume builder not included', icon: FileText },
     { included: plan.allowAdvancedModels, label: plan.allowAdvancedModels ? 'Advanced AI model access' : 'Standard AI model access', icon: Zap },
     { included: plan.allowAgentTools, label: plan.allowAgentTools ? 'Connected agent tools' : 'Agent actions require approval-enabled plans', icon: Check },
   ]
@@ -141,6 +143,7 @@ export function MembershipDashboard({
                 <UsageCard label="Portfolio builder" metric="portfolio_generations" used={getUsageValue(usage!, 'portfolio_generations')} limit={membership.plan.monthlyPortfolioLimit} />
                 <UsageCard label="Document analysis" metric="document_generations" used={getUsageValue(usage!, 'document_generations')} limit={membership.plan.monthlyDocumentLimit} />
                 <UsageCard label="AI images" metric="image_generations" used={getUsageValue(usage!, 'image_generations')} limit={membership.plan.monthlyImageLimit} />
+          <UsageCard label="Resume builds" metric="resume_generations" used={getUsageValue(usage!, 'resume_generations')} limit={membership.plan.monthlyResumeLimit} />
               </div>
             </section>
 
