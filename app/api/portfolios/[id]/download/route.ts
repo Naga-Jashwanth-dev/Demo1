@@ -2,7 +2,7 @@ import PptxGenJS from 'pptxgenjs'
 import { eq } from 'drizzle-orm'
 import { NextResponse } from 'next/server'
 import { z } from 'zod'
-import { auth } from '@/lib/auth/server'
+import { getAuth } from '@/lib/auth/server'
 import { db } from '@/lib/db'
 import { portfolios } from '@/lib/db/schema'
 
@@ -40,7 +40,7 @@ export async function GET(_request: Request, { params }: RouteContext) {
     return NextResponse.json({ error: 'Portfolio not found.' }, { status: 404 })
   }
 
-  const sessionResult = await auth.getSession()
+  const sessionResult = await getAuth().getSession()
   const ownerUserId = sessionResult.error ? undefined : sessionResult.data?.user?.id
   const [portfolio] = await db
     .select({

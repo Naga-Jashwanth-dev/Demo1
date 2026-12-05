@@ -1,11 +1,11 @@
 import { eq } from 'drizzle-orm'
 import { canAccessAdmin } from '@/lib/auth/admin-policy'
-import { auth } from '@/lib/auth/server'
+import { getAuth } from '@/lib/auth/server'
 import { db } from '@/lib/db'
 import { authUsers } from '@/lib/db/schema'
 
 export async function getCurrentAccount() {
-  const result = await auth.getSession()
+  const result = await getAuth().getSession()
   const sessionUser = result.data?.user
 
   if (result.error || !sessionUser?.id) {
