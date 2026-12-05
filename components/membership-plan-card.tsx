@@ -142,7 +142,9 @@ export function MembershipPlanCard({
     <article className={`membership-plan-card plan-${plan.code.toLowerCase()}${isCurrent ? ' is-current' : ''}`}>
       <div className="membership-plan-heading">
         <div><span className="membership-plan-label">{plan.code}</span><h3>{plan.displayName}</h3></div>
-        {isCurrent && <span className="membership-current-tag">CURRENT</span>}
+        {isCurrent
+          ? <span className="membership-current-tag">CURRENT</span>
+          : !plan.isActive && <span className="membership-current-tag">NOT AVAILABLE · COMING SOON</span>}
       </div>
       <p className="membership-plan-description">{plan.description || 'A plan for your next career move.'}</p>
       <div className="membership-plan-price" aria-label="Membership pricing">
@@ -186,7 +188,7 @@ export function MembershipPlanCard({
         </form>
       ) : (
         <button className="membership-plan-action is-current" type="button" disabled>
-          {plan.code === 'FREE' ? 'Free plan' : 'Price not configured'}
+          {!plan.isActive ? 'Coming soon' : plan.code === 'FREE' ? 'Free plan' : 'Price not configured'}
         </button>
       )}
     </article>

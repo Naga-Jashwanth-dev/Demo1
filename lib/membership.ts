@@ -154,7 +154,6 @@ export async function getMembershipDashboard(account: MembershipAccountIdentity)
   const plans = await db
     .select()
     .from(membershipPlans)
-    .where(eq(membershipPlans.isActive, true))
     .orderBy(membershipPlans.monthlyChatLimit)
 
   return {

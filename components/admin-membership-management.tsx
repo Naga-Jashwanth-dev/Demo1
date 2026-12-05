@@ -73,7 +73,7 @@ function PlanEditor({ plan, pending, onSave }: { plan: MembershipPlanView; pendi
       <div className="admin-membership-plan-heading">
         <span className="admin-membership-plan-mark"><BadgeCheck aria-hidden="true" /></span>
         <div><p className="admin-kicker">PLAN SETTINGS</p><h3>{plan.displayName}</h3></div>
-        <span className={`admin-membership-plan-state ${plan.isActive ? 'is-active' : 'is-inactive'}`}>{plan.isActive ? 'Available' : 'Hidden'}</span>
+        <span className={`admin-membership-plan-state ${plan.isActive ? 'is-active' : 'is-inactive'}`}>{plan.isActive ? 'Available' : 'Not Available'}</span>
       </div>
       <form className="admin-membership-plan-form" onSubmit={(event) => void submit(event)}>
         <label className="admin-membership-wide-field" htmlFor={`${prefix}-description`}>Description
@@ -120,7 +120,7 @@ function PlanEditor({ plan, pending, onSave }: { plan: MembershipPlanView; pendi
           <label className="admin-membership-availability" htmlFor={`${prefix}-availability`}>Plan availability
             <select id={`${prefix}-availability`} name="isActive" defaultValue={plan.isActive ? 'available' : 'unavailable'}>
               <option value="available">Available</option>
-              <option value="unavailable">Not available</option>
+              <option value="unavailable">Not Available</option>
             </select>
           </label>
         </fieldset>
@@ -171,7 +171,7 @@ function MembershipAccountRow({ record, plans, pending, onSave }: { record: Admi
         <form id={formId} className="admin-membership-assignment-form" onSubmit={(event) => void submit(event)}>
           <label htmlFor={`${formId}-plan`}>Plan
             <select id={`${formId}-plan`} name="planCode" defaultValue={record.planCode} disabled={lockedByRazorpay}>
-              {plans.map((plan) => <option key={plan.code} value={plan.code}>{plan.displayName}{plan.isActive ? '' : ' (hidden)'}</option>)}
+              {plans.map((plan) => <option key={plan.code} value={plan.code}>{plan.displayName}{plan.isActive ? '' : ' (not available)'}</option>)}
             </select>
           </label>
           <label htmlFor={`${formId}-status`}>Status
