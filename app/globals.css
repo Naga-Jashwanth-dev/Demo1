@@ -1470,8 +1470,14 @@
 .chatbot-tool-button:disabled { opacity:.45; cursor:not-allowed; }
 .chatbot-add-button { width:32px; padding:0; border:1px solid #ffffff20; }
 .chatbot-add-button svg { width:19px; height:19px; }
-.chatbot-attachment-picker { position:relative; }
-.chatbot-attachment-options { position:absolute; bottom:calc(100% + 10px); left:0; display:flex; width:174px; flex-direction:column; gap:3px; padding:6px; border:1px solid #ffffff1f; border-radius:14px; background:#242426; box-shadow:0 12px 34px #0008; }
+.chatbot-attachment-picker,.chatbot-document-picker { position:relative; }
+.chatbot-attachment-options,.chatbot-document-options { position:absolute; bottom:calc(100% + 10px); left:0; display:flex; width:174px; flex-direction:column; gap:3px; padding:6px; border:1px solid #ffffff1f; border-radius:14px; background:#242426; box-shadow:0 12px 34px #0008; }
+.chatbot-document-options { width:208px; }
+.chatbot-document-options-hint { padding:7px 9px; color:#a4a5a9; font-size:10px; line-height:1.5; }
+.chatbot-document-options button { display:flex; min-height:38px; align-items:center; gap:10px; padding:0 10px; color:#e6e7e9; border:0; border-radius:9px; background:transparent; font:inherit; font-size:12px; text-align:left; cursor:pointer; }
+.chatbot-document-options button:hover,.chatbot-document-options button:focus-visible { background:#ffffff12; outline:none; }
+.chatbot-document-options svg { width:16px; height:16px; color:#b7c7ff; }
+.chatbot-document-button svg { width:15px; height:15px; }
 .chatbot-attachment-options button { display:flex; min-height:38px; align-items:center; gap:10px; padding:0 10px; color:#e6e7e9; border:0; border-radius:9px; background:transparent; font:inherit; font-size:12px; text-align:left; cursor:pointer; }
 .chatbot-attachment-options button:hover,.chatbot-attachment-options button:focus-visible { background:#ffffff12; outline:none; }
 .chatbot-attachment-options svg { width:16px; height:16px; color:#b7c7ff; }
