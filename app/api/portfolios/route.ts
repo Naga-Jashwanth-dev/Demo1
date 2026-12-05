@@ -12,6 +12,7 @@ import { recordAgentActivity } from '@/lib/agent-activity'
 import { getFeatureUpgradeMessage, getMembershipContext, getUsageLimitMessage, reserveMonthlyUsage } from '@/lib/membership'
 import { portfolios } from '@/lib/db/schema'
 import { getAuth } from '@/lib/auth/server'
+import { getPublicPortfolioOrigin } from '@/lib/portfolio-origin'
 
 export const runtime = 'nodejs'
 export const dynamic = 'force-dynamic'
@@ -33,24 +34,6 @@ const profileSchema = z.object({
 })
 const maxResumeBytes = 3 * 1024 * 1024
 const maxPortraitBytes = 1 * 1024 * 1024
-
-function getPublicPortfolioOrigin(request: Request) {
-  const deploymentHost = process.env.VERCEL_PROJECT_PRODUCTION_URL?.trim()
-    || process.env.VERCEL_URL?.trim()
-  const originCandidate = deploymentHost
-    ? deploymentHost.startsWith('http') ? deploymentHost : `https://${deploymentHost}`
-    : new URL(request.url).origin
-
-  try {
-    const url = new URL(originCandidate)
-    const hostname = url.hostname.toLowerCase()
-    const isLocalhost = hostname === 'localhost' || hostname === '127.0.0.1' || hostname === '::1' || hostname.endsWith('.localhost')
-    if (url.protocol !== 'https:' || isLocalhost) return null
-    return url.origin
-  } catch {
-    return null
-  }
-}
 
 function isStructuredOutputShapeError(error: unknown) {
   return error instanceof Error && /generated json does not match the expected schema/i.test(error.message)
@@ -220,7 +203,7 @@ export async function POST(request: Request) {
       details: { portfolioId: saved.id, slug: saved.slug, published: true },
     })
 
-    const publicOrigin = getPublicPortfolioOrigin(request)
+    const publicOrigin = getPublicPortfolioOrigin(request.url)
     const publicUrl = publicOrigin ? new URL(`/${saved.slug}`, publicOrigin).toString() : null
     return NextResponse.json({ portfolio: { ...output, id: saved.id, themeColor, slug: saved.slug, published: true, publicUrl } }, { status: 201 })
   } catch (error) {
@@ -229,6 +212,9 @@ export async function POST(request: Request) {
       name: error instanceof Error ? error.name : 'UnknownError',
       message: error instanceof Error ? error.message : 'Unknown error',
     })
+    if (error instanceof Error && /to use free ai gateway credit, add a credit card/i.test(error.message)) {
+      return NextResponse.json({ error: 'Portfolio generation is paused until the site owner enables billing for the AI service.' }, { status: 503 })
+    }
     return NextResponse.json({ error: 'I couldn’t finish your portfolio just now. Please try again.' }, { status: 500 })
   }
 }
