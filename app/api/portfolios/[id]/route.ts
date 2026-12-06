@@ -4,6 +4,7 @@ import { z } from 'zod'
 import { getAuth } from '@/lib/auth/server'
 import { db } from '@/lib/db'
 import { recordAgentActivity } from '@/lib/agent-activity'
+import { getPublicPortfolioUrl } from '@/lib/portfolio-origin'
 import { portfolios } from '@/lib/db/schema'
 
 export const runtime = 'nodejs'
@@ -51,5 +52,10 @@ export async function PATCH(request: Request, { params }: RouteContext) {
     summary: `Made a portfolio ${updated.published ? 'public' : 'private'}.`,
     details: { portfolioId: updated.id, slug: updated.slug, published: updated.published },
   })
-  return NextResponse.json({ portfolio: updated })
+  return NextResponse.json({
+    portfolio: {
+      ...updated,
+      publicUrl: updated.published ? getPublicPortfolioUrl(updated.slug, request.url) : null,
+    },
+  })
 }
