@@ -169,7 +169,7 @@ export function AgentWorkspace({ authBaseUrl }: { authBaseUrl?: string }) {
   const [copied, setCopied] = useState(false)
   const [mobileMenu, setMobileMenu] = useState(false)
   const [selectedDashboardOption, setSelectedDashboardOption] = useState<DashboardOption>('explore')
-  const [dashboardPanel, setDashboardPanel] = useState<'scheduled' | 'library' | 'plugins' | 'resume-builder' | 'membership' | null>(null)
+  const [dashboardPanel, setDashboardPanel] = useState<'scheduled' | 'library' | 'plugins' | 'resume-builder' | 'app-builder' | 'membership' | null>(null)
   const [membershipCheckoutNotice, setMembershipCheckoutNotice] = useState<'success' | null>(null)
   const [chatbotDashboardRequest, setChatbotDashboardRequest] = useState<ChatbotDashboardRequest>({ action: 'new-chat', token: 0 })
   const [profileMenuOpen, setProfileMenuOpen] = useState(false)
@@ -408,7 +408,7 @@ export function AgentWorkspace({ authBaseUrl }: { authBaseUrl?: string }) {
       return
     }
 
-    if (option === 'scheduled' || option === 'library' || option === 'plugins' || option === 'resume-builder') {
+    if (option === 'scheduled' || option === 'library' || option === 'plugins' || option === 'resume-builder' || option === 'app-builder') {
       setDashboardPanel(option)
       setActiveAgent('portfolio')
       return

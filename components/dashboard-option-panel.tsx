@@ -3,6 +3,7 @@
 import { useState } from 'react'
 import { CalendarDays, Check, Copy, Library, Puzzle } from 'lucide-react'
 import { ResumeBuilder } from '@/components/resume-builder'
+import { AppBuilderPanel } from '@/components/app-builder-panel'
 
 type PortfolioHistoryItem = {
   id: string
@@ -15,7 +16,7 @@ type PortfolioHistoryItem = {
   publicUrl: string | null
 }
 
-type DashboardPanelOption = 'scheduled' | 'library' | 'plugins' | 'resume-builder'
+type DashboardPanelOption = 'scheduled' | 'library' | 'plugins' | 'resume-builder' | 'app-builder'
 
 export function DashboardOptionPanel({
   option,
@@ -54,6 +55,7 @@ export function DashboardOptionPanel({
   }
 
   if (option === 'resume-builder') return <ResumeBuilder userId={userId} isAdmin={Boolean(isAdmin)} />
+  if (option === 'app-builder') return <AppBuilderPanel isSignedIn={Boolean(userId)} />
 
   if (option === 'library') {
     return (

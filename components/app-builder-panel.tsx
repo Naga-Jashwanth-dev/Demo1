@@ -1,0 +1,151 @@
+'use client'
+
+import { useEffect, useState, type FormEvent } from 'react'
+import useSWR from 'swr'
+import { ArrowUpRight, Check, Copy, ExternalLink, Globe2, LoaderCircle, WandSparkles } from 'lucide-react'
+
+type GeneratedApp = {
+  id: string
+  title: string
+  prompt: string
+  deploymentUrl: string | null
+  status: 'generating' | 'deploying' | 'ready' | 'failed'
+  createdAt: string
+}
+
+type AppListResponse = { apps: GeneratedApp[] }
+type AppResponse = { app: GeneratedApp }
+type ApiError = { error?: string }
+
+async function fetchJson<T>(url: string): Promise<T> {
+  const response = await fetch(url, { credentials: 'same-origin', cache: 'no-store' })
+  const payload = await response.json().catch(() => null) as T & ApiError | null
+  if (!response.ok) throw new Error(payload?.error || 'Your app information could not be loaded.')
+  return payload as T
+}
+
+export function AppBuilderPanel({ isSignedIn }: { isSignedIn: boolean }) {
+  const [prompt, setPrompt] = useState('')
+  const [title, setTitle] = useState('')
+  const [selectedId, setSelectedId] = useState<string | null>(null)
+  const [submitting, setSubmitting] = useState(false)
+  const [formError, setFormError] = useState('')
+  const [copied, setCopied] = useState(false)
+  const { data, error, mutate } = useSWR<AppListResponse>(isSignedIn ? '/api/apps' : null, fetchJson, {
+    refreshInterval: (latest) => latest?.apps.some((app) => app.status === 'generating' || app.status === 'deploying') ? 6000 : 0,
+  })
+  const { data: selectedData, error: selectedError, mutate: refreshSelected } = useSWR<AppResponse>(
+    selectedId ? `/api/apps/${selectedId}` : null,
+    fetchJson,
+    { refreshInterval: (latest) => latest?.app.status === 'generating' || latest?.app.status === 'deploying' ? 3500 : 0 },
+  )
+
+  useEffect(() => {
+    if (!selectedId && data?.apps[0]) setSelectedId(data.apps[0].id)
+  }, [data, selectedId])
+
+  useEffect(() => {
+    if (selectedData?.app.status === 'ready' || selectedData?.app.status === 'failed') void mutate()
+  }, [selectedData?.app.status, mutate])
+
+  async function createApp(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    if (submitting) return
+    setSubmitting(true)
+    setFormError('')
+    try {
+      const response = await fetch('/api/apps', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        credentials: 'same-origin',
+        body: JSON.stringify({ prompt, title }),
+      })
+      const payload = await response.json().catch(() => null) as { app?: GeneratedApp; error?: string } | null
+      if (!response.ok || !payload?.app) throw new Error(payload?.error || 'The app could not be started.')
+      setSelectedId(payload.app.id)
+      setPrompt('')
+      setTitle('')
+      await mutate()
+      await refreshSelected()
+    } catch (caught) {
+      setFormError(caught instanceof Error ? caught.message : 'The app could not be started.')
+    } finally {
+      setSubmitting(false)
+    }
+  }
+
+  async function copyUrl(url: string) {
+    try {
+      await navigator.clipboard.writeText(url)
+      setCopied(true)
+      window.setTimeout(() => setCopied(false), 1600)
+    } catch {
+      setFormError('The URL could not be copied. Select and copy it manually.')
+    }
+  }
+
+  const apps = data?.apps ?? []
+  const currentApp = selectedData?.app ?? apps.find((app) => app.id === selectedId) ?? null
+  const isWorking = currentApp?.status === 'generating' || currentApp?.status === 'deploying'
+  const statusText = currentApp?.status === 'generating'
+    ? 'v0 is building your app'
+    : currentApp?.status === 'deploying'
+      ? 'The Vercel deployment is building'
+      : currentApp?.status === 'ready'
+        ? 'Your app is live'
+        : currentApp?.status === 'failed'
+          ? 'This build needs another try'
+          : ''
+
+  return (
+    <section className="dashboard-option-panel app-builder-panel" aria-labelledby="dashboard-option-title">
+      <div className="dashboard-option-icon"><WandSparkles aria-hidden="true" size={22} /></div>
+      <p className="agent-eyebrow">FROM IDEA TO LIVE APP</p>
+      <h1 id="dashboard-option-title">App Builder</h1>
+      <p className="dashboard-option-description">Describe a website, application, or AI agent. v0 builds it, Vercel deploys it, and your shareable link stays in your library.</p>
+
+      {!isSignedIn && <p className="app-builder-signin" role="status">Sign in to build apps and keep their shareable links in your library. <a href="/login">Sign in or create an account</a></p>}
+      <form className="app-builder-form" onSubmit={createApp}>
+        <label className="app-builder-label" htmlFor="app-builder-title">Project name <span>Optional</span></label>
+        <input id="app-builder-title" className="app-builder-title-input" value={title} onChange={(event) => setTitle(event.target.value)} maxLength={100} placeholder="e.g. Studio booking site" disabled={submitting || !isSignedIn} />
+        <label className="app-builder-label" htmlFor="app-builder-prompt">What should v0 build?</label>
+        <textarea id="app-builder-prompt" className="app-builder-prompt-input" value={prompt} onChange={(event) => setPrompt(event.target.value)} minLength={20} maxLength={12000} required rows={5} placeholder="Describe the audience, purpose, key features, and visual direction…" disabled={submitting || !isSignedIn} />
+        <div className="app-builder-form-footer">
+          <span>{prompt.length}/12,000 characters</span>
+          <button type="submit" className="app-builder-submit" disabled={!isSignedIn || submitting || prompt.trim().length < 20}>
+            {submitting ? <LoaderCircle aria-hidden="true" className="agent-spin" size={16} /> : <WandSparkles aria-hidden="true" size={16} />}
+            {submitting ? 'Starting build…' : 'Build and deploy'}
+          </button>
+        </div>
+      </form>
+
+      {formError && <p className="dashboard-option-status is-error" role="alert">{formError}</p>}
+      {error && <p className="dashboard-option-status is-error" role="alert">Your app library could not be loaded.</p>}
+      {selectedError && <p className="dashboard-option-status is-error" role="alert">{selectedError.message}</p>}
+
+      {currentApp && <div className={`app-builder-result ${currentApp.status === 'failed' ? 'is-error' : ''}`} aria-live="polite">
+        <div className="app-builder-result-heading">
+          <span className="app-builder-result-icon">{isWorking ? <LoaderCircle aria-hidden="true" className="agent-spin" size={17} /> : <Globe2 aria-hidden="true" size={17} />}</span>
+          <div><strong>{currentApp.title}</strong><span>{statusText}</span></div>
+          {isWorking && <span className="app-builder-live-indicator">Working</span>}
+        </div>
+        {currentApp.deploymentUrl && <div className="app-builder-live-link">
+          <a href={currentApp.deploymentUrl} target="_blank" rel="noreferrer"><ExternalLink aria-hidden="true" size={15} />{currentApp.deploymentUrl}</a>
+          <button type="button" onClick={() => void copyUrl(currentApp.deploymentUrl!)} aria-label={copied ? 'URL copied' : 'Copy public URL'}>{copied ? <Check aria-hidden="true" size={16} /> : <Copy aria-hidden="true" size={16} />}{copied ? 'Copied' : 'Copy link'}</button>
+        </div>}
+        {currentApp.status === 'failed' && <p className="app-builder-failure">The build or deployment didn&apos;t finish successfully. Review the request and start a new build.</p>}
+      </div>}
+
+      {apps.length > 0 && <section className="app-builder-history" aria-labelledby="app-builder-history-title">
+        <div className="app-builder-history-heading"><h2 id="app-builder-history-title">Your builds</h2><span>{apps.length}</span></div>
+        <ul>{apps.map((app) => <li key={app.id}>
+          <button type="button" onClick={() => { setSelectedId(app.id); void refreshSelected() }} aria-current={selectedId === app.id ? 'true' : undefined}>
+            <span>{app.title}</span><small>{app.status === 'ready' ? 'Live' : app.status === 'failed' ? 'Needs attention' : 'In progress'}</small>
+          </button>
+          {app.deploymentUrl && <a href={app.deploymentUrl} target="_blank" rel="noreferrer" aria-label={`Open ${app.title}`}><ArrowUpRight aria-hidden="true" size={16} /></a>}
+        </li>)}</ul>
+      </section>}
+      {!apps.length && !error && <p className="dashboard-option-status">Your generated websites and apps will appear here with their public links.</p>}
+    </section>
+  )
+}

@@ -1,12 +1,12 @@
 'use client'
 
 import Image from 'next/image'
-import { BadgeCheck, Clock3, FileText, Image as ImageIcon, Library, Pin, SquarePen, Trash2, UserRound, X } from 'lucide-react'
+import { BadgeCheck, Clock3, FileText, Image as ImageIcon, Library, Pin, SquarePen, Trash2, UserRound, WandSparkles, X } from 'lucide-react'
 import { useState } from 'react'
 import useSWR from 'swr'
 import type { MembershipSummary } from '@/lib/membership-types'
 
-export type DashboardOption = 'new-chat' | 'images' | 'scheduled' | 'library' | 'plugins' | 'explore' | 'resume-builder' | 'portfolio' | 'membership'
+export type DashboardOption = 'new-chat' | 'images' | 'scheduled' | 'library' | 'plugins' | 'explore' | 'resume-builder' | 'portfolio' | 'app-builder' | 'membership'
 
 type PinnedConversation = { id: string; title: string; isPinned: boolean }
 type ChatHistoryResponse = { conversations: PinnedConversation[] }
@@ -24,6 +24,7 @@ const navigationOptions = [
   { id: 'library', label: 'Library', icon: Library },
   { id: 'resume-builder', label: 'Resume Builder', icon: FileText },
   { id: 'portfolio', label: 'Portfolio Builder', icon: UserRound },
+  { id: 'app-builder', label: 'App Builder', icon: WandSparkles },
 ] as const
 
 const membershipNavigationOption = { id: 'membership', label: 'Membership', icon: BadgeCheck } as const
