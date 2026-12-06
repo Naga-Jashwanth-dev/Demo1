@@ -90,7 +90,7 @@ export function AppBuilderPanel({ isSignedIn }: { isSignedIn: boolean }) {
   const statusText = currentApp?.status === 'generating'
     ? 'v0 is building your app'
     : currentApp?.status === 'deploying'
-      ? 'The Vercel deployment is building'
+      ? 'Infinity Coders AI deployment is Building'
       : currentApp?.status === 'ready'
         ? 'Your app is live'
         : currentApp?.status === 'failed'
@@ -108,7 +108,7 @@ export function AppBuilderPanel({ isSignedIn }: { isSignedIn: boolean }) {
       <form className="app-builder-form" onSubmit={createApp}>
         <label className="app-builder-label" htmlFor="app-builder-title">Project name <span>Optional</span></label>
         <input id="app-builder-title" className="app-builder-title-input" value={title} onChange={(event) => setTitle(event.target.value)} maxLength={100} placeholder="e.g. Studio booking site" disabled={submitting || !isSignedIn} />
-        <label className="app-builder-label" htmlFor="app-builder-prompt">What should v0 build?</label>
+        <label className="app-builder-label" htmlFor="app-builder-prompt">What Should Infinity Coders AI to Build</label>
         <textarea id="app-builder-prompt" className="app-builder-prompt-input" value={prompt} onChange={(event) => setPrompt(event.target.value)} minLength={20} maxLength={12000} required rows={5} placeholder="Describe the audience, purpose, key features, and visual direction…" disabled={submitting || !isSignedIn} />
         <div className="app-builder-form-footer">
           <span>{prompt.length}/12,000 characters</span>
@@ -130,7 +130,7 @@ export function AppBuilderPanel({ isSignedIn }: { isSignedIn: boolean }) {
           {isWorking && <span className="app-builder-live-indicator">Working</span>}
         </div>
         {currentApp.deploymentUrl && <div className="app-builder-live-link">
-          <a href={currentApp.deploymentUrl} target="_blank" rel="noreferrer"><ExternalLink aria-hidden="true" size={15} />{currentApp.deploymentUrl}</a>
+          <a href={currentApp.deploymentUrl}><ExternalLink aria-hidden="true" size={15} />{currentApp.deploymentUrl}</a>
           <button type="button" onClick={() => void copyUrl(currentApp.deploymentUrl!)} aria-label={copied ? 'URL copied' : 'Copy public URL'}>{copied ? <Check aria-hidden="true" size={16} /> : <Copy aria-hidden="true" size={16} />}{copied ? 'Copied' : 'Copy link'}</button>
         </div>}
         {currentApp.status === 'failed' && <p className="app-builder-failure">The build or deployment didn&apos;t finish successfully. Review the request and start a new build.</p>}
@@ -142,7 +142,7 @@ export function AppBuilderPanel({ isSignedIn }: { isSignedIn: boolean }) {
           <button type="button" onClick={() => { setSelectedId(app.id); void refreshSelected() }} aria-current={selectedId === app.id ? 'true' : undefined}>
             <span>{app.title}</span><small>{app.status === 'ready' ? 'Live' : app.status === 'failed' ? 'Needs attention' : 'In progress'}</small>
           </button>
-          {app.deploymentUrl && <a href={app.deploymentUrl} target="_blank" rel="noreferrer" aria-label={`Open ${app.title}`}><ArrowUpRight aria-hidden="true" size={16} /></a>}
+          {app.deploymentUrl && <a href={app.deploymentUrl} aria-label={`Open ${app.title}`}><ArrowUpRight aria-hidden="true" size={16} /></a>}
         </li>)}</ul>
       </section>}
       {!apps.length && !error && <p className="dashboard-option-status">Your generated websites and apps will appear here with their public links.</p>}
