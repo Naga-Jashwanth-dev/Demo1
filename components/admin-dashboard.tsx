@@ -9,6 +9,7 @@ import { AdminMembershipManagement } from '@/components/admin-membership-managem
 import { AdminResumeManagement } from '@/components/admin-resume-management'
 import { AdminTemplateManagement } from '@/components/admin-template-management'
 import { AdminShopifyOperations } from '@/components/admin-shopify-operations'
+import { AdminAppManagement } from '@/components/admin-app-management'
 
 type Account = {
   id: string
@@ -238,6 +239,7 @@ export function AdminDashboard({ adminName, adminEmail, adminUserId }: { adminNa
 		</section>
 
           <AdminShopifyOperations />
+          <AdminAppManagement />
           <AdminDataBackup onRestore={() => Promise.all([mutate(), mutateChats()])} />
 
           <AdminMembershipManagement />
