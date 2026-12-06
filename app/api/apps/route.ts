@@ -1,0 +1,97 @@
+import { and, desc, eq, inArray } from 'drizzle-orm'
+import { NextResponse } from 'next/server'
+import { z } from 'zod'
+import { getCurrentAccount } from '@/lib/auth/admin'
+import { db } from '@/lib/db'
+import { generatedApps } from '@/lib/db/schema'
+import { v0 } from 'v0'
+
+export const runtime = 'nodejs'
+export const dynamic = 'force-dynamic'
+
+const createAppSchema = z.object({
+  prompt: z.string().trim().min(20, 'Describe the website, app, or agent you want to build.').max(12000),
+  title: z.string().trim().max(100).optional(),
+}).strict()
+
+export async function GET() {
+  const current = await getCurrentAccount()
+  const userId = current.account?.id
+  if (!current.authenticated || !userId) {
+    return NextResponse.json({ error: 'Sign in to view your generated apps.' }, { status: 401 })
+  }
+
+  try {
+    const apps = await db.select({
+      id: generatedApps.id,
+      title: generatedApps.title,
+      prompt: generatedApps.prompt,
+      deploymentUrl: generatedApps.deploymentUrl,
+      status: generatedApps.status,
+      createdAt: generatedApps.createdAt,
+    }).from(generatedApps)
+      .where(eq(generatedApps.userId, userId))
+      .orderBy(desc(generatedApps.createdAt))
+      .limit(30)
+    return NextResponse.json({ apps })
+  } catch (error) {
+    console.error('Generated apps could not be loaded:', error)
+    return NextResponse.json({ error: 'Your generated apps could not be loaded.' }, { status: 500 })
+  }
+}
+
+export async function POST(request: Request) {
+  const current = await getCurrentAccount()
+  const userId = current.account?.id
+  if (!current.authenticated || !userId) {
+    return NextResponse.json({ error: 'Sign in before creating an app.' }, { status: 401 })
+  }
+
+  if (!process.env.V0_API_KEY?.trim() || !process.env.VERCEL_TOKEN?.trim()) {
+    return NextResponse.json({ error: 'App generation is not configured yet. Ask the administrator to check the v0 and Vercel connections.' }, { status: 503 })
+  }
+
+  const parsed = createAppSchema.safeParse(await request.json().catch(() => null))
+  if (!parsed.success) {
+    return NextResponse.json({ error: parsed.error.issues[0]?.message ?? 'Enter a valid app description.' }, { status: 400 })
+  }
+
+  try {
+    const pending = await db.select({ id: generatedApps.id }).from(generatedApps)
+      .where(and(eq(generatedApps.userId, userId), inArray(generatedApps.status, ['generating', 'deploying'])))
+      .limit(1)
+    if (pending.length) {
+      return NextResponse.json({ error: 'Finish or wait for your current app build before starting another.' }, { status: 409 })
+    }
+
+    const title = parsed.data.title || parsed.data.prompt.split(/[.!?\n]/, 1)[0]?.slice(0, 90) || 'New app'
+    const result = await v0.chats.createAsync({
+      message: `Build a complete, professional, responsive website or application from this request. Make the app production-ready, accessible, and visually polished. User request: ${parsed.data.prompt}`,
+      title,
+      privacy: 'unlisted',
+    })
+    if (result.error) throw result.error
+    const generation = result.data
+
+    const [app] = await db.insert(generatedApps).values({
+      userId,
+      title,
+      prompt: parsed.data.prompt,
+      v0ChatId: generation.chatId,
+      v0MessageId: generation.messageId,
+      status: 'generating',
+    }).returning({
+      id: generatedApps.id,
+      title: generatedApps.title,
+      prompt: generatedApps.prompt,
+      deploymentUrl: generatedApps.deploymentUrl,
+      status: generatedApps.status,
+      createdAt: generatedApps.createdAt,
+    })
+
+    return NextResponse.json({ app }, { status: 202 })
+  } catch (error) {
+    console.error('App generation could not be started:', error)
+    return NextResponse.json({ error: 'The app build could not be started. Please try again.' }, { status: 502 })
+  }
+}
