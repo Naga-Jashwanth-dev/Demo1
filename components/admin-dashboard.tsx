@@ -8,6 +8,7 @@ import { AdminDataBackup } from '@/components/admin-data-backup'
 import { AdminMembershipManagement } from '@/components/admin-membership-management'
 import { AdminResumeManagement } from '@/components/admin-resume-management'
 import { AdminTemplateManagement } from '@/components/admin-template-management'
+import { AdminShopifyOperations } from '@/components/admin-shopify-operations'
 
 type Account = {
   id: string
@@ -236,7 +237,9 @@ export function AdminDashboard({ adminName, adminEmail, adminUserId }: { adminNa
           <article className="admin-stat-card"><span className="admin-stat-icon"><Ban aria-hidden="true" /></span><span className="admin-stat-label">Suspended accounts</span><strong>{isLoading ? '—' : accounts.filter((account) => account.banned).length}</strong><small>Account access paused</small></article>
 		</section>
 
-		<AdminDataBackup onRestore={() => Promise.all([mutate(), mutateChats()])} />
+          <AdminShopifyOperations />
+          <AdminDataBackup onRestore={() => Promise.all([mutate(), mutateChats()])} />
+
           <AdminMembershipManagement />
           <AdminTemplateManagement />
 

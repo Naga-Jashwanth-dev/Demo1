@@ -1125,6 +1125,60 @@
 .admin-admins-list a:focus-visible { border-radius:2px; outline:2px solid var(--admin-accent); outline-offset:3px; }
 .admin-admins-list li small { color:var(--admin-muted); font-size:9px; font-weight:450; }
 .admin-admins-list svg { width:14px; height:14px; flex:0 0 14px; color:var(--admin-accent); }
+.admin-shopify-section { margin-bottom:19px; overflow:hidden; border:1px solid var(--admin-line); border-radius:13px; background:var(--admin-surface); box-shadow:0 8px 24px rgb(24 39 63 / 3%); }
+.admin-shopify-heading { display:flex; align-items:center; gap:13px; padding:19px 20px; }
+.admin-shopify-brandmark { display:grid; flex:0 0 40px; place-items:center; width:40px; height:40px; color:var(--admin-accent); border-radius:11px; background:var(--admin-accent-soft); }
+.admin-shopify-brandmark svg { width:19px; height:19px; }
+.admin-shopify-heading-copy { flex:1; min-width:0; }
+.admin-shopify-heading-copy .admin-kicker { margin-bottom:4px; }
+.admin-shopify-heading-copy h2 { margin:0; font-size:16px; font-weight:650; letter-spacing:-.02em; }
+.admin-shopify-heading-copy p:last-child { margin:4px 0 0; color:var(--admin-muted); font-size:10px; line-height:1.5; }
+.admin-shopify-connection { display:flex; align-items:center; gap:7px; padding:7px 9px; color:var(--admin-muted); border:1px solid var(--admin-line); border-radius:20px; font-size:9px; white-space:nowrap; }
+.admin-shopify-connection-dot { width:7px; height:7px; border-radius:50%; background:#98a2b1; }
+.admin-shopify-connection-dot.is-connected { background:var(--admin-good); }
+.admin-shopify-message { margin:0 20px 13px; padding:9px 11px; color:var(--admin-good); border:1px solid color-mix(in srgb,var(--admin-good) 22%,transparent); border-radius:8px; background:color-mix(in srgb,var(--admin-good) 7%,var(--admin-surface)); font-size:10px; line-height:1.5; }
+.admin-shopify-message.is-error { color:#a33030; border-color:#f0cece; background:#fff7f7; }
+.admin-shopify-toolbar { display:flex; align-items:center; justify-content:space-between; gap:14px; padding:0 20px; border-top:1px solid var(--admin-line); border-bottom:1px solid var(--admin-line); }
+.admin-shopify-tabs { display:flex; flex-wrap:wrap; gap:17px; }
+.admin-shopify-tabs button { display:flex; align-items:center; gap:6px; min-height:43px; padding:0; color:var(--admin-muted); border:0; border-bottom:2px solid transparent; background:transparent; font:inherit; font-size:10px; cursor:pointer; }
+.admin-shopify-tabs button[aria-selected="true"] { color:var(--admin-accent); border-bottom-color:var(--admin-accent); font-weight:700; }
+.admin-shopify-tabs button svg { width:13px; height:13px; }
+.admin-shopify-tabs button span { padding:2px 6px; border-radius:10px; background:var(--admin-bg); font-size:9px; }
+.admin-shopify-search input { width:min(200px,30vw); min-height:31px; padding:0 9px; border:1px solid var(--admin-line); border-radius:7px; background:var(--admin-bg); color:var(--admin-ink); font:inherit; font-size:10px; }
+.admin-shopify-content { padding:15px 20px 17px; }
+.admin-shopify-create { display:flex; flex-wrap:wrap; align-items:center; gap:8px; margin-bottom:12px; padding:11px; border:1px solid var(--admin-line); border-radius:9px; background:var(--admin-bg); }
+.admin-shopify-create label { color:var(--admin-ink); font-size:10px; font-weight:650; }
+.admin-shopify-create input,.admin-shopify-edit input,.admin-shopify-edit select,.admin-shopify-inventory-row input { min-width:0; min-height:33px; padding:6px 9px; color:var(--admin-ink); border:1px solid var(--admin-line); border-radius:7px; background:var(--admin-surface); font:inherit; font-size:10px; }
+.admin-shopify-create input { flex:1; }
+.admin-shopify-record-list,.admin-shopify-order-list,.admin-shopify-inventory-list { display:grid; gap:7px; }
+.admin-shopify-record,.admin-shopify-order,.admin-shopify-inventory-row { display:flex; align-items:center; gap:11px; min-width:0; padding:9px 10px; border:1px solid var(--admin-line); border-radius:9px; background:var(--admin-surface); }
+.admin-shopify-record>img,.admin-shopify-product-placeholder { display:grid; flex:0 0 39px; width:39px; height:39px; place-items:center; border-radius:7px; background:var(--admin-bg); object-fit:cover; }
+.admin-shopify-product-placeholder svg { width:16px; height:16px; color:var(--admin-muted); }
+.admin-shopify-record-copy { display:flex; flex:1; min-width:0; flex-direction:column; gap:4px; }
+.admin-shopify-record-copy strong,.admin-shopify-order strong,.admin-shopify-inventory-row strong { overflow:hidden; color:var(--admin-ink); font-size:10px; font-weight:650; text-overflow:ellipsis; white-space:nowrap; }
+.admin-shopify-record-copy span,.admin-shopify-order>div span,.admin-shopify-inventory-row div span { color:var(--admin-muted); font-size:9px; }
+.admin-shopify-status { padding:5px 8px; color:var(--admin-muted); border-radius:20px; background:var(--admin-bg); font-size:9px; font-weight:650; text-transform:capitalize; white-space:nowrap; }
+.admin-shopify-status.active { color:var(--admin-good); background:#eaf5ef; }
+.admin-shopify-status.draft { color:var(--admin-accent); background:var(--admin-accent-soft); }
+.admin-shopify-edit { display:flex; flex-wrap:wrap; align-items:center; gap:6px; }
+.admin-shopify-edit input { width:min(180px,35vw); }
+.admin-shopify-edit select { width:100px; }
+.admin-shopify-note { margin:0 0 12px; color:var(--admin-muted); font-size:10px; line-height:1.6; }
+.admin-shopify-inventory-row { display:grid; grid-template-columns:minmax(150px,1fr) auto 88px auto; }
+.admin-shopify-inventory-row>div { display:flex; min-width:0; flex-direction:column; gap:4px; }
+.admin-shopify-quantity { color:var(--admin-muted); font-size:9px; white-space:nowrap; }
+.admin-shopify-inventory-row input { width:88px; }
+.admin-shopify-order { flex-wrap:wrap; }
+.admin-shopify-order>div:first-child { display:flex; flex:1; min-width:100px; flex-direction:column; gap:4px; }
+.admin-shopify-order-total { color:var(--admin-ink); font-size:10px; font-weight:650; white-space:nowrap; }
+.admin-shopify-order-status { display:flex; flex-wrap:wrap; gap:6px; }
+.admin-shopify-order-status span { padding:5px 7px; color:var(--admin-muted); border-radius:20px; background:var(--admin-bg); font-size:9px; text-transform:capitalize; }
+.admin-shopify-connect-prompt { display:flex; flex-wrap:wrap; align-items:center; gap:9px; padding:13px 20px 18px; border-top:1px solid var(--admin-line); }
+.admin-shopify-connect-prompt p { flex:1 1 100%; margin:0; color:var(--admin-muted); font-size:10px; line-height:1.6; }
+.admin-shopify-connect-prompt p[role="alert"] { color:#a33030; }
+.admin-shopify-connect-prompt .admin-backup-button,.admin-shopify-connect-prompt .admin-quiet-button { margin-top:0; }
+.admin-shopify-store-link { display:inline-flex; align-items:center; gap:6px; margin:0 20px 16px; color:var(--admin-accent); font-size:9px; font-weight:650; text-decoration:none; }
+.admin-shopify-store-link svg { width:12px; height:12px; }
 .admin-backup-card { margin-bottom:19px; padding:20px; border:1px solid var(--admin-line); border-radius:13px; background:var(--admin-surface); box-shadow:0 8px 24px rgb(24 39 63 / 3%); }
 .admin-backup-heading { display:flex; align-items:flex-start; gap:13px; }
 .admin-backup-icon { display:grid; flex:0 0 38px; place-items:center; width:38px; height:38px; color:var(--admin-accent); border-radius:11px; background:var(--admin-accent-soft); }
@@ -1327,6 +1381,13 @@
 .admin-resume-builder { margin:12px 22px 22px; }
 @media (max-width:760px) {
   .admin-content { width:calc(100% - 30px); padding-top:30px; }
+  .admin-shopify-toolbar { align-items:flex-start; flex-direction:column; gap:0; padding-top:0; }
+  .admin-shopify-tabs { width:100%; justify-content:space-between; gap:9px; }
+  .admin-shopify-search { width:100%; padding:0 0 10px; }
+  .admin-shopify-search input { width:100%; }
+  .admin-shopify-inventory-row { grid-template-columns:minmax(120px,1fr) auto 76px auto; gap:7px; }
+  .admin-shopify-inventory-row input { width:76px; }
+  .admin-shopify-order { align-items:flex-start; }
   .admin-membership-section { padding:15px; }
   .admin-membership-section-heading { flex-direction:column; }
   .admin-membership-plans { grid-template-columns:repeat(2,minmax(0,1fr)); }
