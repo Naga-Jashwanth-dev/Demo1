@@ -47,7 +47,8 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: 'Sign in before creating an app.' }, { status: 401 })
   }
 
-  if (!process.env.V0_API_KEY?.trim() || !process.env.VERCEL_TOKEN?.trim()) {
+  const vercelToken = process.env.VERCEL_PERSONAL_ACCESS_TOKEN?.trim() || process.env.VERCEL_TOKEN?.trim()
+  if (!process.env.V0_API_KEY?.trim() || !vercelToken) {
     return NextResponse.json({ error: 'App generation is not configured yet. Ask the administrator to check the v0 and Vercel connections.' }, { status: 503 })
   }
 

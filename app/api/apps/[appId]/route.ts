@@ -85,9 +85,10 @@ export async function GET(_request: Request, { params }: { params: Promise<{ app
       .where(and(eq(generatedApps.id, app.id), eq(generatedApps.userId, userId)))
       .limit(1)
 
-    if (latest?.status === 'deploying' && latest.deploymentId && process.env.VERCEL_TOKEN?.trim()) {
+    const vercelToken = process.env.VERCEL_PERSONAL_ACCESS_TOKEN?.trim() || process.env.VERCEL_TOKEN?.trim()
+    if (latest?.status === 'deploying' && latest.deploymentId && vercelToken) {
       const response = await fetch(`https://api.vercel.com/v13/deployments/${encodeURIComponent(latest.deploymentId)}`, {
-        headers: { Authorization: `Bearer ${process.env.VERCEL_TOKEN}` },
+        headers: { Authorization: `Bearer ${vercelToken}` },
         cache: 'no-store',
         signal: AbortSignal.timeout(10000),
       })
