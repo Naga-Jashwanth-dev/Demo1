@@ -1,5 +1,6 @@
-import { del, get, put } from '@vercel/blob'
+import { del, put } from '@vercel/blob'
 import { randomUUID } from 'node:crypto'
+import { deleteProfileBlob, getPrivateProfileBlob } from '@/lib/profile-blob-storage'
 import { Buffer } from 'node:buffer'
 
 export type DataBackupUpload = {
@@ -24,7 +25,6 @@ export type RestoredBackupUpload = {
 
 const maxSingleUploadBytes = 15 * 1024 * 1024
 const maxTotalUploadBytes = 45 * 1024 * 1024
-const profileImageStoreId = process.env.PROFILE_BLOB_STORE_ID?.trim()
 const hasProfileBlobCredentials = Boolean(process.env.BLOB_READ_WRITE_TOKEN?.trim())
 const allowedPublicPrefixes = ['candidate-portraits/', 'ai-chat-images/', 'ai-chat-documents/']
 const blobUrlPattern = /https:\/\/[a-z0-9.-]+\.blob\.vercel-storage\.com\/[^\s<>"')\]]+/gi
@@ -105,8 +105,8 @@ export async function captureBackupUploads(references: BackupUploadReference[]):
     let bytes: Buffer
     let contentType: string
     if (reference.access === 'private') {
-      if (!profileImageStoreId || !hasProfileBlobCredentials) throw new Error('Private profile image storage is not configured for backup.')
-      const result = await get(reference.source, { access: 'private', storeId: profileImageStoreId })
+      if (!hasProfileBlobCredentials) throw new Error('Private profile image storage is not configured for backup.')
+      const result = await getPrivateProfileBlob(reference.source)
       if (!result || result.statusCode !== 200) throw new Error('A referenced profile image is unavailable.')
       bytes = await streamToBuffer(result.stream, maxTotalUploadBytes - totalBytes)
       contentType = result.blob.contentType
@@ -145,7 +145,7 @@ export async function restoreBackupUploads(
     if (!bytes.byteLength || bytes.byteLength > maxSingleUploadBytes) throw new Error('An uploaded file in the backup is invalid or oversized.')
 
     if (upload.access === 'private') {
-      if (!profileImageStoreId || !hasProfileBlobCredentials) throw new Error('Private profile image storage is not configured for restore.')
+      if (!hasProfileBlobCredentials) throw new Error('Private profile image storage is not configured for restore.')
       const originalPath = upload.sourceKey.slice('private:'.length)
       const [, sourceUserId, filename] = originalPath.split('/')
       const targetUserId = sourceToTargetUser.get(sourceUserId)
@@ -154,7 +154,6 @@ export async function restoreBackupUploads(
       const pathname = `profile-images/${targetUserId}/${randomUUID()}${extension}`
       await put(pathname, bytes, {
         access: 'private',
-        storeId: profileImageStoreId,
         addRandomSuffix: false,
         contentType: upload.contentType,
       })
@@ -180,7 +179,7 @@ export async function restoreBackupUploads(
 
 export async function deleteRestoredBackupUploads(uploads: Map<string, RestoredBackupUpload>) {
   await Promise.all([...uploads.values()].map((upload) => {
-    if (upload.access === 'private') return del(upload.pathname, { storeId: profileImageStoreId }).catch(() => undefined)
+    if (upload.access === 'private') return deleteProfileBlob(upload.pathname).catch(() => undefined)
     if (upload.access === 'public' && upload.url) return del(upload.url).catch(() => undefined)
     return Promise.resolve()
   }))
