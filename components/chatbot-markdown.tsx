@@ -1,7 +1,7 @@
 'use client'
 
-import { Children, isValidElement, useState, type ReactNode } from 'react'
-import { Check, Copy, Download, Share2 } from 'lucide-react'
+import { Children, isValidElement, useEffect, useRef, useState, type ReactNode } from 'react'
+import { Check, Copy, Download, FileText, Share2, X } from 'lucide-react'
 import ReactMarkdown, { type Components } from 'react-markdown'
 import rehypeKatex from 'rehype-katex'
 import remarkGfm from 'remark-gfm'
@@ -183,7 +183,57 @@ const markdownComponents: Components = {
   },
 }
 
+type GeneratedDocumentFormat = 'pdf' | 'txt' | 'docx' | 'xlsx' | 'pptx'
+
+type GeneratedDocumentPreview = {
+  format: GeneratedDocumentFormat
+  filename: string
+  previewUrl: string
+  downloadUrl: string
+}
+
+function getGeneratedDocumentPreview(href: string, conversationId?: string | null, messageId?: string): GeneratedDocumentPreview | null {
+  try {
+    const url = new URL(href)
+    if (url.protocol !== 'https:' || !url.hostname.endsWith('.blob.vercel-storage.com') || !url.pathname.startsWith('/ai-chat-documents/')) return null
+
+    const format = url.pathname.toLowerCase().match(/\.(pdf|txt|docx|xlsx|pptx)$/)?.[1] as GeneratedDocumentFormat | undefined
+    if (!format) return null
+
+    const filename = decodeURIComponent(url.pathname.split('/').pop() ?? 'document')
+    url.searchParams.delete('download')
+
+    return {
+      format,
+      filename,
+      previewUrl: url.toString(),
+      downloadUrl: conversationId && messageId
+        ? `/api/chat/document/${encodeURIComponent(conversationId)}/${encodeURIComponent(messageId)}`
+        : href,
+    }
+  } catch {
+    return null
+  }
+}
+
+function getDocumentPreviewSource(preview: GeneratedDocumentPreview) {
+  if (preview.format === 'docx' || preview.format === 'xlsx' || preview.format === 'pptx') {
+    return `https://view.officeapps.live.com/op/embed.aspx?src=${encodeURIComponent(preview.previewUrl)}`
+  }
+  return preview.previewUrl
+}
+
 export function ChatbotMarkdown({ content, conversationId, messageId }: { content: string; conversationId?: string | null; messageId?: string }) {
+  const [activePreview, setActivePreview] = useState<GeneratedDocumentPreview | null>(null)
+  const previewDialogRef = useRef<HTMLDialogElement>(null)
+
+  useEffect(() => {
+    const dialog = previewDialogRef.current
+    if (!dialog) return
+    if (activePreview && !dialog.open) dialog.showModal()
+    if (!activePreview && dialog.open) dialog.close()
+  }, [activePreview])
+
   const components: Components = {
     ...markdownComponents,
     img({ src, alt, title }) {
@@ -192,32 +242,21 @@ export function ChatbotMarkdown({ content, conversationId, messageId }: { conten
     },
     a({ href, children, ...props }) {
       const external = typeof href === 'string' && /^https?:\/\//i.test(href)
-      let resolvedHref = href
-
-      if (typeof href === 'string') {
-        try {
-          const url = new URL(href)
-          const isGeneratedDocument = url.hostname.endsWith('.blob.vercel-storage.com')
-            && url.pathname.startsWith('/ai-chat-documents/')
-          const isExcelDownload = isGeneratedDocument && url.pathname.toLowerCase().endsWith('.xlsx')
-
-          if (isGeneratedDocument && !isExcelDownload && conversationId && messageId) {
-            resolvedHref = `/api/chat/document/${conversationId}/${messageId}`
-          } else if (url.hostname.endsWith('.blob.vercel-storage.com') && url.pathname.toLowerCase().endsWith('.pdf')) {
-            url.searchParams.delete('download')
-            resolvedHref = url.toString()
-          }
-        } catch {
-          resolvedHref = href
-        }
-      }
+      const documentPreview = typeof href === 'string' ? getGeneratedDocumentPreview(href, conversationId, messageId) : null
+      const resolvedHref = documentPreview?.downloadUrl ?? href
 
       return (
         <a
           {...props}
           href={resolvedHref}
-          target={external ? '_blank' : undefined}
-          rel={external ? 'noopener noreferrer' : undefined}
+          target={external && !documentPreview ? '_blank' : undefined}
+          rel={external && !documentPreview ? 'noopener noreferrer' : undefined}
+          onClick={(event) => {
+            props.onClick?.(event)
+            if (event.defaultPrevented || !documentPreview) return
+            event.preventDefault()
+            setActivePreview(documentPreview)
+          }}
         >
           {children}
         </a>
@@ -226,12 +265,54 @@ export function ChatbotMarkdown({ content, conversationId, messageId }: { conten
   }
 
   return (
-    <ReactMarkdown
-      remarkPlugins={[remarkGfm, remarkMath]}
-      rehypePlugins={[rehypeKatex]}
-      components={components}
-    >
-      {content}
-    </ReactMarkdown>
+    <>
+      <ReactMarkdown
+        remarkPlugins={[remarkGfm, remarkMath]}
+        rehypePlugins={[rehypeKatex]}
+        components={components}
+      >
+        {content}
+      </ReactMarkdown>
+      <dialog
+        ref={previewDialogRef}
+        className="chatbot-document-preview-dialog"
+        aria-labelledby="chatbot-document-preview-title"
+        onClose={() => setActivePreview(null)}
+        onCancel={(event) => { event.preventDefault(); previewDialogRef.current?.close() }}
+      >
+        {activePreview && (
+          <section className="chatbot-document-preview-panel">
+            <header className="chatbot-document-preview-header">
+              <div className="chatbot-document-preview-heading">
+                <FileText aria-hidden="true" />
+                <div>
+                  <p>DOCUMENT PREVIEW</p>
+                  <h2 id="chatbot-document-preview-title">{activePreview.filename}</h2>
+                </div>
+              </div>
+              <button type="button" className="chatbot-document-preview-close" aria-label="Close document preview" onClick={() => previewDialogRef.current?.close()}>
+                <X aria-hidden="true" />
+              </button>
+            </header>
+            <iframe
+              className="chatbot-document-preview-frame"
+              src={getDocumentPreviewSource(activePreview)}
+              title={`Preview of ${activePreview.filename}`}
+              referrerPolicy="no-referrer"
+              allowFullScreen
+            />
+            <footer className="chatbot-document-preview-footer">
+              {(activePreview.format === 'docx' || activePreview.format === 'xlsx' || activePreview.format === 'pptx') && (
+                <p>Office previews are provided by Microsoft Office for the web.</p>
+              )}
+              <a href={activePreview.downloadUrl}>
+                <Download aria-hidden="true" />
+                Download {activePreview.filename}
+              </a>
+            </footer>
+          </section>
+        )}
+      </dialog>
+    </>
   )
 }

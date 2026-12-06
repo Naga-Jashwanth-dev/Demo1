@@ -199,8 +199,7 @@ export async function POST(request: Request) {
 
     const label = documentLabels[format]
     const documentUrl = format === 'pdf' ? blob.url : blob.downloadUrl
-    const actionLabel = format === 'pdf' ? 'Open' : 'Download'
-    const content = `I created your ${label.toLowerCase()}.\n\n[${actionLabel} ${generatedDocument.filename}](${documentUrl})`
+    const content = `I created your ${label.toLowerCase()}.\n\n[Preview ${generatedDocument.filename}](${documentUrl})`
     const assistantMessageId = crypto.randomUUID()
 
     const saved = await db.transaction(async (transaction) => {
