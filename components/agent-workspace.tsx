@@ -325,7 +325,11 @@ export function AgentWorkspace({ authBaseUrl }: { authBaseUrl?: string }) {
       const payload = await response.json().catch(() => null)
       if (!response.ok) throw new Error(payload?.error || 'Portfolio privacy could not be updated.')
 
-      setPortfolio((current) => current?.id === id ? { ...current, published } : current)
+      setPortfolio((current) => current?.id === id ? {
+        ...current,
+        published,
+        publicUrl: payload.portfolio.publicUrl ?? null,
+      } : current)
       await refreshPortfolioHistory()
     } catch (caught) {
       setVisibilityError(caught instanceof Error ? caught.message : 'Portfolio privacy could not be updated.')
