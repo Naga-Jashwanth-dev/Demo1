@@ -32,7 +32,7 @@ type ShopifyOrder = {
   displayFulfillmentStatus: string | null
   totalPriceSet: { shopMoney: { amount: string; currencyCode: string } }
 }
-type ShopifyResponse = { connected: false; error?: string } | { connected: true; shop: string; products: ShopifyProduct[]; orders: ShopifyOrder[] }
+type ShopifyResponse = { connected: false; error?: string } | { connected: true; shop: string; shopDomain: string; products: ShopifyProduct[]; orders: ShopifyOrder[] }
 
 async function shopifyFetcher(url: string): Promise<ShopifyResponse> {
   const response = await fetch(url, { credentials: 'same-origin', cache: 'no-store' })
@@ -71,7 +71,7 @@ export function AdminShopifyOperations() {
   const [notice, setNotice] = useState('')
   const [errorMessage, setErrorMessage] = useState('')
   const [pending, setPending] = useState<string | null>(null)
-  const { data, error, isLoading, mutate } = useSWR<ShopifyResponse>('/api/admin/shopify', shopifyFetcher, { revalidateOnFocus: false })
+  const { data, error, isLoading, mutate } = useSWR<ShopifyResponse>('/api/admin/shopify', shopifyFetcher)
   const products = data?.connected ? data.products : []
   const orders = data?.connected ? data.orders : []
   const normalizedSearch = search.trim().toLowerCase()
@@ -253,7 +253,7 @@ export function AdminShopifyOperations() {
         </div>
       )}
 
-      {connected && <a className="admin-shopify-store-link" href={`https://${process.env.NEXT_PUBLIC_SHOPIFY_STORE_DOMAIN ?? ''}/admin`} target="_blank" rel="noopener noreferrer">Open Shopify Admin <ExternalLink aria-hidden="true" /></a>}
+      {connected && <a className="admin-shopify-store-link" href={`https://${data.shopDomain}/admin`} target="_blank" rel="noopener noreferrer">Open Shopify Admin <ExternalLink aria-hidden="true" /></a>}
     </section>
   )
 }

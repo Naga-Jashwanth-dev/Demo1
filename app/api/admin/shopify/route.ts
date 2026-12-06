@@ -6,6 +6,7 @@ import { canAccessAdmin } from '@/lib/auth/admin-policy'
 import {
   clearShopifyTokenCache,
   getShopifyAdminToken,
+  getShopDomain,
   isShopifyAuthorizationRequired,
   shopifyAdminGraphql,
   ShopifyAdminError,
@@ -136,7 +137,7 @@ export async function GET(request: Request) {
       }> }
     }>(connection.token, dashboardQuery)
 
-    return NextResponse.json({ connected: true, shop: data.shop.name, products: data.products.nodes, orders: data.orders.nodes })
+    return NextResponse.json({ connected: true, shop: data.shop.name, shopDomain: getShopDomain(), products: data.products.nodes, orders: data.orders.nodes })
   } catch (error) {
     if (error instanceof ShopifyAdminError && error.status === 401) {
       clearShopifyTokenCache(access.account.id)

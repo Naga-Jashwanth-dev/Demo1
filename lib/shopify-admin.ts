@@ -15,7 +15,7 @@ export class ShopifyAdminError extends Error {
   }
 }
 
-function getShopDomain() {
+export function getShopDomain() {
   const configuredDomain = process.env.SHOPIFY_STORE_DOMAIN ?? process.env.NEXT_PUBLIC_SHOPIFY_STORE_DOMAIN
   const domain = configuredDomain?.trim().replace(/^https?:\/\//i, '').split('/')[0]?.toLowerCase()
   if (!domain || !/^[a-z0-9][a-z0-9-]*\.myshopify\.com$/.test(domain)) {
