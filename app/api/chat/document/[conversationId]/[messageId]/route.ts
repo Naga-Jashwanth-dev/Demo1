@@ -273,10 +273,9 @@ export async function POST(request: Request, { params }: { params: Promise<{ con
     if (!blobCheck.ok) throw new Error('Recovered document could not be verified.')
 
     const downloadUrl = record.format === 'pdf' ? blob.url : blob.downloadUrl
-    const actionLabel = record.format === 'pdf' ? 'Open' : 'Download'
     const updatedContent = record.content.replace(
       /\[[^\]]+\]\(https:\/\/[^)\s]+\)/,
-      `[${actionLabel} ${generatedDocument.filename}](${downloadUrl})`,
+      `[Preview ${generatedDocument.filename}](${downloadUrl})`,
     )
     if (updatedContent === record.content) throw new Error('Stored document link could not be replaced.')
 
