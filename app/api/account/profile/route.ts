@@ -1,5 +1,6 @@
-import { del, put } from '@vercel/blob'
+import { put } from '@vercel/blob'
 import { randomUUID } from 'node:crypto'
+import { deleteProfileBlob } from '@/lib/profile-blob-storage'
 import { eq } from 'drizzle-orm'
 import { NextResponse } from 'next/server'
 import { z } from 'zod'
@@ -115,9 +116,8 @@ export async function PUT(request: Request) {
   )) {
     return NextResponse.json({ error: 'Choose a JPG, PNG, or WebP image smaller than 5 MB.' }, { status: 400 })
   }
-  const profileImageStoreId = process.env.PROFILE_BLOB_STORE_ID?.trim()
   const hasProfileBlobCredentials = Boolean(process.env.BLOB_READ_WRITE_TOKEN?.trim())
-  if (imageEntry instanceof File && (!profileImageStoreId || !hasProfileBlobCredentials)) {
+  if (imageEntry instanceof File && !hasProfileBlobCredentials) {
     return NextResponse.json({ error: 'Private profile image storage is unavailable. Please try again later.' }, { status: 503 })
   }
 
@@ -139,7 +139,6 @@ export async function PUT(request: Request) {
       const extension = profileImageTypes[imageEntry.type as keyof typeof profileImageTypes]
       const blob = await put(`profile-images/${userId}/${randomUUID()}.${extension}`, imageEntry, {
         access: 'private',
-        storeId: profileImageStoreId,
         addRandomSuffix: false,
         contentType: imageEntry.type,
       })
@@ -169,7 +168,7 @@ export async function PUT(request: Request) {
 
     if (uploadedPath && existingProfile?.profileImagePath) {
       try {
-        await del(existingProfile.profileImagePath, { storeId: profileImageStoreId })
+        await deleteProfileBlob(existingProfile.profileImagePath)
       } catch (error) {
         console.error('Previous profile image could not be removed:', error)
       }
@@ -202,7 +201,7 @@ export async function PUT(request: Request) {
   } catch (error) {
     if (uploadedPath && !profileSaved) {
       try {
-        await del(uploadedPath, { storeId: profileImageStoreId })
+        await deleteProfileBlob(uploadedPath)
       } catch (cleanupError) {
         console.error('New profile image could not be cleaned up:', cleanupError)
       }

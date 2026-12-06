@@ -11,12 +11,13 @@ const providers = apiKeys.map((apiKey) => createGroq({ apiKey }))
 let nextProviderIndex = 0
 
 export function getGroqModel(allowAdvancedModels = false) {
-  const modelId = allowAdvancedModels ? 'openai/gpt-oss-120b' : 'openai/gpt-oss-20b'
-  if (providers.length === 0) return gateway(modelId)
+  const groqModelId = allowAdvancedModels ? 'openai/gpt-oss-120b' : 'openai/gpt-oss-20b'
+  const gatewayModelId = allowAdvancedModels ? 'openai/gpt-5.1-thinking' : 'openai/gpt-5-mini'
+  if (providers.length === 0) return gateway(gatewayModelId)
 
   const provider = providers[nextProviderIndex]
   nextProviderIndex = (nextProviderIndex + 1) % providers.length
-  return provider(modelId)
+  return provider(groqModelId)
 }
 
 function getChatProviders() {
@@ -30,16 +31,18 @@ function getChatProviders() {
 }
 
 export function getChatGroqModels(allowAdvancedModels = false) {
-  const modelId = allowAdvancedModels ? 'openai/gpt-oss-120b' : 'openai/gpt-oss-20b'
+  const groqModelId = allowAdvancedModels ? 'openai/gpt-oss-120b' : 'openai/gpt-oss-20b'
+  const gatewayModelId = allowAdvancedModels ? 'openai/gpt-5.1-thinking' : 'openai/gpt-5-mini'
   const chatProviders = getChatProviders()
   return chatProviders.length
-    ? chatProviders.map((provider) => provider(modelId))
-    : [gateway(modelId)]
+    ? [...chatProviders.map((provider) => provider(groqModelId)), gateway(gatewayModelId)]
+    : [gateway(gatewayModelId)]
 }
 
 export function getChatGroqVisionModels() {
   const chatProviders = getChatProviders()
+  const gatewayVisionModel = gateway('openai/gpt-4o-mini')
   return chatProviders.length
-    ? chatProviders.map((provider) => provider('qwen/qwen3.8-27b'))
-    : [gateway('alibaba/qwen3.8-27b')]
+    ? [...chatProviders.map((provider) => provider('qwen/qwen3.8-27b')), gatewayVisionModel]
+    : [gatewayVisionModel]
 }
