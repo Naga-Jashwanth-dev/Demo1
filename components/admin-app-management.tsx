@@ -93,7 +93,7 @@ export function AdminAppManagement() {
   const liveCount = apps.filter((app) => app.status === 'ready').length
 
   return (
-    <section className="admin-apps-card" aria-labelledby="admin-apps-title">
+    <section id="admin-app-operations" className="admin-apps-card" aria-labelledby="admin-apps-title">
       <div className="admin-apps-header">
         <div className="admin-apps-mark"><ShieldCheck aria-hidden="true" /></div>
         <div className="admin-apps-title-group">
