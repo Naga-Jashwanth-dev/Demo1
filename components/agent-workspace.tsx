@@ -38,6 +38,7 @@ type PortfolioHistoryItem = {
   location: string | null
   published: boolean
   createdAt: string
+  publicUrl: string | null
 }
 
 type PortfolioHistoryResponse = { portfolios: PortfolioHistoryItem[] }

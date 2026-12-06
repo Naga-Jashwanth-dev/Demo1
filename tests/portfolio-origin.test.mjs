@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { getPublicPortfolioOrigin } from '../lib/portfolio-origin.ts'
+import { getPublicPortfolioOrigin, getPublicPortfolioUrl } from '../lib/portfolio-origin.ts'
 
 test('uses the branded agent domain for requests on either custom domain', () => {
   assert.equal(
@@ -32,6 +32,17 @@ test('keeps preview portfolio links on the preview deployment', () => {
   )
 })
 
+test('generates an absolute portfolio URL from the public deployment origin', () => {
+  assert.equal(
+    getPublicPortfolioUrl('candidate-123', 'https://demo1-git-feature.vercel.app/api/portfolios', {
+      VERCEL_ENV: 'preview',
+      VERCEL_URL: 'demo1-git-feature.vercel.app',
+    }),
+    'https://demo1-git-feature.vercel.app/candidate-123',
+  )
+})
+
 test('does not publish local portfolio links', () => {
   assert.equal(getPublicPortfolioOrigin('http://localhost:3000/api/portfolios'), null)
+  assert.equal(getPublicPortfolioUrl('candidate-123', 'http://localhost:3000/api/portfolios'), null)
 })

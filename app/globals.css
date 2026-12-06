@@ -381,8 +381,11 @@
 .dashboard-library-copy a,.dashboard-library-copy strong { overflow:hidden; color:var(--ink); font-size:13px; font-weight:650; text-decoration:none; text-overflow:ellipsis; white-space:nowrap; }
 .dashboard-library-copy a:hover { text-decoration:underline; }
 .dashboard-library-copy span,.dashboard-library-copy small { overflow:hidden; color:var(--muted-ink); font-size:11px; text-overflow:ellipsis; white-space:nowrap; }
-.dashboard-library-visibility { flex:0 0 auto; padding:7px 9px; border:1px solid #e3e5e8; border-radius:8px; color:#555b65; background:transparent; font:inherit; font-size:10px; cursor:pointer; }
-.dashboard-library-visibility:hover:not(:disabled) { background:#f4f5f7; }
+.dashboard-library-copy .dashboard-library-url { max-width:min(55vw,520px); color:#315f9e; font-size:10px; font-weight:500; }
+.dashboard-library-actions { display:flex; flex:0 0 auto; align-items:center; gap:7px; }
+.dashboard-library-copy-link,.dashboard-library-visibility { display:inline-flex; align-items:center; justify-content:center; gap:5px; min-height:32px; padding:7px 9px; border:1px solid #e3e5e8; border-radius:8px; color:#555b65; background:transparent; font:inherit; font-size:10px; white-space:nowrap; cursor:pointer; }
+.dashboard-library-copy-link:hover,.dashboard-library-visibility:hover:not(:disabled) { background:#f4f5f7; }
+.dashboard-library-visibility { flex:0 0 auto; }
 .dashboard-library-visibility:disabled { opacity:.6; cursor:wait; }
 .agent-topbar { height:60px; flex:0 0 60px; display:flex; align-items:center; gap:8px; padding:0 34px; border-bottom:1px solid #303238; }
 .agent-model-select { display:flex; align-items:center; gap:7px; color:#e2e4e8; font-size:13px; font-weight:600; }
@@ -730,8 +733,9 @@
   .dashboard-option-badge { color:#c1c4ca; border-color:#383a40; background:#222429; }
   .dashboard-option-status.is-error { color:#ff9a91; }
   .dashboard-library-list li { border-color:#303238; background:#1b1d21; }
-  .dashboard-library-visibility { color:#d1d3d7; border-color:#42454d; }
-  .dashboard-library-visibility:hover:not(:disabled) { background:#2a2c32; }
+  .dashboard-library-copy .dashboard-library-url { color:#a9c8ff; }
+  .dashboard-library-copy-link,.dashboard-library-visibility { color:#d1d3d7; border-color:#42454d; }
+  .dashboard-library-copy-link:hover,.dashboard-library-visibility:hover:not(:disabled) { background:#2a2c32; }
   .agent-profile-dialog { color:#e7e8eb; border-color:#383a40; background:#1b1d21; }
   .agent-profile-dialog-heading h2,.agent-profile-details dd,.agent-profile-settings-form h3 { color:#e7e8eb; }
   .agent-profile-image-copy strong { color:#f1f5f9; }
