@@ -119,7 +119,7 @@ export function AdminShopifyOperations() {
   const connected = data?.connected === true
 
   return (
-    <section className="admin-shopify-section" aria-labelledby="admin-shopify-title">
+    <section id="admin-shopify-operations" className="admin-shopify-section" aria-labelledby="admin-shopify-title">
       <div className="admin-shopify-heading">
         <div className="admin-shopify-brandmark" aria-hidden="true"><Store /></div>
         <div className="admin-shopify-heading-copy">

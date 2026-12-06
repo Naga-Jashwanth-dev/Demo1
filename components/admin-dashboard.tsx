@@ -216,6 +216,15 @@ export function AdminDashboard({ adminName, adminEmail, adminUserId }: { adminNa
           <div className="admin-private-note"><ShieldCheck aria-hidden="true" /><span>Visible to administrators only</span></div>
         </div>
 
+        <nav className="admin-operations-nav" aria-label="Admin console sections">
+          <a href="#admin-shopify-operations">Shopify</a>
+          <a href="#admin-app-operations">Apps</a>
+          <a href="#admin-portable-data">Backups</a>
+          <a href="#admin-memberships">Memberships</a>
+          <a href="#admin-portfolio-templates">Portfolio templates</a>
+          <a href="#admin-workspace-records">Workspace records</a>
+        </nav>
+
         <section className="admin-admins-panel" aria-labelledby="admin-admins-title">
           <div className="admin-admins-heading">
             <p className="admin-kicker">ADMINISTRATOR CONTACTS</p>
@@ -245,7 +254,7 @@ export function AdminDashboard({ adminName, adminEmail, adminUserId }: { adminNa
           <AdminMembershipManagement />
           <AdminTemplateManagement />
 
-		<section className="admin-workspace-card" aria-labelledby="admin-records-title">
+		<section id="admin-workspace-records" className="admin-workspace-card" aria-labelledby="admin-records-title">
           <div className="admin-toolbar">
             <div>
               <h2 id="admin-records-title">Workspace records</h2>

@@ -227,7 +227,7 @@ export function AdminMembershipManagement() {
   }
 
   return (
-    <section className="admin-membership-section" aria-labelledby="admin-membership-title">
+    <section id="admin-memberships" className="admin-membership-section" aria-labelledby="admin-membership-title">
       <div className="admin-membership-section-heading">
         <div><p className="admin-kicker">MEMBERSHIP OPERATIONS</p><h2 id="admin-membership-title">Plans and assignments</h2><p>Configure access limits and Razorpay checkout prices. Manually assigned memberships remain available for account support.</p></div>
         <span className="admin-membership-private"><ShieldCheck aria-hidden="true" /> Admin only</span>

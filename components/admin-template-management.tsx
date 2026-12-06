@@ -112,7 +112,7 @@ export function AdminTemplateManagement() {
     }
   }
 
-  return <section className="admin-template-section" aria-labelledby="admin-templates-title">
+  return <section id="admin-portfolio-templates" className="admin-template-section" aria-labelledby="admin-templates-title">
     <div className="admin-template-section-heading"><div><p className="admin-kicker">PORTFOLIO STUDIO</p><h2 id="admin-templates-title">Portfolio templates</h2><p>Create a catalog entry, choose its layout style, and decide which membership plans can use it.</p></div><span className="admin-template-total"><Layers aria-hidden="true" /><strong>{templates.length}</strong> total templates</span></div>
     {(error || notice) && <p className={`admin-status-message ${error || notice?.error ? 'is-error' : ''}`} role={error || notice?.error ? 'alert' : 'status'}>{error?.message ?? notice?.message}</p>}
     {isLoading ? <p className="admin-empty-state" role="status">Loading portfolio templates…</p> : <div className="admin-template-grid">

@@ -175,7 +175,7 @@ export function AdminDataBackup({ onRestore }: { onRestore: () => Promise<unknow
   }
 
   return (
-    <section className="admin-backup-card" aria-labelledby="admin-backup-title">
+    <section id="admin-portable-data" className="admin-backup-card" aria-labelledby="admin-backup-title">
       <div className="admin-backup-heading">
         <div className="admin-backup-icon"><Archive aria-hidden="true" /></div>
         <div>
