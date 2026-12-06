@@ -1,5 +1,14 @@
 const productionPortfolioOrigin = 'https://www.infinitycoders-ai.cv'
 
+export function getPublicPortfolioUrl(
+  slug: string,
+  requestUrl: string,
+  environment: Record<string, string | undefined> = process.env,
+) {
+  const origin = getPublicPortfolioOrigin(requestUrl, environment)
+  return origin ? new URL(`/${encodeURIComponent(slug)}`, origin).toString() : null
+}
+
 export function getPublicPortfolioOrigin(
   requestUrl: string,
   environment: Record<string, string | undefined> = process.env,

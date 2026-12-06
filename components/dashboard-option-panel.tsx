@@ -1,6 +1,7 @@
 'use client'
 
-import { CalendarDays, Library, Puzzle } from 'lucide-react'
+import { useState } from 'react'
+import { CalendarDays, Check, Copy, Library, Puzzle } from 'lucide-react'
 import { ResumeBuilder } from '@/components/resume-builder'
 
 type PortfolioHistoryItem = {
@@ -11,6 +12,7 @@ type PortfolioHistoryItem = {
   location: string | null
   published: boolean
   createdAt: string
+  publicUrl: string | null
 }
 
 type DashboardPanelOption = 'scheduled' | 'library' | 'plugins' | 'resume-builder'
@@ -36,6 +38,21 @@ export function DashboardOptionPanel({
   visibilityUpdatingId: string | null
   onToggleVisibility: (id: string, published: boolean) => void
 }) {
+  const [copiedPortfolioId, setCopiedPortfolioId] = useState<string | null>(null)
+  const [copyLinkError, setCopyLinkError] = useState('')
+
+  async function copyPortfolioLink(portfolio: PortfolioHistoryItem) {
+    if (!portfolio.publicUrl) return
+    setCopyLinkError('')
+    try {
+      await navigator.clipboard.writeText(portfolio.publicUrl)
+      setCopiedPortfolioId(portfolio.id)
+      window.setTimeout(() => setCopiedPortfolioId((current) => current === portfolio.id ? null : current), 1800)
+    } catch {
+      setCopyLinkError('The portfolio link could not be copied. Select the URL to copy it manually.')
+    }
+  }
+
   if (option === 'resume-builder') return <ResumeBuilder userId={userId} isAdmin={Boolean(isAdmin)} />
 
   if (option === 'library') {
@@ -53,22 +70,32 @@ export function DashboardOptionPanel({
                   <li key={portfolio.id}>
                     <div className="dashboard-library-copy">
                       {portfolio.published
-                        ? <a href={`/${portfolio.slug}`} target="_blank" rel="noreferrer">{portfolio.name}</a>
+                        ? <a href={portfolio.publicUrl ?? `/${portfolio.slug}`} target="_blank" rel="noreferrer">{portfolio.name}</a>
                         : <strong>{portfolio.name}</strong>}
                       <span>{portfolio.title}{portfolio.location ? ` · ${portfolio.location}` : ''}</span>
+                      {portfolio.published && portfolio.publicUrl && <a className="dashboard-library-url" href={portfolio.publicUrl} target="_blank" rel="noreferrer">{portfolio.publicUrl}</a>}
                       <small>{new Intl.DateTimeFormat('en', { dateStyle: 'medium' }).format(new Date(portfolio.createdAt))} · {portfolio.published ? 'Public' : 'Private'}</small>
                     </div>
-                    <button
+                    <div className="dashboard-library-actions">
+                      {portfolio.published && portfolio.publicUrl && <button
+                        className="dashboard-library-copy-link"
+                        type="button"
+                        onClick={() => void copyPortfolioLink(portfolio)}
+                        aria-label={`${copiedPortfolioId === portfolio.id ? 'Copied' : 'Copy'} URL for ${portfolio.name}`}
+                      >{copiedPortfolioId === portfolio.id ? <Check aria-hidden="true" size={14} /> : <Copy aria-hidden="true" size={14} />}{copiedPortfolioId === portfolio.id ? 'Copied' : 'Copy URL'}</button>}
+                      <button
                       className="dashboard-library-visibility"
                       type="button"
                       onClick={() => onToggleVisibility(portfolio.id, !portfolio.published)}
                       disabled={visibilityUpdatingId === portfolio.id}
                       aria-label={`${portfolio.published ? 'Make private' : 'Publish'} ${portfolio.name}`}
                     >{visibilityUpdatingId === portfolio.id ? 'Saving…' : portfolio.published ? 'Make private' : 'Publish'}</button>
+                    </div>
                   </li>
                 ))}
               </ul>
             ) : <p className="dashboard-option-status">Portfolios you save while signed in will appear here.</p>}
+        {copyLinkError && <p className="dashboard-option-status is-error" role="alert">{copyLinkError}</p>}
         {visibilityError && <p className="dashboard-option-status is-error" role="alert">{visibilityError}</p>}
       </section>
     )

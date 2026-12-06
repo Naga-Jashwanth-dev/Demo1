@@ -12,7 +12,7 @@ import { recordAgentActivity } from '@/lib/agent-activity'
 import { getFeatureUpgradeMessage, getMembershipContext, getUsageLimitMessage, reserveMonthlyUsage } from '@/lib/membership'
 import { portfolios } from '@/lib/db/schema'
 import { getAuth } from '@/lib/auth/server'
-import { getPublicPortfolioOrigin } from '@/lib/portfolio-origin'
+import { getPublicPortfolioUrl } from '@/lib/portfolio-origin'
 
 export const runtime = 'nodejs'
 export const dynamic = 'force-dynamic'
@@ -61,7 +61,7 @@ async function generatePortfolioOutput(prompt: string, allowAdvancedModels: bool
   }
 }
 
-export async function GET() {
+export async function GET(request: Request) {
   const sessionResult = await getAuth().getSession()
   const ownerUserId = sessionResult.data?.user?.id
   if (sessionResult.error || !ownerUserId) {
@@ -82,7 +82,12 @@ export async function GET() {
     .where(eq(portfolios.ownerUserId, ownerUserId))
     .orderBy(desc(portfolios.createdAt))
 
-  return NextResponse.json({ portfolios: portfoliosForOwner })
+  return NextResponse.json({
+    portfolios: portfoliosForOwner.map((portfolio) => ({
+      ...portfolio,
+      publicUrl: portfolio.published ? getPublicPortfolioUrl(portfolio.slug, request.url) : null,
+    })),
+  })
 }
 
 export async function POST(request: Request) {
@@ -203,8 +208,7 @@ export async function POST(request: Request) {
       details: { portfolioId: saved.id, slug: saved.slug, published: true },
     })
 
-    const publicOrigin = getPublicPortfolioOrigin(request.url)
-    const publicUrl = publicOrigin ? new URL(`/${saved.slug}`, publicOrigin).toString() : null
+    const publicUrl = getPublicPortfolioUrl(saved.slug, request.url)
     return NextResponse.json({ portfolio: { ...output, id: saved.id, themeColor, slug: saved.slug, published: true, publicUrl } }, { status: 201 })
   } catch (error) {
     if (uploadedPhotoUrl) await del(uploadedPhotoUrl).catch(() => undefined)
