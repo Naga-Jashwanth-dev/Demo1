@@ -5,6 +5,7 @@ import { Check, FileText, LoaderCircle, Plus, Save, Sparkles, Target, Trash2, X 
 import useSWR from 'swr'
 import { calculateKeywordCoverage, emptyResumeContent, resumeContentSchema, type ResumeContent } from '@/lib/resume-builder'
 import { supportedResumeExtensions } from '@/lib/resume-file-types'
+import { MembershipUsageBanner, type UsageSummary } from '@/components/membership-usage-banner'
 
 type ResumeAccount = { id: string; name: string; email: string }
 type SavedResume = {
@@ -29,7 +30,7 @@ async function fetchResumes(url: string): Promise<ResumeResponse> {
   return result as ResumeResponse
 }
 
-export function ResumeBuilder({ userId, isAdmin }: { userId?: string | null; isAdmin: boolean }) {
+export function ResumeBuilder({ userId, isAdmin, usageSummary, onManageMembership }: { userId?: string | null; isAdmin: boolean; usageSummary?: UsageSummary | null; onManageMembership?: () => void }) {
   const { data, error: loadError, isLoading, mutate } = useSWR<ResumeResponse>(userId ? '/api/resumes' : null, fetchResumes)
   const [ownerUserId, setOwnerUserId] = useState(userId ?? '')
   const [selectedId, setSelectedId] = useState('')
@@ -211,6 +212,7 @@ export function ResumeBuilder({ userId, isAdmin }: { userId?: string | null; isA
 
   return (
     <section className="resume-builder" aria-labelledby="resume-builder-title">
+      {usageSummary && onManageMembership && <MembershipUsageBanner usage={usageSummary} onManage={onManageMembership} />}
       <header className="resume-builder-header">
         <div>
           <p className="resume-builder-kicker">INFINITY CODERS AI · CAREER TOOLS</p>
