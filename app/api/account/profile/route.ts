@@ -1,6 +1,5 @@
-import { put } from '@vercel/blob'
 import { randomUUID } from 'node:crypto'
-import { deleteProfileBlob } from '@/lib/profile-blob-storage'
+import { deleteProfileBlob, putPrivateProfileBlob } from '@/lib/profile-blob-storage'
 import { eq } from 'drizzle-orm'
 import { NextResponse } from 'next/server'
 import { z } from 'zod'
@@ -137,11 +136,7 @@ export async function PUT(request: Request) {
     if (imageEntry instanceof File) {
       saveStage = 'profile image upload'
       const extension = profileImageTypes[imageEntry.type as keyof typeof profileImageTypes]
-      const blob = await put(`profile-images/${userId}/${randomUUID()}.${extension}`, imageEntry, {
-        access: 'private',
-        addRandomSuffix: false,
-        contentType: imageEntry.type,
-      })
+      const blob = await putPrivateProfileBlob(`profile-images/${userId}/${randomUUID()}.${extension}`, imageEntry)
       uploadedPath = blob.pathname
     }
 

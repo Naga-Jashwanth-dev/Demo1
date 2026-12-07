@@ -44,6 +44,24 @@ export function EmailPasswordAuthForm({
   const [resetEmailSent, setResetEmailSent] = useState(false)
   const isRegistering = mode === 'register'
 
+  async function ensureRegisteredSession(auth: ReturnType<typeof createAppAuthClient>) {
+    const currentSession = await auth.getSession()
+    const sessionEmail = currentSession.data?.user?.email?.trim().toLowerCase()
+    if (!currentSession.error && sessionEmail === email.trim().toLowerCase()) return null
+
+    const signInResult = await auth.signIn.email({ email: email.trim(), password })
+    if (signInResult.error) {
+      return 'Your account was created, but we couldn’t sign in to save its profile. Your details are still here; try again after signing in.'
+    }
+
+    const verifiedSession = await auth.getSession()
+    if (verifiedSession.error || verifiedSession.data?.user?.email?.trim().toLowerCase() !== email.trim().toLowerCase()) {
+      return 'Your account was created, but we couldn’t confirm its session to save the profile. Please try again.'
+    }
+
+    return null
+  }
+
   async function saveRegisteredProfile() {
     try {
       const profileDetails = new FormData()
@@ -93,6 +111,11 @@ export function EmailPasswordAuthForm({
       const auth = createAppAuthClient(authBaseUrl)
 
       if (isRegistering && accountCreated) {
+        const sessionError = await ensureRegisteredSession(auth)
+        if (sessionError) {
+          setError(sessionError)
+          return
+        }
         const profileSaveError = await saveRegisteredProfile()
         if (profileSaveError) {
           setError(profileSaveError)
@@ -140,6 +163,11 @@ export function EmailPasswordAuthForm({
 
       if (isRegistering) {
         setAccountCreated(true)
+        const sessionError = await ensureRegisteredSession(auth)
+        if (sessionError) {
+          setError(sessionError)
+          return
+        }
         const profileSaveError = await saveRegisteredProfile()
         if (profileSaveError) {
           setError(profileSaveError)
