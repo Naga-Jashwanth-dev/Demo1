@@ -7,13 +7,14 @@ import { membershipPlans, memberships } from '@/lib/db/schema'
 import { razorpayCheckoutSchema } from '@/lib/membership-checkout-schema'
 import type { BillingInterval } from '@/lib/membership-types'
 import {
+  cancelRazorpaySubscription,
   createRazorpaySubscription,
   getRazorpayKeyId,
   getRazorpaySubscription,
 } from '@/lib/razorpay'
 import { getOrCreateRazorpayPlan, syncRazorpaySubscription } from '@/lib/razorpay-membership'
 import { isSameOriginRequest } from '@/lib/membership-billing'
-import { getMembershipIntervalPrice } from '@/lib/membership-pricing'
+import { getMembershipIntervalPrice, getMembershipSubscriptionTotalCount } from '@/lib/membership-pricing'
 import { toRazorpayMinorUnits } from '@/lib/razorpay-pricing'
 
 export const dynamic = 'force-dynamic'
@@ -53,6 +54,7 @@ export async function POST(request: Request) {
   if (!amountMinor || !/^[A-Z]{3}$/.test(currency)) {
     return NextResponse.json({ error: 'This plan has an unsupported price or currency configuration.' }, { status: 409 })
   }
+  const totalCount = getMembershipSubscriptionTotalCount(parsed.data.billingInterval)
 
   try {
     const razorpayPlanId = await getOrCreateRazorpayPlan({
@@ -88,10 +90,25 @@ export async function POST(request: Request) {
         const ownedByCurrentAccount = notes.userId === current.account!.id
         const sameSelection = notes.planCode === plan.code && notes.billingInterval === parsed.data.billingInterval
 
-        if (reusableSubscriptionStatuses.has(existingSubscription.status) && ownedByCurrentAccount && sameSelection) {
+        if (
+          reusableSubscriptionStatuses.has(existingSubscription.status) &&
+          ownedByCurrentAccount &&
+          sameSelection &&
+          existingSubscription.total_count === totalCount
+        ) {
           return { kind: 'ready' as const, subscriptionId: existingSubscription.id }
         }
-        if (nonTerminalSubscriptionStatuses.has(existingSubscription.status)) {
+        if (
+          existingSubscription.status === 'created' &&
+          ownedByCurrentAccount &&
+          sameSelection &&
+          existingSubscription.total_count !== totalCount
+        ) {
+          const canceledSubscription = await cancelRazorpaySubscription(existingSubscription.id, false)
+          if (!['cancelled', 'canceled'].includes(canceledSubscription.status)) {
+            return { kind: 'conflict' as const, activeSubscription: null }
+          }
+        } else if (nonTerminalSubscriptionStatuses.has(existingSubscription.status)) {
           return {
             kind: 'conflict' as const,
             activeSubscription: existingSubscription.status === 'active' ? existingSubscription : null,
@@ -101,7 +118,7 @@ export async function POST(request: Request) {
 
       const subscription = await createRazorpaySubscription({
         planId: razorpayPlanId,
-        totalCount: parsed.data.billingInterval === 'monthly' ? 1200 : parsed.data.billingInterval === 'quarterly' ? 400 : 100,
+        totalCount,
         notes: {
           userId: current.account!.id,
           planCode: plan.code,

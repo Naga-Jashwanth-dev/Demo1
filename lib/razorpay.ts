@@ -18,6 +18,7 @@ export type RazorpaySubscription = {
   current_end?: number | null
   ended_at?: number | null
   created_at?: number
+  total_count?: number
   cancel_at_cycle_end?: boolean | number
 }
 
@@ -81,11 +82,11 @@ export function getRazorpaySubscription(subscriptionId: string) {
   return razorpayRequest<RazorpaySubscription>(`/subscriptions/${encodeURIComponent(subscriptionId)}`)
 }
 
-export function cancelRazorpaySubscription(subscriptionId: string) {
+export function cancelRazorpaySubscription(subscriptionId: string, cancelAtCycleEnd = true) {
   return razorpayRequest<RazorpaySubscription>(
     `/subscriptions/${encodeURIComponent(subscriptionId)}/cancel`,
     'POST',
-    { cancel_at_cycle_end: 1 },
+    { cancel_at_cycle_end: cancelAtCycleEnd ? 1 : 0 },
   )
 }
 
