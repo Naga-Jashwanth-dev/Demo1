@@ -7,6 +7,9 @@ import './globals.css'
 export const metadata: Metadata = {
   title: 'Infinity Coders — AI Portfolio & Workspace',
   description: 'Infinity Coders AI helps you build a polished portfolio and work with AI across visual media, audio, video, software development, and documents.',
+  openGraph: {
+    siteName: 'Infinity Coders',
+  },
   generator: 'v0.app',
   icons: {
     icon: '/agent-logo-circular.png',
@@ -32,9 +35,23 @@ export default function RootLayout({
           dangerouslySetInnerHTML={{
             __html: JSON.stringify({
               '@context': 'https://schema.org',
-              '@type': 'Organization',
-              name: 'Infinity Coders AI',
-              url: 'https://infinitycoders-ai.cv',
+              '@graph': [
+                {
+                  '@type': 'Organization',
+                  '@id': 'https://infinitycoders-ai.cv/#organization',
+                  name: 'Infinity Coders',
+                  alternateName: 'INFINITY CODERS AI',
+                  url: 'https://infinitycoders-ai.cv',
+                },
+                {
+                  '@type': 'WebSite',
+                  '@id': 'https://infinitycoders-ai.cv/#website',
+                  name: 'Infinity Coders',
+                  alternateName: 'INFINITY CODERS AI',
+                  url: 'https://infinitycoders-ai.cv',
+                  publisher: { '@id': 'https://infinitycoders-ai.cv/#organization' },
+                },
+              ],
             }),
           }}
         />
