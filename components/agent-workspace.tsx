@@ -46,6 +46,13 @@ type PortfolioHistoryItem = {
 
 type PortfolioHistoryResponse = { portfolios: PortfolioHistoryItem[] }
 type AccountProfileResponse = { profile: { name: string | null; email: string; role: string; createdAt: string; phoneNumber: string | null; gender: 'male' | 'female' | null; profileImageUrl: string | null; isAdmin: boolean } }
+type WorkspaceHistoryEntry = {
+  selectedDashboardOption: DashboardOption
+  dashboardPanel: 'scheduled' | 'library' | 'plugins' | 'resume-builder' | 'app-builder' | 'membership' | null
+  activeAgent: 'portfolio' | 'chatbot'
+}
+
+const workspaceHistoryKey = '__infinityWorkspaceView'
 
 async function fetchAccountProfile(url: string): Promise<AccountProfileResponse> {
   const response = await fetch(url, { credentials: 'same-origin', cache: 'no-store' })
@@ -219,6 +226,36 @@ export function AgentWorkspace({ authBaseUrl }: { authBaseUrl?: string }) {
     setMembershipCheckoutNotice('success')
     url.searchParams.delete('membership_checkout')
     window.history.replaceState(window.history.state, '', `${url.pathname}${url.search}${url.hash}`)
+  }, [])
+
+  useEffect(() => {
+    const initialView: WorkspaceHistoryEntry = {
+      selectedDashboardOption,
+      dashboardPanel,
+      activeAgent,
+    }
+    window.history.replaceState({
+      ...(window.history.state && typeof window.history.state === 'object' ? window.history.state : {}),
+      [workspaceHistoryKey]: initialView,
+    }, '')
+
+    function restoreWorkspaceView(event: PopStateEvent) {
+      const state = event.state as { [workspaceHistoryKey]?: WorkspaceHistoryEntry } | null
+      const view = state?.[workspaceHistoryKey]
+      if (!view) {
+        setSelectedDashboardOption('home')
+        setDashboardPanel(null)
+        setActiveAgent('portfolio')
+        return
+      }
+      setSelectedDashboardOption(view.selectedDashboardOption)
+      setDashboardPanel(view.dashboardPanel)
+      setActiveAgent(view.activeAgent)
+      setMobileMenu(false)
+    }
+
+    window.addEventListener('popstate', restoreWorkspaceView)
+    return () => window.removeEventListener('popstate', restoreWorkspaceView)
   }, [])
 
   useEffect(() => {
@@ -442,6 +479,13 @@ export function AgentWorkspace({ authBaseUrl }: { authBaseUrl?: string }) {
     }
   }
 
+  function pushWorkspaceView(view: WorkspaceHistoryEntry) {
+    window.history.pushState({
+      ...(window.history.state && typeof window.history.state === 'object' ? window.history.state : {}),
+      [workspaceHistoryKey]: view,
+    }, '')
+  }
+
   function reset() {
     setPortfolio(null)
     setResume(null)
@@ -456,6 +500,21 @@ export function AgentWorkspace({ authBaseUrl }: { authBaseUrl?: string }) {
   }
 
   function selectDashboardOption(option: DashboardOption) {
+    if (option === 'membership' && !candidate) {
+      window.location.assign('/login')
+      return
+    }
+
+    const nextView: WorkspaceHistoryEntry = option === 'home'
+      ? { selectedDashboardOption: 'home', dashboardPanel: null, activeAgent: 'portfolio' }
+      : option === 'new-chat' || option === 'images'
+        ? { selectedDashboardOption: option, dashboardPanel: null, activeAgent: 'chatbot' }
+        : option === 'membership'
+          ? { selectedDashboardOption: option, dashboardPanel: 'membership', activeAgent: 'portfolio' }
+          : option === 'scheduled' || option === 'library' || option === 'plugins' || option === 'resume-builder' || option === 'app-builder'
+            ? { selectedDashboardOption: option, dashboardPanel: option, activeAgent: 'portfolio' }
+            : { selectedDashboardOption: option, dashboardPanel: null, activeAgent: 'portfolio' }
+    pushWorkspaceView(nextView)
     setSelectedDashboardOption(option)
     setMobileMenu(false)
 
@@ -494,6 +553,7 @@ export function AgentWorkspace({ authBaseUrl }: { authBaseUrl?: string }) {
   }
 
   function openPinnedConversation(conversationId: string) {
+    pushWorkspaceView({ selectedDashboardOption: 'new-chat', dashboardPanel: null, activeAgent: 'chatbot' })
     setSelectedDashboardOption('new-chat')
     setDashboardPanel(null)
     setMobileMenu(false)
