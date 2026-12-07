@@ -5,8 +5,8 @@ import '../node_modules/katex/dist/katex.min.css'
 import './globals.css'
 
 export const metadata: Metadata = {
-  title: 'INFINITY CODERS AI — Portfolio & AI Workspace',
-  description: 'Create a candidate-owned portfolio and get expert help with visual media, audio and video, software development, and documents.',
+  title: 'Infinity Coders — AI Portfolio & Workspace',
+  description: 'Infinity Coders AI helps you build a polished portfolio and work with AI across visual media, audio, video, software development, and documents.',
   generator: 'v0.app',
   icons: {
     icon: '/agent-logo-circular.png',
@@ -27,6 +27,17 @@ export default function RootLayout({
   return (
     <html lang="en">
       <body className="antialiased">
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{
+            __html: JSON.stringify({
+              '@context': 'https://schema.org',
+              '@type': 'Organization',
+              name: 'Infinity Coders AI',
+              url: 'https://infinitycoders-ai.cv',
+            }),
+          }}
+        />
         <AppLoadingGate>{children}</AppLoadingGate>
         {process.env.NODE_ENV === 'production' && <Analytics />}
       </body>
