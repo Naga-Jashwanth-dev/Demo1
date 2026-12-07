@@ -4,7 +4,7 @@ import { razorpayCheckoutSchema } from '../lib/membership-checkout-schema.ts'
 import { isSameOriginRequest } from '../lib/membership-billing.ts'
 import { resolveRazorpayCredentials } from '../lib/razorpay-credentials.ts'
 import { toRazorpayMinorUnits } from '../lib/razorpay-pricing.ts'
-import { getMembershipIntervalPrice } from '../lib/membership-pricing.ts'
+import { getMembershipIntervalPrice, getMembershipSubscriptionTotalCount } from '../lib/membership-pricing.ts'
 
 function postRequest(url, headers = {}) {
   return new Request(url, { method: 'POST', headers })
@@ -149,6 +149,12 @@ test('prices quarterly billing at three times the configured monthly amount', ()
   assert.equal(getMembershipIntervalPrice({ monthlyPrice: 199, yearlyPrice: 2388 }, 'quarterly'), 597)
   assert.equal(getMembershipIntervalPrice({ monthlyPrice: 399, yearlyPrice: 4788 }, 'quarterly'), 1197)
   assert.equal(getMembershipIntervalPrice({ monthlyPrice: null, yearlyPrice: 2388 }, 'quarterly'), null)
+})
+
+test('keeps Razorpay AutoPay subscriptions within a ten-year mandate window', () => {
+  assert.equal(getMembershipSubscriptionTotalCount('monthly'), 120)
+  assert.equal(getMembershipSubscriptionTotalCount('quarterly'), 40)
+  assert.equal(getMembershipSubscriptionTotalCount('yearly'), 10)
 })
 
 test('converts checkout prices into currency-specific minor units', () => {
