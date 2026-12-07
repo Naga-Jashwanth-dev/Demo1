@@ -235,6 +235,7 @@ async function buildArchive(): Promise<DataBackupArchive> {
 
   const uploadReferences = new Map<string, BackupUploadReference>()
   for (const profile of profiles) addPrivateUploadReference(uploadReferences, profile.profileImagePath)
+  collectPublicUploadReferences(profiles.map((profile) => profile.profileImagePath), uploadReferences)
   collectPublicUploadReferences(messages.map((message) => message.content), uploadReferences)
   collectPublicUploadReferences(activities.map((activity) => activity.details), uploadReferences)
   collectPublicUploadReferences(shares.map((share) => share.messages), uploadReferences)

@@ -26,7 +26,7 @@ export type RestoredBackupUpload = {
 const maxSingleUploadBytes = 15 * 1024 * 1024
 const maxTotalUploadBytes = 45 * 1024 * 1024
 const hasProfileBlobCredentials = Boolean(process.env.BLOB_READ_WRITE_TOKEN?.trim())
-const allowedPublicPrefixes = ['candidate-portraits/', 'ai-chat-images/', 'ai-chat-documents/']
+const allowedPublicPrefixes = ['candidate-portraits/', 'ai-chat-images/', 'ai-chat-documents/', 'profile-images/']
 const blobUrlPattern = /https:\/\/[a-z0-9.-]+\.blob\.vercel-storage\.com\/[^\s<>"')\]]+/gi
 
 function isAllowedPublicBlobUrl(value: string) {
@@ -163,9 +163,16 @@ export async function restoreBackupUploads(
 
     const originalUrl = upload.sourceKey.slice('public:'.length)
     const parsedUrl = new URL(originalUrl)
+    const profileImageMatch = parsedUrl.pathname.match(/^\/profile-images\/([0-9a-f-]{36})\/([^/]+)$/i)
     const originalFilename = parsedUrl.pathname.split('/').pop() ?? 'upload'
     const extension = originalFilename.match(/\.[a-zA-Z0-9]{1,8}$/)?.[0] ?? ''
-    const pathname = `backup-restores/${randomUUID()}${extension}`
+    const profileTargetUserId = profileImageMatch
+      ? sourceToTargetUser.get(profileImageMatch[1])
+      : undefined
+    if (profileImageMatch && !profileTargetUserId) continue
+    const pathname = profileTargetUserId
+      ? `profile-images/${profileTargetUserId}/${randomUUID()}${extension}`
+      : `backup-restores/${randomUUID()}${extension}`
     const blob = await put(pathname, bytes, {
       access: 'public',
       addRandomSuffix: false,

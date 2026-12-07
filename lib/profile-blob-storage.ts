@@ -3,6 +3,15 @@ import { del, get, put } from '@vercel/blob'
 
 const profileBlobStoreId = process.env.PROFILE_BLOB_STORE_ID?.trim()
 
+export async function putPublicProfileBlob(pathname: string, file: File) {
+  return put(pathname, file, {
+    access: 'public',
+    addRandomSuffix: false,
+    contentType: file.type,
+    ...(profileBlobStoreId ? { storeId: profileBlobStoreId } : {}),
+  })
+}
+
 export async function putPrivateProfileBlob(pathname: string, file: File) {
   return put(pathname, file, {
     access: 'private',

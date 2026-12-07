@@ -20,7 +20,24 @@ export async function GET(request: Request) {
     .from(userProfiles)
     .where(eq(userProfiles.userId, userId))
     .limit(1)
-  const pathname = profile?.profileImagePath
+  const storedImage = profile?.profileImagePath
+  if (storedImage?.startsWith('https://')) {
+    try {
+      const imageUrl = new URL(storedImage)
+      const isValidPublicProfileImage = imageUrl.protocol === 'https:'
+        && imageUrl.hostname.endsWith('.blob.vercel-storage.com')
+        && imageUrl.pathname.startsWith(`/profile-images/${userId}/`)
+      if (!isValidPublicProfileImage) return new NextResponse('Not found.', { status: 404 })
+      return NextResponse.redirect(imageUrl, {
+        status: 307,
+        headers: { 'Cache-Control': 'private, no-store' },
+      })
+    } catch {
+      return new NextResponse('Not found.', { status: 404 })
+    }
+  }
+
+  const pathname = storedImage
   if (!pathname || !pathname.startsWith(`profile-images/${userId}/`)) {
     return new NextResponse('Not found.', { status: 404 })
   }
