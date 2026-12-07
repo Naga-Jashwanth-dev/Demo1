@@ -2073,3 +2073,47 @@
   .resume-builder-export button { width:100%; }
   .resume-builder-accordion summary { align-items:flex-start; flex-wrap:wrap; }
 }
+
+@media (max-width:760px) {
+  html,body { min-height:100%; }
+  body { overflow-x:hidden; -webkit-text-size-adjust:100%; }
+  .agent-shell { min-height:100svh; }
+  .agent-main { min-height:0; }
+  .agent-sidebar { padding-top:max(18px,env(safe-area-inset-top,0px)); padding-bottom:max(12px,env(safe-area-inset-bottom,0px)); }
+  .agent-topbar { min-height:calc(53px + env(safe-area-inset-top,0px)); height:auto; flex-basis:auto; padding-top:env(safe-area-inset-top,0px); }
+  .agent-main-chatbot { min-height:0; height:100svh; height:100dvh; }
+  .chatbot-thread { min-height:0; }
+  .chatbot-composer-area { padding-bottom:calc(8px + env(safe-area-inset-bottom,0px)); }
+  .chatbot-composer textarea,.agent-composer textarea,
+  .agent-shell :is(input:not([type='checkbox']):not([type='radio']):not([type='file']),select,textarea),
+  .login-shell :is(input:not([type='checkbox']):not([type='radio']):not([type='file']),select,textarea) { font-size:16px; }
+
+  .agent-menu-button,.agent-close-menu,.agent-profile-menu-button,.agent-profile-dialog-close,
+  .agent-sign-in-link,.agent-sign-out-button,.agent-membership-shortcut,.agent-attach-button,
+  .chatbot-header-action,.chatbot-new-chat,.chatbot-tool-button,
+  .chatbot-send-button,.chatbot-copy,.chatbot-image-action,.chatbot-attached-file button,
+  .chatbot-approval-actions button,.chatbot-document-preview-close,
+  .chatbot-camera-header button,.chatbot-camera-actions button,
+  .chatbot-share-link-row button,.chatbot-share-actions button,
+  .resume-builder-button,.resume-builder-file-note button,
+  .app-builder-submit,.app-builder-history li>button,.app-builder-history li>a,
+  .dashboard-sidebar-option,.dashboard-chat-action,
+  .dashboard-library-copy-link,.dashboard-library-visibility,
+  .membership-plan-action,.membership-cancel-link,.membership-cancel-confirm button,
+  .admin-shell button,.admin-shell input[type='submit'] { min-height:44px; }
+
+  .agent-menu-button { width:44px; height:44px; flex-basis:44px; }
+  .agent-close-menu { width:44px; height:44px; }
+  .agent-profile-menu-button { width:44px; height:44px; }
+  .chatbot-tool-button { min-width:44px; padding-inline:9px; }
+  .chatbot-add-button { width:44px; }
+  .chatbot-send-button { width:44px; height:44px; flex-basis:44px; }
+  .chatbot-header-action,.chatbot-new-chat { padding-inline:10px; font-size:10px; }
+  .chatbot-copy { padding-inline:9px; }
+  .agent-profile-dialog-close,.chatbot-document-preview-close,.chatbot-camera-header button { width:44px; height:44px; }
+  .chatbot-attached-file button { width:44px; flex:0 0 44px; }
+  .dashboard-chat-action { width:40px; height:44px; }
+  .app-builder-submit { padding-inline:12px; }
+  .resume-builder-button { padding-inline:12px; }
+  .membership-billing-interval { min-height:44px; font-size:16px; }
+}
