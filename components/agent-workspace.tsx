@@ -7,6 +7,7 @@ import { createAppAuthClient } from '@/lib/auth/client'
 import { ChatbotAgent, type ChatbotDashboardRequest } from '@/components/chatbot-agent'
 import { DashboardSidebar, type DashboardOption } from '@/components/dashboard-sidebar'
 import { DashboardOptionPanel } from '@/components/dashboard-option-panel'
+import { DashboardHome } from '@/components/dashboard-home'
 import { MembershipDashboard } from '@/components/membership-dashboard'
 import { AdministratorRoster } from '@/components/administrator-roster'
 import { LegalPolicyLinks } from '@/components/legal-policy-page'
@@ -186,7 +187,7 @@ export function AgentWorkspace({ authBaseUrl }: { authBaseUrl?: string }) {
   const [downloadingPortfolio, setDownloadingPortfolio] = useState(false)
   const [copied, setCopied] = useState(false)
   const [mobileMenu, setMobileMenu] = useState(false)
-  const [selectedDashboardOption, setSelectedDashboardOption] = useState<DashboardOption>('explore')
+  const [selectedDashboardOption, setSelectedDashboardOption] = useState<DashboardOption>('home')
   const [dashboardPanel, setDashboardPanel] = useState<'scheduled' | 'library' | 'plugins' | 'resume-builder' | 'app-builder' | 'membership' | null>(null)
   const [membershipCheckoutNotice, setMembershipCheckoutNotice] = useState<'success' | null>(null)
   const [chatbotDashboardRequest, setChatbotDashboardRequest] = useState<ChatbotDashboardRequest>({ action: 'new-chat', token: 0 })
@@ -454,6 +455,13 @@ export function AgentWorkspace({ authBaseUrl }: { authBaseUrl?: string }) {
     setSelectedDashboardOption(option)
     setMobileMenu(false)
 
+    if (option === 'home') {
+      setDashboardPanel(null)
+      setActiveAgent('portfolio')
+      setPortfolio(null)
+      return
+    }
+
     if (option === 'new-chat' || option === 'images') {
       setDashboardPanel(null)
       setActiveAgent('chatbot')
@@ -462,6 +470,10 @@ export function AgentWorkspace({ authBaseUrl }: { authBaseUrl?: string }) {
     }
 
     if (option === 'membership') {
+      if (!candidate) {
+        window.location.assign('/login')
+        return
+      }
       setDashboardPanel('membership')
       return
     }
@@ -582,7 +594,7 @@ export function AgentWorkspace({ authBaseUrl }: { authBaseUrl?: string }) {
           {signOutError && <span className="agent-sign-out-error" role="alert">{signOutError}</span>}
         </header>
 
-        {candidate && accountProfileData?.profile.isAdmin === false && membershipData?.membership && dashboardPanel !== 'membership' && usageSummary && (
+        {candidate && accountProfileData?.profile.isAdmin === false && membershipData?.membership && dashboardPanel !== 'membership' && selectedDashboardOption !== 'home' && usageSummary && (
           <div className="agent-membership-usage">
             <BadgeCheck aria-hidden="true" />
             <span><strong>{membershipData.membership.planCode}</strong> · {usageSummary.limit > 0
@@ -614,6 +626,8 @@ export function AgentWorkspace({ authBaseUrl }: { authBaseUrl?: string }) {
             visibilityUpdatingId={visibilityUpdatingId}
             onToggleVisibility={(id, published) => void updatePortfolioVisibility(id, published)}
           />
+        ) : selectedDashboardOption === 'home' ? (
+          <DashboardHome onSelectOption={selectDashboardOption} />
         ) : activeAgent === 'chatbot' ? (
           <ChatbotAgent
             isSignedIn={Boolean(candidate)}

@@ -1,0 +1,52 @@
+'use client'
+
+import {
+  ArrowUpRight,
+  BadgeCheck,
+  FileText,
+  Image as ImageIcon,
+  Library,
+  MessageSquareText,
+  UserRound,
+  WandSparkles,
+} from 'lucide-react'
+import type { DashboardOption } from '@/components/dashboard-sidebar'
+
+const homeOptions: Array<{
+  id: Exclude<DashboardOption, 'home' | 'scheduled' | 'plugins' | 'explore'>
+  title: string
+  description: string
+  icon: typeof MessageSquareText
+}> = [
+  { id: 'new-chat', title: 'AI Chatbot', description: 'Ask questions, brainstorm, and get help with your work.', icon: MessageSquareText },
+  { id: 'images', title: 'Images', description: 'Create and explore AI-generated images.', icon: ImageIcon },
+  { id: 'library', title: 'Library', description: 'Find your saved portfolios and published pages.', icon: Library },
+  { id: 'resume-builder', title: 'Resume Builder', description: 'Turn your experience into a polished resume.', icon: FileText },
+  { id: 'portfolio', title: 'Portfolio Builder', description: 'Build a professional portfolio from your experience.', icon: UserRound },
+  { id: 'app-builder', title: 'App Builder', description: 'Create an app from an idea with AI assistance.', icon: WandSparkles },
+  { id: 'membership', title: 'Membership', description: 'Review your plan and manage workspace usage.', icon: BadgeCheck },
+]
+
+export function DashboardHome({ onSelectOption }: { onSelectOption: (option: DashboardOption) => void }) {
+  return (
+    <section className="dashboard-home" aria-labelledby="dashboard-home-title">
+      <div className="dashboard-home-heading">
+        <p className="agent-eyebrow">YOUR CREATIVE WORKSPACE</p>
+        <h1 id="dashboard-home-title">INFINITY CODERS AI</h1>
+        <p>Choose a workspace to get started. Your tools are all in one place.</p>
+      </div>
+      <div className="dashboard-home-grid" aria-label="Workspace options">
+        {homeOptions.map(({ id, title, description, icon: Icon }) => (
+          <button className="dashboard-home-card" key={id} type="button" onClick={() => onSelectOption(id)}>
+            <span className="dashboard-home-card-icon"><Icon aria-hidden="true" size={21} strokeWidth={1.8} /></span>
+            <span className="dashboard-home-card-copy">
+              <strong>{title}</strong>
+              <span>{description}</span>
+            </span>
+            <ArrowUpRight className="dashboard-home-card-arrow" aria-hidden="true" size={17} />
+          </button>
+        ))}
+      </div>
+    </section>
+  )
+}
