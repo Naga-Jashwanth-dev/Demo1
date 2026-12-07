@@ -83,6 +83,11 @@ export function ResumeBuilder({ userId, isAdmin, usageSummary, onManageMembershi
 
   async function generateResume(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
+    if (!resumeFile && sourceNotes.trim().length < 20) {
+      setError('Add at least 20 characters of experience notes or upload an existing resume to generate a draft.')
+      setNotice('')
+      return
+    }
     setBusy('generate')
     setError('')
     setNotice('')
@@ -98,7 +103,7 @@ export function ResumeBuilder({ userId, isAdmin, usageSummary, onManageMembershi
       setContent(result.content)
       setTitle(result.title || 'Professional resume')
       setSelectedId('')
-      setNotice(result.atsScore === null ? 'Draft generated. Add a job description to see keyword coverage.' : `Draft generated. Keyword coverage: ${result.atsScore}%.`)
+      setNotice(result.atsScore === null ? 'Draft generated. Save this resume to keep it in your account.' : `Draft generated. Keyword coverage: ${result.atsScore}%. Save this resume to keep it in your account.`)
     } catch (caught) {
       setError(caught instanceof TypeError
         ? 'The resume service could not be reached. Check your connection and try again; your uploaded file has not been saved.'
@@ -272,14 +277,14 @@ export function ResumeBuilder({ userId, isAdmin, usageSummary, onManageMembershi
             </label>
             {resumeFile && <div className="resume-builder-file-note"><span>{resumeFile.name}</span><button type="button" onClick={() => { setResumeFile(null); if (resumeFileInputRef.current) resumeFileInputRef.current.value = ''; setError('') }} aria-label={`Remove uploaded document ${resumeFile.name}`} title="Remove uploaded document"><X aria-hidden="true" />Remove file</button></div>}
             <label className="resume-builder-field">
-              <span>Experience notes <small>(or add a resume above)</small></span>
+              <span>Experience notes <small>(or add a resume above; enter at least 20 characters)</small></span>
               <textarea value={sourceNotes} onChange={(event) => setSourceNotes(event.target.value)} maxLength={5000} rows={3} placeholder="Roles, projects, skills, achievements, or details you want included" />
             </label>
             <label className="resume-builder-field">
               <span>Target job description <small>(optional)</small></span>
               <textarea value={jobDescription} onChange={(event) => setJobDescription(event.target.value)} maxLength={12000} rows={3} placeholder="Paste the role requirements to highlight relevant verified experience" />
             </label>
-            <button className="resume-builder-button" type="submit" disabled={busy !== null || (!resumeFile && sourceNotes.trim().length < 20)}>
+            <button className="resume-builder-button" type="submit" disabled={busy !== null}>
               {busy === 'generate' ? <LoaderCircle aria-hidden="true" className="is-spinning" /> : <Sparkles aria-hidden="true" />}
               {busy === 'generate' ? 'Generating draft…' : resumeFile ? 'Generate resume from document' : 'Generate resume'}
             </button>
