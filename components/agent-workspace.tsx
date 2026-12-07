@@ -576,11 +576,6 @@ export function AgentWorkspace({ authBaseUrl }: { authBaseUrl?: string }) {
                       role="menuitem"
                       onClick={() => { setProfileMenuOpen(false); setProfileImage(null); setProfileSaveError(''); setProfileSaveMessage(''); setProfileDialogOpen(true) }}
                     >Profile settings</button>
-                    <button
-                      type="button"
-                      role="menuitem"
-                      onClick={() => { setProfileMenuOpen(false); setMobileMenu(true) }}
-                    >Dashboard</button>
                   </div>
                 )}
               </div>
@@ -615,6 +610,7 @@ export function AgentWorkspace({ authBaseUrl }: { authBaseUrl?: string }) {
             isAdmin={accountProfileData?.profile.isAdmin ?? false}
             membership={membershipData?.membership}
             onManageMembership={() => selectDashboardOption('membership')}
+            usageSummary={membershipData?.membership ? { ...getUsageForAgent(membershipData.membership, 'resume-builder'), planCode: membershipData.membership.planCode } : null}
             portfolios={portfolioHistoryData?.portfolios ?? []}
             isLoadingHistory={isLoadingHistory}
             historyError={Boolean(portfolioHistoryError)}

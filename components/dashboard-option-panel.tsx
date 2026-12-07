@@ -5,6 +5,7 @@ import { CalendarDays, Check, Copy, Library, Puzzle } from 'lucide-react'
 import { ResumeBuilder } from '@/components/resume-builder'
 import { AppBuilderPanel } from '@/components/app-builder-panel'
 import type { MembershipSummary } from '@/lib/membership-types'
+import type { UsageSummary } from '@/components/membership-usage-banner'
 
 type PortfolioHistoryItem = {
   id: string
@@ -31,12 +32,14 @@ export function DashboardOptionPanel({
   isAdmin,
   membership,
   onManageMembership,
+  usageSummary,
 }: {
   option: DashboardPanelOption
   userId?: string | null
   isAdmin?: boolean
   membership?: MembershipSummary | null
   onManageMembership?: () => void
+  usageSummary?: UsageSummary | null
   portfolios: PortfolioHistoryItem[]
   isLoadingHistory: boolean
   historyError: boolean
@@ -59,7 +62,7 @@ export function DashboardOptionPanel({
     }
   }
 
-  if (option === 'resume-builder') return <ResumeBuilder userId={userId} isAdmin={Boolean(isAdmin)} />
+  if (option === 'resume-builder') return <ResumeBuilder userId={userId} isAdmin={Boolean(isAdmin)} usageSummary={usageSummary} onManageMembership={onManageMembership} />
   if (option === 'app-builder') return <AppBuilderPanel isSignedIn={Boolean(userId)} membership={membership} onManageMembership={onManageMembership} />
 
   if (option === 'library') {
