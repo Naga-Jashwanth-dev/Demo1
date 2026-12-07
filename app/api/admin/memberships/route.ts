@@ -1,11 +1,11 @@
-import { asc, eq } from 'drizzle-orm'
+import { asc, count, eq, gte } from 'drizzle-orm'
 import { NextResponse } from 'next/server'
 import { z } from 'zod'
 import { getCurrentAccount } from '@/lib/auth/admin'
 import { canAccessAdmin } from '@/lib/auth/admin-policy'
 import { db } from '@/lib/db'
 import { getMembershipPeriodStart, isPlanCode, resolveMembershipStatus } from '@/lib/membership'
-import { authUsers, membershipPlans, memberships, membershipUsage } from '@/lib/db/schema'
+import { authUsers, generatedApps, membershipPlans, memberships, membershipUsage } from '@/lib/db/schema'
 import type { MembershipMetric, MembershipPlanView, PlanCode } from '@/lib/membership-types'
 
 export const dynamic = 'force-dynamic'
@@ -24,7 +24,9 @@ const membershipUpdateSchema = z.discriminatedUnion('action', [
     monthlyDocumentLimit: z.number().int().min(0).max(10_000_000),
     monthlyImageLimit: z.number().int().min(0).max(10_000_000),
     monthlyResumeLimit: z.number().int().min(0).max(10_000_000),
+    monthlyAppLimit: z.number().int().min(0).max(10_000_000),
     allowAiChat: z.boolean(),
+    allowAppBuilder: z.boolean(),
     allowPortfolioBuilder: z.boolean(),
     allowDocumentAnalysis: z.boolean(),
     allowImageGeneration: z.boolean(),
@@ -43,7 +45,7 @@ const membershipUpdateSchema = z.discriminatedUnion('action', [
   }).strict(),
 ])
 
-type UsageTotals = { chatMessages: number; portfolioGenerations: number; documentGenerations: number; imageGenerations: number; resumeGenerations: number }
+type UsageTotals = { chatMessages: number; portfolioGenerations: number; documentGenerations: number; imageGenerations: number; resumeGenerations: number; appGenerations: number }
 
 function mapPlan(plan: typeof membershipPlans.$inferSelect): MembershipPlanView {
   return {
@@ -58,7 +60,9 @@ function mapPlan(plan: typeof membershipPlans.$inferSelect): MembershipPlanView 
     monthlyDocumentLimit: plan.monthlyDocumentLimit,
     monthlyImageLimit: plan.monthlyImageLimit,
     monthlyResumeLimit: plan.monthlyResumeLimit,
+    monthlyAppLimit: plan.monthlyAppLimit,
     allowAiChat: plan.allowAiChat,
+    allowAppBuilder: plan.allowAppBuilder,
     allowPortfolioBuilder: plan.allowPortfolioBuilder,
     allowDocumentAnalysis: plan.allowDocumentAnalysis,
     allowImageGeneration: plan.allowImageGeneration,
@@ -76,6 +80,7 @@ function addUsage(totals: UsageTotals, metric: string, count: number) {
     document_generations: 'documentGenerations',
     image_generations: 'imageGenerations',
     resume_generations: 'resumeGenerations',
+    app_generations: 'appGenerations',
   }
   if (Object.hasOwn(properties, metric)) totals[properties[metric as MembershipMetric]] = count
 }
@@ -90,7 +95,7 @@ export async function GET() {
   }
 
   try {
-    const [plans, accounts, usageRows] = await Promise.all([
+    const [plans, accounts, usageRows, appBuildRows] = await Promise.all([
       db.select().from(membershipPlans).orderBy(asc(membershipPlans.monthlyChatLimit)),
       db.select({
         userId: authUsers.id,
@@ -112,12 +117,20 @@ export async function GET() {
       db.select({ userId: membershipUsage.userId, metric: membershipUsage.metric, usageCount: membershipUsage.usageCount })
         .from(membershipUsage)
         .where(eq(membershipUsage.periodStart, getMembershipPeriodStart())),
+      db.select({ userId: generatedApps.userId, total: count() }).from(generatedApps)
+        .where(gte(generatedApps.createdAt, new Date(`${getMembershipPeriodStart()}T00:00:00.000Z`)))
+        .groupBy(generatedApps.userId),
     ])
 
     const usageByUser = new Map<string, UsageTotals>()
     for (const row of usageRows) {
-      const totals = usageByUser.get(row.userId) ?? { chatMessages: 0, portfolioGenerations: 0, documentGenerations: 0, imageGenerations: 0, resumeGenerations: 0}
+      const totals = usageByUser.get(row.userId) ?? { chatMessages: 0, portfolioGenerations: 0, documentGenerations: 0, imageGenerations: 0, resumeGenerations: 0, appGenerations: 0}
       addUsage(totals, row.metric, row.usageCount)
+      usageByUser.set(row.userId, totals)
+    }
+    for (const row of appBuildRows) {
+      const totals = usageByUser.get(row.userId) ?? { chatMessages: 0, portfolioGenerations: 0, documentGenerations: 0, imageGenerations: 0, resumeGenerations: 0, appGenerations: 0 }
+      totals.appGenerations = Math.max(totals.appGenerations, Number(row.total))
       usageByUser.set(row.userId, totals)
     }
 
@@ -135,7 +148,7 @@ export async function GET() {
         billingInterval: account.billingInterval === 'monthly' || account.billingInterval === 'quarterly' || account.billingInterval === 'yearly' ? account.billingInterval : 'manual',
         razorpayManaged: Boolean(account.razorpaySubscriptionId && account.status !== 'pending'),
         cancelAtPeriodEnd: account.cancelAtPeriodEnd === 'canceling',
-        usage: usageByUser.get(account.userId) ?? { chatMessages: 0, portfolioGenerations: 0, documentGenerations: 0, imageGenerations: 0, resumeGenerations: 0},
+        usage: usageByUser.get(account.userId) ?? { chatMessages: 0, portfolioGenerations: 0, documentGenerations: 0, imageGenerations: 0, resumeGenerations: 0, appGenerations: 0 },
       }))
 
     return NextResponse.json({ plans: plans.map(mapPlan), memberships: memberRows }, { headers: { 'Cache-Control': 'private, no-store' } })

@@ -23,6 +23,7 @@ function getUsageValue(usage: MembershipUsageView, metric: MembershipMetric) {
   if (metric === 'portfolio_generations') return usage.portfolioGenerations
   if (metric === 'document_generations') return usage.documentGenerations
   if (metric === 'image_generations') return usage.imageGenerations
+  if (metric === 'app_generations') return usage.appGenerations
   return usage.resumeGenerations
 }
 
@@ -46,6 +47,7 @@ function PlanFeatures({ plan }: { plan: MembershipPlanView }) {
     { included: plan.allowDocumentAnalysis && plan.monthlyDocumentLimit > 0, label: plan.allowDocumentAnalysis && plan.monthlyDocumentLimit > 0 ? `Document analysis · ${plan.monthlyDocumentLimit.toLocaleString()} monthly` : 'Document analysis not included', icon: FileText },
     { included: plan.allowImageGeneration && plan.monthlyImageLimit > 0, label: plan.allowImageGeneration && plan.monthlyImageLimit > 0 ? `${plan.monthlyImageLimit.toLocaleString()} AI images per month` : 'AI image generation not included', icon: FileImage },
     { included: plan.monthlyResumeLimit > 0, label: plan.monthlyResumeLimit > 0 ? `${plan.monthlyResumeLimit.toLocaleString()} resume builds per month` : 'Resume builder not included', icon: FileText },
+    { included: plan.allowAppBuilder && plan.monthlyAppLimit > 0, label: plan.allowAppBuilder && plan.monthlyAppLimit > 0 ? `${plan.monthlyAppLimit.toLocaleString()} App Builder builds per month` : 'App Builder not included', icon: Sparkles },
     { included: plan.allowAdvancedModels, label: plan.allowAdvancedModels ? 'Advanced AI model access' : 'Standard AI model access', icon: Zap },
     { included: plan.allowAgentTools, label: plan.allowAgentTools ? 'Connected agent tools' : 'Agent actions require approval-enabled plans', icon: Check },
   ]
@@ -122,7 +124,7 @@ export function MembershipDashboard({
         <div>
           <p className="membership-section-kicker">INFINITY CODERS AI · ACCOUNT</p>
           <h1 id="membership-dashboard-title">Membership</h1>
-          <p>See your usage across AI CHATBOT, images, resume builds, and portfolio tools, then manage the plan that unlocks them.</p>
+          <p>See your usage across AI CHATBOT, App Builder, images, resume builds, and portfolio tools, then manage the plan that unlocks them.</p>
         </div>
         <span className="membership-manual-note"><CreditCard aria-hidden="true" /> Secure Razorpay checkout</span>
       </header>
@@ -143,7 +145,8 @@ export function MembershipDashboard({
                 <UsageCard label="Portfolio builder" metric="portfolio_generations" used={getUsageValue(usage!, 'portfolio_generations')} limit={membership.plan.monthlyPortfolioLimit} />
                 <UsageCard label="Document analysis" metric="document_generations" used={getUsageValue(usage!, 'document_generations')} limit={membership.plan.monthlyDocumentLimit} />
                 <UsageCard label="AI images" metric="image_generations" used={getUsageValue(usage!, 'image_generations')} limit={membership.plan.monthlyImageLimit} />
-          <UsageCard label="Resume builds" metric="resume_generations" used={getUsageValue(usage!, 'resume_generations')} limit={membership.plan.monthlyResumeLimit} />
+                <UsageCard label="Resume builds" metric="resume_generations" used={getUsageValue(usage!, 'resume_generations')} limit={membership.plan.monthlyResumeLimit} />
+                <UsageCard label="App Builder" metric="app_generations" used={getUsageValue(usage!, 'app_generations')} limit={membership.plan.monthlyAppLimit} />
               </div>
             </section>
 

@@ -191,7 +191,9 @@ async function buildArchive(): Promise<DataBackupArchive> {
       monthlyDocumentLimit: membershipPlans.monthlyDocumentLimit,
       monthlyImageLimit: membershipPlans.monthlyImageLimit,
       monthlyResumeLimit: membershipPlans.monthlyResumeLimit,
+      monthlyAppLimit: membershipPlans.monthlyAppLimit,
       allowAiChat: membershipPlans.allowAiChat,
+      allowAppBuilder: membershipPlans.allowAppBuilder,
       allowPortfolioBuilder: membershipPlans.allowPortfolioBuilder,
       allowDocumentAnalysis: membershipPlans.allowDocumentAnalysis,
       allowImageGeneration: membershipPlans.allowImageGeneration,
@@ -442,8 +444,11 @@ async function restoreArchive(
       await transaction.insert(authAccounts).values(newCredentials.slice(start, start + 300))
     }
 
+    const legacyAppLimits: Record<string, number> = { FREE: 1, GO: 3, PRO: 10, PREMIUM: 25 }
     const planRows = (archive.membershipPlans ?? []).map((plan) => ({
       ...plan,
+      monthlyAppLimit: plan.monthlyAppLimit ?? legacyAppLimits[plan.code] ?? 0,
+      allowAppBuilder: plan.allowAppBuilder ?? Object.hasOwn(legacyAppLimits, plan.code),
       createdAt: new Date(plan.createdAt),
       updatedAt: new Date(plan.updatedAt),
     }))
@@ -461,7 +466,9 @@ async function restoreArchive(
           monthlyDocumentLimit: sql`excluded.monthly_document_limit`,
           monthlyImageLimit: sql`excluded.monthly_image_limit`,
           monthlyResumeLimit: sql`excluded.monthly_resume_limit`,
+          monthlyAppLimit: sql`excluded.monthly_app_limit`,
           allowAiChat: sql`excluded.allow_ai_chat`,
+          allowAppBuilder: sql`excluded.allow_app_builder`,
           allowPortfolioBuilder: sql`excluded.allow_portfolio_builder`,
           allowDocumentAnalysis: sql`excluded.allow_document_analysis`,
           allowImageGeneration: sql`excluded.allow_image_generation`,

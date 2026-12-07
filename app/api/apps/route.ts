@@ -2,6 +2,8 @@ import { and, desc, eq, inArray } from 'drizzle-orm'
 import { NextResponse } from 'next/server'
 import { z } from 'zod'
 import { getCurrentAccount } from '@/lib/auth/admin'
+import { isSameOriginRequest } from '@/lib/membership-billing'
+import { getFeatureUpgradeMessage, getMembershipContext, getUsageLimitMessage, releaseMonthlyUsage, reserveMonthlyUsage, synchronizeGeneratedAppUsage } from '@/lib/membership'
 import { db } from '@/lib/db'
 import { generatedApps } from '@/lib/db/schema'
 import { v0 } from 'v0'
@@ -43,8 +45,11 @@ export async function GET() {
 export async function POST(request: Request) {
   const current = await getCurrentAccount()
   const userId = current.account?.id
-  if (!current.authenticated || !userId) {
+  if (!current.authenticated || !userId || !current.account) {
     return NextResponse.json({ error: 'Sign in before creating an app.' }, { status: 401 })
+  }
+  if (!isSameOriginRequest(request)) {
+    return NextResponse.json({ error: 'Request origin is not allowed.' }, { status: 403 })
   }
 
   const vercelToken = process.env.VERCEL_PERSONAL_ACCESS_TOKEN?.trim() || process.env.VERCEL_TOKEN?.trim()
@@ -57,12 +62,28 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: parsed.error.issues[0]?.message ?? 'Enter a valid app description.' }, { status: 400 })
   }
 
+  let usageReserved = false
+  let generationStarted = false
   try {
     const pending = await db.select({ id: generatedApps.id }).from(generatedApps)
       .where(and(eq(generatedApps.userId, userId), inArray(generatedApps.status, ['generating', 'deploying'])))
       .limit(1)
     if (pending.length) {
       return NextResponse.json({ error: 'Finish or wait for your current app build before starting another.' }, { status: 409 })
+    }
+
+    const membership = await getMembershipContext(current.account)
+    if (!membership.isAdmin) {
+      const plan = membership.membership.plan
+      if (!plan.allowAppBuilder || plan.monthlyAppLimit <= 0) {
+        return NextResponse.json({ error: getFeatureUpgradeMessage(plan.code, 'App Builder') }, { status: 403 })
+      }
+      await synchronizeGeneratedAppUsage(userId)
+      const reservation = await reserveMonthlyUsage(userId, 'app_generations', plan.monthlyAppLimit)
+      if (!reservation.allowed) {
+        return NextResponse.json({ error: getUsageLimitMessage(plan.code, 'app builds', plan.monthlyAppLimit) }, { status: 429 })
+      }
+      usageReserved = true
     }
 
     const title = parsed.data.title || parsed.data.prompt.split(/[.!?\n]/, 1)[0]?.slice(0, 90) || 'New app'
@@ -73,6 +94,7 @@ export async function POST(request: Request) {
     })
     if (result.error) throw result.error
     const generation = result.data
+    generationStarted = true
 
     const [app] = await db.insert(generatedApps).values({
       userId,
@@ -92,6 +114,7 @@ export async function POST(request: Request) {
 
     return NextResponse.json({ app }, { status: 202 })
   } catch (error) {
+    if (usageReserved && !generationStarted) await releaseMonthlyUsage(userId, 'app_generations').catch(() => undefined)
     console.error('App generation could not be started:', error)
     return NextResponse.json({ error: 'The app build could not be started. Please try again.' }, { status: 502 })
   }

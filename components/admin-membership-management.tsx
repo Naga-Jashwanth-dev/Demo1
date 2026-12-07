@@ -56,7 +56,9 @@ function PlanEditor({ plan, pending, onSave }: { plan: MembershipPlanView; pendi
       monthlyDocumentLimit: Number(values.get('monthlyDocumentLimit')),
       monthlyImageLimit: Number(values.get('monthlyImageLimit')),
       monthlyResumeLimit: Number(values.get('monthlyResumeLimit')),
+      monthlyAppLimit: Number(values.get('monthlyAppLimit')),
       allowAiChat: values.get('allowAiChat') === 'on',
+      allowAppBuilder: values.get('allowAppBuilder') === 'on',
       allowPortfolioBuilder: values.get('allowPortfolioBuilder') === 'on',
       allowDocumentAnalysis: values.get('allowDocumentAnalysis') === 'on',
       allowImageGeneration: values.get('allowImageGeneration') === 'on',
@@ -107,10 +109,14 @@ function PlanEditor({ plan, pending, onSave }: { plan: MembershipPlanView; pendi
           <label htmlFor={`${prefix}-resume-limit`}>Resume builds / month
             <input id={`${prefix}-resume-limit`} name="monthlyResumeLimit" type="number" min="0" max="10000000" step="1" defaultValue={plan.monthlyResumeLimit} required />
           </label>
+          <label htmlFor={`${prefix}-app-limit`}>App builds / month
+            <input id={`${prefix}-app-limit`} name="monthlyAppLimit" type="number" min="0" max="10000000" step="1" defaultValue={plan.monthlyAppLimit} required />
+          </label>
         </div>
         <fieldset className="admin-membership-plan-flags">
           <legend>Included capabilities</legend>
           <label><input name="allowAiChat" type="checkbox" defaultChecked={plan.allowAiChat} /> AI chat access</label>
+          <label><input name="allowAppBuilder" type="checkbox" defaultChecked={plan.allowAppBuilder} /> App Builder access</label>
           <label><input name="allowPortfolioBuilder" type="checkbox" defaultChecked={plan.allowPortfolioBuilder} /> Portfolio builder</label>
           <label><input name="allowDocumentAnalysis" type="checkbox" defaultChecked={plan.allowDocumentAnalysis} /> Document analysis</label>
           <label><input name="allowImageGeneration" type="checkbox" defaultChecked={plan.allowImageGeneration} /> AI image generation</label>
@@ -165,6 +171,7 @@ function MembershipAccountRow({ record, plans, pending, onSave }: { record: Admi
           <span>Docs {record.usage.documentGenerations}</span>
           <span>Images {record.usage.imageGenerations}</span>
           <span>Resumes {record.usage.resumeGenerations}</span>
+          <span>Apps {record.usage.appGenerations}</span>
         </div>
       </td>
       <td>

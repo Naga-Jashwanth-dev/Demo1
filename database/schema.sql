@@ -111,7 +111,9 @@ CREATE TABLE IF NOT EXISTS membership_plans (
   monthly_document_limit integer NOT NULL,
   monthly_image_limit integer NOT NULL,
   monthly_resume_limit integer NOT NULL DEFAULT 0,
+  monthly_app_limit integer NOT NULL DEFAULT 0,
   allow_ai_chat boolean NOT NULL DEFAULT false,
+  allow_app_builder boolean NOT NULL DEFAULT false,
   allow_portfolio_builder boolean NOT NULL DEFAULT false,
   allow_document_analysis boolean NOT NULL DEFAULT false,
   allow_image_generation boolean NOT NULL DEFAULT false,
@@ -122,6 +124,9 @@ CREATE TABLE IF NOT EXISTS membership_plans (
   created_at timestamptz NOT NULL DEFAULT now(),
   updated_at timestamptz NOT NULL DEFAULT now()
 );
+
+ALTER TABLE public.membership_plans ADD COLUMN IF NOT EXISTS monthly_app_limit integer NOT NULL DEFAULT 0;
+ALTER TABLE public.membership_plans ADD COLUMN IF NOT EXISTS allow_app_builder boolean NOT NULL DEFAULT false;
 
 CREATE TABLE IF NOT EXISTS memberships (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
@@ -164,12 +169,20 @@ CREATE TABLE IF NOT EXISTS razorpay_plan_mappings (
 
 INSERT INTO membership_plans (
   code, display_name, description, monthly_price, yearly_price, currency,
-  monthly_chat_limit, monthly_portfolio_limit, monthly_document_limit, monthly_image_limit, monthly_resume_limit,
-  allow_ai_chat, allow_portfolio_builder, allow_document_analysis, allow_image_generation,
+  monthly_chat_limit, monthly_portfolio_limit, monthly_document_limit, monthly_image_limit, monthly_resume_limit, monthly_app_limit,
+  allow_ai_chat, allow_app_builder, allow_portfolio_builder, allow_document_analysis, allow_image_generation,
   allow_file_uploads, allow_advanced_models, allow_agent_tools, is_active
 ) VALUES
-  ('FREE', 'FREE', 'Free membership with essential AI chat and portfolio access.', 0, 0, 'INR', 100, 1, 8, 0, 1, true, true, true, true, true, false, false, true),
-  ('GO', 'GO', 'Core AI chat and portfolio tools for getting started.', 29, 348, 'INR', 100, 5, 15, 0, 5, true, true, true, true, true, false, false, true),
-  ('PRO', 'PRO', 'Advanced AI models, file uploads, and document analysis.', 119, 1428, 'INR', 1000, 12, 40, 100, 12, true, true, true, true, true, true, true, true),
-  ('PREMIUM', 'PREMIUM', 'Expanded limits and full access to the Infinity Coders AI workspace.', 399, 4788, 'INR', 5000, 100, 500, 500, 100, true, true, true, true, true, true, true, false)
+  ('FREE', 'FREE', 'Free membership with essential AI chat and portfolio access.', 0, 0, 'INR', 100, 1, 8, 0, 1, 1, true, true, true, true, true, true, false, false, true),
+  ('GO', 'GO', 'Core AI chat and portfolio tools for getting started.', 29, 348, 'INR', 100, 5, 15, 0, 5, 3, true, true, true, true, true, true, false, false, true),
+  ('PRO', 'PRO', 'Advanced AI models, file uploads, and document analysis.', 119, 1428, 'INR', 1000, 12, 40, 100, 12, 10, true, true, true, true, true, true, true, true, true),
+  ('PREMIUM', 'PREMIUM', 'Expanded limits and full access to the Infinity Coders AI workspace.', 399, 4788, 'INR', 5000, 100, 500, 500, 100, 25, true, true, true, true, true, true, true, true, false)
 ON CONFLICT (code) DO NOTHING;
+
+UPDATE public.membership_plans
+SET monthly_app_limit = CASE code WHEN 'FREE' THEN 1 WHEN 'GO' THEN 3 WHEN 'PRO' THEN 10 WHEN 'PREMIUM' THEN 25 END,
+    allow_app_builder = true,
+    updated_at = now()
+WHERE code IN ('FREE', 'GO', 'PRO', 'PREMIUM')
+  AND monthly_app_limit = 0
+  AND allow_app_builder = false;
