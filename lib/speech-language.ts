@@ -20,7 +20,7 @@ const scriptLocales: Array<{ pattern: RegExp; locale: string }> = [
 ]
 
 const romanizedLanguageHints: Array<{ pattern: RegExp; locale: string }> = [
-  { pattern: /\b(?:nenu|meeru|ela|undi|unnaru|sahayam|cheyagalanu|kavali|ledu|andi)\b/i, locale: 'te-IN' },
+  { pattern: /\b(?:nenu|naaku|naku|meeru|meeku|miku|ela|undi|unnaru|unnava|unara|bagunnava|bagunnara|baagunnava|baagunnara|sahayam|cheyagalanu|kavali|ledu|andi|cheppandi|cheppu|matladava|maatladava|telugu|enti|enduku|chesa|chestunna)\b/i, locale: 'te-IN' },
   { pattern: /\b(?:namaste|aap|kaise|kya|nahi|dhanyavaad|kripya|hai)\b/i, locale: 'hi-IN' },
   { pattern: /[¿¡ñ]|\b(?:hola|gracias|buenos|buenas|quiero|puedes|español|por favor)\b/i, locale: 'es-ES' },
   { pattern: /[àâçéèêëîïôùûüÿœ]|\b(?:bonjour|merci|vous|nous|avec|français|s'il vous plaît)\b/i, locale: 'fr-FR' },
@@ -69,4 +69,43 @@ export function detectSpeechLocale(text: string, fallbackLocale = 'en-US') {
   if (romanizedMatch) return romanizedMatch.locale
 
   return fallback
+}
+
+const greetingPattern = /^(?:hi|hello|hey|howdy)[.!?]*$/i
+const neutralMessagePattern = /^(?:hi|hello|hey|howdy|ok|okay|sure|thanks|thank you|thx|hmm|yes|no)[.!?]*$/i
+
+function isNeutralMessage(value: string) {
+  return neutralMessagePattern.test(value.trim())
+}
+
+function getLanguageName(locale: string) {
+  return new Intl.DisplayNames(['en'], { type: 'language' }).of(locale.split('-')[0]) ?? 'English'
+}
+
+export function getChatResponseLanguageInstruction(message: string, previousUserMessages: string[] = []) {
+  let languageSample = message.trim()
+  const isNeutralMessageNow = isNeutralMessage(languageSample)
+
+  if (isNeutralMessageNow) {
+    languageSample = [...previousUserMessages].reverse().find((previousMessage) => {
+      const trimmed = previousMessage.trim()
+      return trimmed.length > 0 && !isNeutralMessage(trimmed)
+    })?.trim() ?? ''
+  }
+
+  const isFirstGreeting = !languageSample && greetingPattern.test(message.trim())
+  const locale = isFirstGreeting
+    ? 'te-IN'
+    : languageSample
+      ? detectSpeechLocale(languageSample, 'en-US')
+      : 'en-US'
+  const languageName = getLanguageName(locale)
+  const isLatinScript = /\p{Script=Latin}/u.test(languageSample)
+  const scriptInstruction = locale === 'te-IN' && isFirstGreeting
+    ? 'Telugu script'
+    : isLatinScript
+      ? locale === 'te-IN' ? 'Latin script with natural WhatsApp-style Romanized Telugu' : 'the same Latin script used in the message'
+      : 'the language’s native script'
+
+  return `RESPONSE LANGUAGE: Reply in ${languageName} using ${scriptInstruction}. Match the user’s language and writing style; do not switch to English unless the user asks.`
 }

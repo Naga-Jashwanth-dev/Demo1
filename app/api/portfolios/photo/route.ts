@@ -1,0 +1,58 @@
+import { put } from '@vercel/blob'
+import { NextResponse } from 'next/server'
+import { getAuth } from '@/lib/auth/server'
+import { createPortfolioPortraitPath } from '@/lib/portfolio-photo-path'
+import { isSameOriginRequest } from '@/lib/membership-billing'
+import { getFeatureUpgradeMessage, getMembershipContext } from '@/lib/membership'
+import { portfolioPortraitMaxBytes, portfolioPortraitMimeTypes } from '@/lib/portfolio-upload-limits'
+
+export const runtime = 'nodejs'
+export const dynamic = 'force-dynamic'
+export const maxDuration = 30
+
+export async function POST(request: Request) {
+  if (!isSameOriginRequest(request)) {
+    return NextResponse.json({ error: 'This upload request was not accepted.' }, { status: 403 })
+  }
+
+  try {
+    const sessionResult = await getAuth().getSession()
+    const user = sessionResult.data?.user
+    if (sessionResult.error || !user?.id) {
+      return NextResponse.json({ error: 'Sign in before uploading a portfolio portrait.' }, { status: 401 })
+    }
+
+    const membershipContext = await getMembershipContext(user)
+    const memberPlan = membershipContext.membership?.plan
+    if (!membershipContext.isAdmin && (!memberPlan?.allowPortfolioBuilder || memberPlan.monthlyPortfolioLimit === 0)) {
+      return NextResponse.json({ error: getFeatureUpgradeMessage(memberPlan?.code ?? 'FREE', 'Portfolio generation') }, { status: 403 })
+    }
+
+    let form: FormData
+    try {
+      form = await request.formData()
+    } catch {
+      return NextResponse.json({ error: 'Choose a JPG, PNG, or WebP portrait up to 3 MB.' }, { status: 400 })
+    }
+
+    const portrait = form.get('portrait')
+    if (!(portrait instanceof File)
+      || !portfolioPortraitMimeTypes.includes(portrait.type as (typeof portfolioPortraitMimeTypes)[number])
+      || portrait.size === 0
+      || portrait.size > portfolioPortraitMaxBytes) {
+      return NextResponse.json({ error: 'Choose a JPG, PNG, or WebP portrait up to 3 MB.' }, { status: 400 })
+    }
+
+    const pathname = createPortfolioPortraitPath(user.id, portrait.type)
+    const blob = await put(pathname, portrait, {
+      access: 'public',
+      addRandomSuffix: false,
+      contentType: portrait.type,
+    })
+
+    return NextResponse.json({ portraitPath: blob.pathname }, { status: 201 })
+  } catch (error) {
+    console.error('Portfolio portrait upload failed:', error instanceof Error ? error.name : 'UnknownError')
+    return NextResponse.json({ error: 'The portrait could not be uploaded. Please check your connection and try again.' }, { status: 500 })
+  }
+}
