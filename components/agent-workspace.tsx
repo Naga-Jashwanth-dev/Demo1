@@ -100,7 +100,7 @@ function getUsageForAgent(membership: NonNullable<MembershipResponse['membership
     ? 'image_generations'
     : option === 'resume-builder'
       ? 'resume_generations'
-      : option === 'portfolio' || option === 'explore' || option === 'library'
+      : option === 'portfolio' || option === 'explore' || option === 'library' || option === 'home'
         ? 'portfolio_generations'
         : 'chat_messages'
   const entries = {
@@ -594,7 +594,7 @@ export function AgentWorkspace({ authBaseUrl }: { authBaseUrl?: string }) {
           {signOutError && <span className="agent-sign-out-error" role="alert">{signOutError}</span>}
         </header>
 
-        {candidate && accountProfileData?.profile.isAdmin === false && membershipData?.membership && dashboardPanel !== 'membership' && selectedDashboardOption !== 'home' && usageSummary && (
+        {candidate && accountProfileData?.profile.isAdmin === false && membershipData?.membership && dashboardPanel !== 'membership' && usageSummary && (
           <div className="agent-membership-usage">
             <BadgeCheck aria-hidden="true" />
             <span><strong>{membershipData.membership.planCode}</strong> · {usageSummary.limit > 0

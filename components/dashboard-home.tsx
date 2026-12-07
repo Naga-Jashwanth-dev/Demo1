@@ -19,11 +19,11 @@ const homeOptions: Array<{
   icon: typeof MessageSquareText
 }> = [
   { id: 'new-chat', title: 'AI Chatbot', description: 'Ask questions, brainstorm, and get help with your work.', icon: MessageSquareText },
-  { id: 'images', title: 'Images', description: 'Create and explore AI-generated images.', icon: ImageIcon },
-  { id: 'library', title: 'Library', description: 'Find your saved portfolios and published pages.', icon: Library },
   { id: 'resume-builder', title: 'Resume Builder', description: 'Turn your experience into a polished resume.', icon: FileText },
   { id: 'portfolio', title: 'Portfolio Builder', description: 'Build a professional portfolio from your experience.', icon: UserRound },
   { id: 'app-builder', title: 'App Builder', description: 'Create an app from an idea with AI assistance.', icon: WandSparkles },
+  { id: 'images', title: 'Images', description: 'Create and explore AI-generated images.', icon: ImageIcon },
+  { id: 'library', title: 'Library', description: 'Find your saved portfolios and published pages.', icon: Library },
   { id: 'membership', title: 'Membership', description: 'Review your plan and manage workspace usage.', icon: BadgeCheck },
 ]
 

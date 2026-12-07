@@ -1,7 +1,7 @@
 'use client'
 
 import Image from 'next/image'
-import { BadgeCheck, Clock3, FileText, House, Image as ImageIcon, Library, Pin, SquarePen, Trash2, UserRound, WandSparkles, X } from 'lucide-react'
+import { BadgeCheck, Clock3, FileText, Image as ImageIcon, Library, Pin, SquarePen, Trash2, UserRound, WandSparkles, X } from 'lucide-react'
 import { useState } from 'react'
 import useSWR from 'swr'
 import type { MembershipSummary } from '@/lib/membership-types'
@@ -19,16 +19,15 @@ async function fetchChatHistory(url: string): Promise<ChatHistoryResponse> {
 }
 
 const navigationOptions = [
-  { id: 'home', label: 'Home', icon: House },
   { id: 'new-chat', label: 'AI CHATBOT', icon: SquarePen },
-  { id: 'images', label: 'Images', icon: ImageIcon },
-  { id: 'library', label: 'Library', icon: Library },
   { id: 'resume-builder', label: 'Resume Builder', icon: FileText },
   { id: 'portfolio', label: 'Portfolio Builder', icon: UserRound },
   { id: 'app-builder', label: 'App Builder', icon: WandSparkles },
+  { id: 'images', label: 'Images', icon: ImageIcon },
+  { id: 'library', label: 'Library', icon: Library },
 ] as const
 
-const membershipNavigationOption = { id: 'membership', label: 'Usage & plans', icon: BadgeCheck } as const
+const membershipNavigationOption = { id: 'membership', label: 'Membership', icon: BadgeCheck } as const
 
 export function DashboardSidebar({
   isOpen,
@@ -60,9 +59,9 @@ export function DashboardSidebar({
   const [actionError, setActionError] = useState('')
   const pinnedConversations = data?.conversations.filter((conversation) => conversation.isPinned) ?? []
   const recentConversations = data?.conversations.filter((conversation) => !conversation.isPinned).slice(0, 8) ?? []
-  const visibleNavigationOptions = isSignedIn && isAdmin === false
-    ? [...navigationOptions, membershipNavigationOption]
-    : navigationOptions
+  const visibleNavigationOptions = isAdmin === true
+    ? navigationOptions
+    : [...navigationOptions, membershipNavigationOption]
 
   async function updateConversation(conversation: PinnedConversation, action: 'pin' | 'delete') {
     if (workingConversationId) return
