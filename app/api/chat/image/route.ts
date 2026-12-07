@@ -1,4 +1,3 @@
-import { ApiError, fal } from '@fal-ai/client'
 import { del, put } from '@vercel/blob'
 import { Buffer } from 'node:buffer'
 import { and, eq } from 'drizzle-orm'
@@ -47,9 +46,10 @@ export async function POST(request: Request) {
     if (!conversation) return NextResponse.json({ error: 'This conversation is not available.' }, { status: 404 })
   }
 
-  const falKey = process.env.FAL_KEY?.trim()
-  if (!falKey) {
-    return NextResponse.json({ error: 'Image generation is not configured. Check the Fal integration connection.' }, { status: 503 })
+  const cloudflareAccountId = process.env.CLOUDFLARE_ACCOUNT_ID?.trim()
+  const cloudflareApiToken = process.env.CLOUDFLARE_API_TOKEN?.trim()
+  if (!cloudflareAccountId || !cloudflareApiToken) {
+    return NextResponse.json({ error: 'Image generation is not configured. Check the Cloudflare Workers AI environment variables.' }, { status: 503 })
   }
 
   if (!membershipContext.isAdmin) {
@@ -69,29 +69,37 @@ export async function POST(request: Request) {
 
   let uploadedImageUrl: string | undefined
   try {
-    fal.config({ credentials: falKey })
-    const result = await fal.subscribe('fal-ai/flux/schnell', {
-      input: {
-        prompt,
-        image_size: 'square_hd',
-        num_inference_steps: 4,
-        num_images: 1,
-        sync_mode: true,
+    const generationResponse = await fetch(
+      `https://api.cloudflare.com/client/v4/accounts/${encodeURIComponent(cloudflareAccountId)}/ai/run/@cf/black-forest-labs/flux-1-schnell`,
+      {
+        method: 'POST',
+        headers: {
+          Authorization: `Bearer ${cloudflareApiToken}`,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({ prompt }),
+        signal: AbortSignal.timeout(50_000),
       },
-    })
-    const generatedDataUrl = result.data.images?.[0]?.url
-    if (typeof generatedDataUrl !== 'string' || generatedDataUrl.length > 14_000_000) {
-      throw new Error('Fal returned an invalid or oversized image.')
+    )
+    const responseBody = await generationResponse.text()
+    if (!generationResponse.ok || responseBody.length > 14_000_000) {
+      throw new Error(`Cloudflare Workers AI request failed with status ${generationResponse.status}.`)
     }
-    const imageMatch = /^data:(image\/(?:jpeg|png));base64,([A-Za-z0-9+/]+={0,2})$/.exec(generatedDataUrl)
-    if (!imageMatch) throw new Error('Fal returned an unsupported image format.')
 
-    const mediaType = imageMatch[1]
-    const imageBytes = Buffer.from(imageMatch[2], 'base64')
-    if (!imageBytes.length || imageBytes.byteLength > 10 * 1024 * 1024) {
-      throw new Error('Fal returned an empty or oversized image.')
+    const result = JSON.parse(responseBody) as { success?: boolean; result?: { image?: unknown } }
+    const encodedImage = result.success === true ? result.result?.image : undefined
+    if (typeof encodedImage !== 'string' || encodedImage.length > 14_000_000) {
+      throw new Error('Cloudflare Workers AI returned an invalid or oversized image.')
     }
-    const extension = mediaType === 'image/jpeg' ? 'jpg' : 'png'
+    const imageMatch = /^(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?$/.exec(encodedImage)
+    if (!imageMatch) throw new Error('Cloudflare Workers AI returned an unsupported image format.')
+
+    const mediaType = 'image/jpeg'
+    const imageBytes = Buffer.from(encodedImage, 'base64')
+    if (!imageBytes.length || imageBytes.byteLength > 10 * 1024 * 1024 || imageBytes[0] !== 0xff || imageBytes[1] !== 0xd8) {
+      throw new Error('Cloudflare Workers AI returned an empty or oversized image.')
+    }
+    const extension = 'jpg'
     const blob = await put(`ai-chat-images/${userId}/${crypto.randomUUID()}.${extension}`, imageBytes, {
       access: 'public',
       contentType: mediaType,
@@ -165,16 +173,6 @@ export async function POST(request: Request) {
     return NextResponse.json({ ...saved, content })
   } catch (error) {
     if (uploadedImageUrl) await del(uploadedImageUrl).catch(() => undefined)
-    if (
-      error instanceof ApiError
-      && typeof error.body?.detail === 'string'
-      && error.body.detail.toLowerCase().includes('exhausted balance')
-    ) {
-      return NextResponse.json(
-        { error: 'Fal has no available balance. Add funds to the connected Fal account and try again.' },
-        { status: 402 },
-      )
-    }
     console.error('Chat image generation failed:', {
       name: error instanceof Error ? error.name : 'UnknownError',
       message: error instanceof Error ? error.message : 'Unknown error',

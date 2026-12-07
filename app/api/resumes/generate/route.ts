@@ -5,7 +5,6 @@ import { z } from 'zod'
 import { getCurrentAccount } from '@/lib/auth/admin'
 import { canAccessAdmin } from '@/lib/auth/admin-policy'
 import { isSameOriginRequest } from '@/lib/membership-billing'
-import { getGroqModel } from '@/lib/ai/groq'
 import { db } from '@/lib/db'
 import { getFeatureUpgradeMessage, getMembershipContext, getUsageLimitMessage } from '@/lib/membership'
 import { authUsers } from '@/lib/db/schema'
@@ -71,7 +70,7 @@ export async function POST(request: Request) {
       }
     }
 
-    const generationModels = [getGroqModel(), gateway('openai/gpt-oss-20b')]
+    const generationModels = [gateway('openai/gpt-5-mini'), gateway('openai/gpt-4.1-mini')]
     const generationPrompt = [
       `Candidate account name: ${ownerName || 'Not provided'}`,
       `Candidate account email: ${ownerEmail || 'Not provided'}`,
@@ -99,7 +98,7 @@ export async function POST(request: Request) {
       } catch (error) {
         generationError = error
         if (index < generationModels.length - 1) {
-          console.warn('Resume generation model failed; trying the fallback model.', {
+          console.warn('Resume generation model failed; trying the Gateway fallback model.', {
             name: error instanceof Error ? error.name : 'UnknownError',
           })
         }
@@ -119,6 +118,11 @@ export async function POST(request: Request) {
       name: error instanceof Error ? error.name : 'UnknownError',
       message: error instanceof Error ? error.message : 'Unknown error',
     })
+    const gatewayError = error as { statusCode?: unknown; message?: unknown; cause?: { message?: unknown } }
+    const gatewayErrorMessage = `${gatewayError.message ?? ''} ${gatewayError.cause?.message ?? ''}`
+    if (gatewayError.statusCode === 403 && /customer_verification_required|add a credit card/i.test(gatewayErrorMessage)) {
+      return NextResponse.json({ error: 'AI Gateway billing verification is required before resume generation can run. Complete verification for this Vercel project, then try again.' }, { status: 503 })
+    }
     return NextResponse.json({ error: 'I couldn’t generate the resume just now. Please try again.' }, { status: 500 })
   }
 }
