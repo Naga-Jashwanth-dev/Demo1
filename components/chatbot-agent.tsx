@@ -56,23 +56,6 @@ function formatActivityType(eventType: string) {
   return eventType.split('_').map((part) => part.charAt(0).toUpperCase() + part.slice(1)).join(' ')
 }
 
-type SpeechRecognitionResultItem = { 0: { transcript: string } }
-type SpeechRecognitionEvent = { results: ArrayLike<SpeechRecognitionResultItem> }
-type SpeechRecognitionErrorEvent = { error: string }
-type BrowserSpeechRecognition = {
-  lang: string
-  interimResults: boolean
-  onresult: ((event: SpeechRecognitionEvent) => void) | null
-  onerror: ((event: SpeechRecognitionErrorEvent) => void) | null
-  onend: (() => void) | null
-  start: () => void
-  stop: () => void
-}
-type SpeechWindow = Window & {
-  SpeechRecognition?: new () => BrowserSpeechRecognition
-  webkitSpeechRecognition?: new () => BrowserSpeechRecognition
-}
-
 const starters = [
   'Design a multi-agent workflow with human approval and error recovery',
   'Create a polished PDF report about a new product launch',
@@ -132,6 +115,7 @@ export function ChatbotAgent({
   const [isStreaming, setIsStreaming] = useState(false)
   const [workingActionId, setWorkingActionId] = useState<string | null>(null)
   const [isListening, setIsListening] = useState(false)
+  const [isTranscribingVoice, setIsTranscribingVoice] = useState(false)
   const [error, setError] = useState('')
   const [microphonePreviewUrl, setMicrophonePreviewUrl] = useState<string | null>(null)
   const [copiedId, setCopiedId] = useState<string | null>(null)
@@ -163,12 +147,21 @@ export function ChatbotAgent({
   const textareaRef = useRef<HTMLTextAreaElement>(null)
   const handledDashboardRequestRef = useRef(0)
   const threadRef = useRef<HTMLDivElement>(null)
-  const recognitionRef = useRef<BrowserSpeechRecognition | null>(null)
+  const mediaRecorderRef = useRef<MediaRecorder | null>(null)
+  const microphoneStreamRef = useRef<MediaStream | null>(null)
+  const recordingChunksRef = useRef<Blob[]>([])
+  const recordingTimeoutRef = useRef<number | null>(null)
 
   useEffect(() => () => {
     speechAbortRef.current?.abort()
     speechAudioRef.current?.pause()
     if (speechObjectUrlRef.current) URL.revokeObjectURL(speechObjectUrlRef.current)
+    if (recordingTimeoutRef.current !== null) window.clearTimeout(recordingTimeoutRef.current)
+    if (mediaRecorderRef.current?.state === 'recording') {
+      mediaRecorderRef.current.onstop = null
+      mediaRecorderRef.current.stop()
+    }
+    microphoneStreamRef.current?.getTracks().forEach((track) => track.stop())
   }, [])
 
   useEffect(() => {
@@ -542,19 +535,19 @@ export function ChatbotAgent({
       setMicrophonePreviewUrl(window.location.href)
       return 'Microphone access can be blocked in the embedded v0 preview even when v0.app is allowed. Open the preview on its own to request permission there.'
     }
-    return 'Your browser blocked microphone access. If prompted, choose “Allow this time” or “Allow while visiting this site” (wording varies by browser). If you previously chose Block, open the site controls beside the address bar, set Microphone to Allow, then try again.'
+    return 'Microphone access is blocked for this site. Open the site controls beside the address bar, set Microphone to Allow, then press the mic button again.'
   }
 
   async function toggleMicrophone() {
-    if (isListening) {
-      recognitionRef.current?.stop()
-      setIsListening(false)
+    if (mediaRecorderRef.current?.state === 'recording') {
+      mediaRecorderRef.current.stop()
       return
     }
+    if (isTranscribingVoice) return
     setError('')
     setMicrophonePreviewUrl(null)
-    if (!window.isSecureContext || !navigator.mediaDevices?.getUserMedia) {
-      setError('Microphone access requires a secure HTTPS page and a browser that supports microphone input. Open this site directly in your mobile browser and try again.')
+    if (!window.isSecureContext || !navigator.mediaDevices?.getUserMedia || typeof MediaRecorder === 'undefined') {
+      setError('Voice input needs a secure HTTPS page and a browser that supports audio recording. Open this site in your mobile browser and try again.')
       return
     }
 
@@ -570,41 +563,79 @@ export function ChatbotAgent({
           : 'Microphone access could not start. Check your device and browser permissions, then try again.')
       return
     }
-    microphoneStream.getTracks().forEach((track) => track.stop())
 
-    const voiceWindow = window as SpeechWindow
-    const Recognition = voiceWindow.SpeechRecognition ?? voiceWindow.webkitSpeechRecognition
-    if (!Recognition) {
-      setError('Microphone permission is ready, but speech input is not supported by this browser. Use a supported browser or type your message.')
+    const preferredType = ['audio/webm;codecs=opus', 'audio/mp4', 'audio/webm', 'audio/ogg;codecs=opus']
+      .find((type) => MediaRecorder.isTypeSupported(type))
+    let recorder: MediaRecorder
+    try {
+      recorder = new MediaRecorder(microphoneStream, preferredType ? { mimeType: preferredType } : undefined)
+    } catch {
+      microphoneStream.getTracks().forEach((track) => track.stop())
+      setError('This browser could not start an audio recording. Try a recent version of Chrome, Safari, or Firefox.')
       return
     }
 
-    const recognition = new Recognition()
-    recognition.lang = navigator.language || 'en-US'
-    recognition.interimResults = false
-    recognition.onresult = (event) => {
-      const transcript = event.results[0]?.[0]?.transcript
-      if (transcript) setPrompt((current) => [current.trim(), transcript].filter(Boolean).join(' '))
+    microphoneStreamRef.current = microphoneStream
+    mediaRecorderRef.current = recorder
+    recordingChunksRef.current = []
+    recorder.ondataavailable = (event) => {
+      if (event.data.size > 0) recordingChunksRef.current.push(event.data)
     }
-    recognition.onerror = (event) => {
+    recorder.onerror = () => {
       setIsListening(false)
-      const messages: Record<string, string> = {
-        'service-not-allowed': 'Your browser or device is blocking speech recognition. Check its microphone and speech settings.',
-        'audio-capture': 'No microphone was found. Connect a microphone and try again.',
-        network: 'Speech recognition could not connect. Check your internet connection and try again.',
-        'no-speech': 'No speech was detected. Try again and speak closer to your microphone.',
-        aborted: 'Voice input was stopped.',
-      }
-      setError(event.error === 'not-allowed'
-        ? getMicrophonePermissionError()
-        : messages[event.error] || 'Voice input stopped unexpectedly. Check your microphone and browser permissions, then try again.')
+      microphoneStream.getTracks().forEach((track) => track.stop())
+      microphoneStreamRef.current = null
+      mediaRecorderRef.current = null
+      setError('Voice recording stopped unexpectedly. Check your microphone permissions and try again.')
     }
-    recognition.onend = () => setIsListening(false)
-    recognitionRef.current = recognition
+    recorder.onstop = async () => {
+      setIsListening(false)
+      if (recordingTimeoutRef.current !== null) window.clearTimeout(recordingTimeoutRef.current)
+      recordingTimeoutRef.current = null
+      microphoneStream.getTracks().forEach((track) => track.stop())
+      microphoneStreamRef.current = null
+      mediaRecorderRef.current = null
+      const audioBlob = new Blob(recordingChunksRef.current, { type: recorder.mimeType || 'audio/webm' })
+      recordingChunksRef.current = []
+      if (!audioBlob.size) {
+        setError('No audio was recorded. Speak into your microphone and try again.')
+        return
+      }
+
+      setIsTranscribingVoice(true)
+      const audioFile = new File([audioBlob], 'voice-message', { type: audioBlob.type || 'audio/webm' })
+      const formData = new FormData()
+      formData.append('audio', audioFile)
+      try {
+        const response = await fetch('/api/agent/transcribe', {
+          method: 'POST',
+          credentials: 'same-origin',
+          body: formData,
+        })
+        const payload = await response.json().catch(() => null)
+        if (!response.ok || typeof payload?.text !== 'string') {
+          throw new Error(payload?.error || 'Your voice message could not be transcribed. Try again.')
+        }
+        const transcript = payload.text.trim()
+        if (!transcript) throw new Error('No speech was detected. Try again and speak closer to your microphone.')
+        setPrompt((current) => [current.trim(), transcript].filter(Boolean).join(' '))
+      } catch (caught) {
+        setError(caught instanceof Error ? caught.message : 'Your voice message could not be transcribed. Try again.')
+      } finally {
+        setIsTranscribingVoice(false)
+      }
+    }
+
     try {
-      recognition.start()
+      recorder.start()
       setIsListening(true)
+      recordingTimeoutRef.current = window.setTimeout(() => {
+        if (recorder.state === 'recording') recorder.stop()
+      }, 60_000)
     } catch {
+      microphoneStream.getTracks().forEach((track) => track.stop())
+      microphoneStreamRef.current = null
+      mediaRecorderRef.current = null
       setIsListening(false)
       setError('Voice input could not start. Check your browser microphone permissions and try again.')
     }
@@ -1053,7 +1084,7 @@ export function ChatbotAgent({
                     setError('')
                     setIsThinking((value) => !value)
                   }} aria-pressed={isThinking} disabled={!isSignedIn || isStreaming} title={isAdmin === false && !membership?.plan.allowAdvancedModels ? 'Advanced models are available on PRO and PREMIUM' : undefined}><span className="chatbot-think-glyph" aria-hidden="true">◉</span>{isThinking ? 'Think on' : 'Think'}</button>
-                  <button type="button" className={`chatbot-tool-button chatbot-mic-button ${isListening ? 'selected' : ''}`} onClick={toggleMicrophone} aria-label={isListening ? 'Stop voice input' : 'Start voice input'} aria-pressed={isListening} disabled={!isSignedIn || isStreaming}><Mic aria-hidden="true" /></button>
+                  <button type="button" className={`chatbot-tool-button chatbot-mic-button ${isListening ? 'selected' : ''}`} onClick={toggleMicrophone} aria-label={isListening ? 'Stop voice input' : isTranscribingVoice ? 'Transcribing voice input' : 'Start voice input'} aria-pressed={isListening} disabled={!isSignedIn || isStreaming || isTranscribingVoice}>{isTranscribingVoice ? <LoaderCircle className="chatbot-spin" aria-hidden="true" /> : <Mic aria-hidden="true" />}</button>
                   {latestAssistantReply && <button type="button" className="chatbot-tool-button chatbot-voice-button" onClick={readLatestReply} aria-label={speakingReplyId === latestAssistantReply.id ? 'Stop speaking' : 'Read the latest reply aloud'} title={speakingReplyId === latestAssistantReply.id ? 'Stop speaking' : 'Read the latest reply aloud'} aria-pressed={speakingReplyId === latestAssistantReply.id}><Volume2 aria-hidden="true" /></button>}
                 </div>
                 <button type="submit" className="chatbot-send-button" disabled={!isSignedIn || isStreaming || (!prompt.trim() && !attachment)} aria-label={isStreaming ? 'Assistant is responding' : editingMessageId ? 'Update and resend message' : 'Send message'}>
@@ -1066,7 +1097,7 @@ export function ChatbotAgent({
             </form>
             {error && !isCameraOpen && <p className="chatbot-error" role="alert">{error}{microphonePreviewUrl && <> <a href={microphonePreviewUrl} target="_blank" rel="noreferrer">Open preview in a new tab</a></>}</p>}
             {isSignedIn && isAdmin === false && membership && (!membership.plan.allowFileUploads || !membership.plan.allowAdvancedModels) && (
-              <p className="chatbot-membership-note">Some AI tools require PRO or PREMIUM. <button type="button" onClick={onManageMembership}>View membership</button></p>
+              <p className="chatbot-membership-note">Some AI tools are not included with your current plan. <button type="button" onClick={onManageMembership}>Manage plan</button></p>
             )}
             <p className="chatbot-disclaimer">AI CHATBOT can make mistakes. Messages and attached files are saved to chat history and sent to the AI service. Email sends, calendar events, and portfolio changes require your confirmation. Generated images and documents use public links; avoid including sensitive information.</p>
           </div>

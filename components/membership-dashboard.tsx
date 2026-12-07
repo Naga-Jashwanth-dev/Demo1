@@ -121,8 +121,8 @@ export function MembershipDashboard({
       <header className="membership-dashboard-heading">
         <div>
           <p className="membership-section-kicker">INFINITY CODERS AI · ACCOUNT</p>
-          <h1 id="membership-dashboard-title">Membership</h1>
-          <p>One plan for AI CHATBOT and Portfolio Builder. Choose monthly, every 3 months, or yearly recurring billing through Razorpay, with cancellation controls in your account.</p>
+          <h1 id="membership-dashboard-title">Usage &amp; plans</h1>
+          <p>See your usage across AI CHATBOT, images, resume builds, and portfolio tools, then manage the plan that unlocks them.</p>
         </div>
         <span className="membership-manual-note"><CreditCard aria-hidden="true" /> Secure Razorpay checkout</span>
       </header>

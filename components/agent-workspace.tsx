@@ -10,7 +10,7 @@ import { DashboardOptionPanel } from '@/components/dashboard-option-panel'
 import { MembershipDashboard } from '@/components/membership-dashboard'
 import { AdministratorRoster } from '@/components/administrator-roster'
 import { LegalPolicyLinks } from '@/components/legal-policy-page'
-import type { MembershipResponse } from '@/lib/membership-types'
+import type { MembershipMetric, MembershipResponse } from '@/lib/membership-types'
 import { portfolioPortraitMaxBytes, portfolioPortraitMimeTypes, portfolioResumeMaxBytes } from '@/lib/portfolio-upload-limits'
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
 import useSWR from 'swr'
@@ -93,6 +93,24 @@ const portfolioColorPresets = [
   { name: 'Indigo', color: '#5b62a8' },
   { name: 'Plum', color: '#8a5378' },
 ]
+
+function getUsageForAgent(membership: NonNullable<MembershipResponse['membership']>, option: DashboardOption) {
+  const metric: MembershipMetric = option === 'images'
+    ? 'image_generations'
+    : option === 'resume-builder'
+      ? 'resume_generations'
+      : option === 'portfolio' || option === 'explore' || option === 'library'
+        ? 'portfolio_generations'
+        : 'chat_messages'
+  const entries = {
+    chat_messages: { label: 'AI chat messages', used: membership.usage.chatMessages, limit: membership.plan.monthlyChatLimit },
+    portfolio_generations: { label: 'portfolio builds', used: membership.usage.portfolioGenerations, limit: membership.plan.monthlyPortfolioLimit },
+    document_generations: { label: 'document analyses', used: membership.usage.documentGenerations, limit: membership.plan.monthlyDocumentLimit },
+    image_generations: { label: 'AI images', used: membership.usage.imageGenerations, limit: membership.plan.monthlyImageLimit },
+    resume_generations: { label: 'resume builds', used: membership.usage.resumeGenerations, limit: membership.plan.monthlyResumeLimit },
+  }
+  return entries[metric]
+}
 
 function PortfolioGenerationScreen({ elapsedSeconds }: { elapsedSeconds: number }) {
   const elapsedTime = `${String(Math.floor(elapsedSeconds / 60)).padStart(2, '0')}:${String(elapsedSeconds % 60).padStart(2, '0')}`
@@ -477,6 +495,9 @@ export function AgentWorkspace({ authBaseUrl }: { authBaseUrl?: string }) {
     .map((part) => part[0])
     .join('')
     .toUpperCase()
+  const usageSummary = membershipData?.membership
+    ? getUsageForAgent(membershipData.membership, selectedDashboardOption)
+    : null
 
   if (loading) return <PortfolioGenerationScreen elapsedSeconds={generationSeconds} />
 
@@ -561,6 +582,16 @@ export function AgentWorkspace({ authBaseUrl }: { authBaseUrl?: string }) {
           {signOutError && <span className="agent-sign-out-error" role="alert">{signOutError}</span>}
         </header>
 
+        {candidate && accountProfileData?.profile.isAdmin === false && membershipData?.membership && dashboardPanel !== 'membership' && usageSummary && (
+          <div className="agent-membership-usage">
+            <BadgeCheck aria-hidden="true" />
+            <span><strong>{membershipData.membership.planCode}</strong> · {usageSummary.limit > 0
+              ? `${usageSummary.used} of ${usageSummary.limit} ${usageSummary.label} used this month`
+              : `${usageSummary.label} are not included with this plan`}</span>
+            <button type="button" onClick={() => selectDashboardOption('membership')}>Manage</button>
+          </div>
+        )}
+
         {dashboardPanel === 'membership' ? (
           accountProfileData?.profile.isAdmin === false ? (
             <MembershipDashboard
@@ -634,14 +665,6 @@ export function AgentWorkspace({ authBaseUrl }: { authBaseUrl?: string }) {
             </div>
 
             {candidate && <AdministratorRoster />}
-            {candidate && accountProfileData?.profile.isAdmin === false && membershipData?.membership && (
-              <div className="agent-membership-usage">
-                <BadgeCheck aria-hidden="true" />
-                <span><strong>{membershipData.membership.planCode}</strong> · {membershipData.membership.usage.portfolioGenerations} of {membershipData.membership.plan.monthlyPortfolioLimit} portfolio builds used this month</span>
-                <button type="button" onClick={() => selectDashboardOption('membership')}>Manage</button>
-              </div>
-            )}
-
             {!candidate && !isCheckingSession && <div className="agent-auth-required"><span>Create your account first</span><p>Sign in or register to save your portfolio in your account. The administrator can then manage it from the central dashboard.</p><a href="/login">Sign in or create an account</a></div>}
             <div className="agent-prompt-chips" aria-label="Suggested portfolio directions">{prompts.map((prompt) => <button key={prompt} type="button" onClick={() => { setNote(prompt); inputRef.current?.focus() }}>{prompt}<ArrowUp size={13} className="agent-prompt-arrow" /></button>)}</div>
 

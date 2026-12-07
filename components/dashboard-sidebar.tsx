@@ -27,7 +27,7 @@ const navigationOptions = [
   { id: 'app-builder', label: 'App Builder', icon: WandSparkles },
 ] as const
 
-const membershipNavigationOption = { id: 'membership', label: 'Membership', icon: BadgeCheck } as const
+const membershipNavigationOption = { id: 'membership', label: 'Usage & plans', icon: BadgeCheck } as const
 
 export function DashboardSidebar({
   isOpen,
