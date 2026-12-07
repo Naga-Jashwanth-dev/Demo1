@@ -97,7 +97,9 @@ export function ResumeBuilder({ userId, isAdmin }: { userId?: string | null; isA
       setSelectedId('')
       setNotice(result.atsScore === null ? 'Draft generated. Add a job description to see keyword coverage.' : `Draft generated. Keyword coverage: ${result.atsScore}%.`)
     } catch (caught) {
-      setError(caught instanceof Error ? caught.message : 'Resume generation failed. Try again.')
+      setError(caught instanceof TypeError
+        ? 'The resume service could not be reached. Check your connection and try again; your uploaded file has not been saved.'
+        : caught instanceof Error ? caught.message : 'Resume generation failed. Try again.')
     } finally {
       setBusy(null)
     }
@@ -190,7 +192,15 @@ export function ResumeBuilder({ userId, isAdmin }: { userId?: string | null; isA
   }
 
   function onFileChange(event: ChangeEvent<HTMLInputElement>) {
-    setResumeFile(event.target.files?.[0] ?? null)
+    const file = event.target.files?.[0] ?? null
+    if (file && file.size > 3 * 1024 * 1024) {
+      event.target.value = ''
+      setResumeFile(null)
+      setError('Choose a resume smaller than 3 MB.')
+      return
+    }
+    setError('')
+    setResumeFile(file)
   }
 
   if (!userId) {

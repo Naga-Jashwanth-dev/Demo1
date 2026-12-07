@@ -126,6 +126,8 @@ export function ChatbotAgent({
   const [showAttachmentOptions, setShowAttachmentOptions] = useState(false)
   const [showDocumentOptions, setShowDocumentOptions] = useState(false)
   const [isCameraOpen, setIsCameraOpen] = useState(false)
+  const attachmentPickerRef = useRef<HTMLDivElement>(null)
+  const documentPickerRef = useRef<HTMLDivElement>(null)
   const [isThinking, setIsThinking] = useState(false)
   const [isStreaming, setIsStreaming] = useState(false)
   const [workingActionId, setWorkingActionId] = useState<string | null>(null)
@@ -173,6 +175,29 @@ export function ChatbotAgent({
     const thread = threadRef.current
     if (thread) thread.scrollTo({ top: messages.length ? thread.scrollHeight : 0, behavior: messages.length ? 'smooth' : 'auto' })
   }, [messages, isStreaming])
+
+  useEffect(() => {
+    if (!showAttachmentOptions && !showDocumentOptions) return
+
+    function dismissPopovers(event: PointerEvent) {
+      if (!(event.target instanceof Node)) return
+      if (!attachmentPickerRef.current?.contains(event.target)) setShowAttachmentOptions(false)
+      if (!documentPickerRef.current?.contains(event.target)) setShowDocumentOptions(false)
+    }
+    function dismissPopoversOnEscape(event: globalThis.KeyboardEvent) {
+      if (event.key === 'Escape') {
+        setShowAttachmentOptions(false)
+        setShowDocumentOptions(false)
+      }
+    }
+
+    document.addEventListener('pointerdown', dismissPopovers)
+    document.addEventListener('keydown', dismissPopoversOnEscape)
+    return () => {
+      document.removeEventListener('pointerdown', dismissPopovers)
+      document.removeEventListener('keydown', dismissPopoversOnEscape)
+    }
+  }, [showAttachmentOptions, showDocumentOptions])
 
   useEffect(() => {
     const dialog = cameraDialogRef.current
@@ -988,7 +1013,7 @@ export function ChatbotAgent({
               />
               <div className="chatbot-composer-toolbar">
                 <div className="chatbot-composer-tools">
-                  <div className="chatbot-attachment-picker">
+                  <div className="chatbot-attachment-picker" ref={attachmentPickerRef}>
                     <button type="button" className="chatbot-tool-button chatbot-add-button" onClick={() => setShowAttachmentOptions((value) => !value)} disabled={!isSignedIn || isStreaming} aria-label="Add attachment" aria-expanded={showAttachmentOptions} aria-controls="chatbot-attachment-options"><Plus aria-hidden="true" /></button>
                     {showAttachmentOptions && <div className="chatbot-attachment-options" id="chatbot-attachment-options" role="group" aria-label="Choose an attachment type">
                       <button type="button" onClick={() => void openDeviceCamera()} disabled={!isSignedIn}><Camera aria-hidden="true" /><span>Camera</span></button>
@@ -996,7 +1021,7 @@ export function ChatbotAgent({
                       <button type="button" onClick={() => { if (!requireFileEntitlement()) return; setShowAttachmentOptions(false); fileInputRef.current?.click() }} disabled={!isSignedIn}><Paperclip aria-hidden="true" /><span>Files</span></button>
                     </div>}
                   </div>
-                  <div className="chatbot-document-picker">
+                  <div className="chatbot-document-picker" ref={documentPickerRef}>
                     <button type="button" className="chatbot-tool-button chatbot-document-button" onClick={() => { setShowDocumentOptions((value) => !value); setShowAttachmentOptions(false) }} disabled={!isSignedIn || isStreaming || Boolean(editingMessageId)} aria-expanded={showDocumentOptions} aria-controls="chatbot-document-options">
                       <FileText aria-hidden="true" /> <span>Create file</span>
                     </button>
@@ -1048,6 +1073,7 @@ export function ChatbotAgent({
             className="chatbot-share-dialog"
             aria-labelledby="chatbot-share-title"
             onClose={() => setShareStatus('')}
+            onClick={(event) => { if (event.target === shareDialogRef.current) shareDialogRef.current?.close() }}
           >
             <div className="chatbot-share-panel">
               <div className="chatbot-camera-header">
@@ -1080,6 +1106,7 @@ export function ChatbotAgent({
             className="chatbot-camera-dialog"
             aria-labelledby="chatbot-camera-title"
             onCancel={(event) => { event.preventDefault(); closeDeviceCamera() }}
+            onClick={(event) => { if (event.target === cameraDialogRef.current) closeDeviceCamera() }}
           >
             <div className="chatbot-camera-panel">
               <div className="chatbot-camera-header">

@@ -174,6 +174,7 @@ export function AgentWorkspace({ authBaseUrl }: { authBaseUrl?: string }) {
   const [chatbotDashboardRequest, setChatbotDashboardRequest] = useState<ChatbotDashboardRequest>({ action: 'new-chat', token: 0 })
   const [profileMenuOpen, setProfileMenuOpen] = useState(false)
   const [profileDialogOpen, setProfileDialogOpen] = useState(false)
+  const profileMenuRef = useRef<HTMLDivElement>(null)
   const [profileSaveError, setProfileSaveError] = useState('')
   const [profileSaveMessage, setProfileSaveMessage] = useState('')
   const [profileSaving, setProfileSaving] = useState(false)
@@ -200,6 +201,24 @@ export function AgentWorkspace({ authBaseUrl }: { authBaseUrl?: string }) {
   useEffect(() => {
     if (candidate) setActiveAgent('portfolio')
   }, [candidate])
+
+  useEffect(() => {
+    if (!profileMenuOpen) return
+
+    function dismissProfileMenu(event: PointerEvent) {
+      if (event.target instanceof Node && !profileMenuRef.current?.contains(event.target)) setProfileMenuOpen(false)
+    }
+    function dismissProfileMenuOnEscape(event: globalThis.KeyboardEvent) {
+      if (event.key === 'Escape') setProfileMenuOpen(false)
+    }
+
+    document.addEventListener('pointerdown', dismissProfileMenu)
+    document.addEventListener('keydown', dismissProfileMenuOnEscape)
+    return () => {
+      document.removeEventListener('pointerdown', dismissProfileMenu)
+      document.removeEventListener('keydown', dismissProfileMenuOnEscape)
+    }
+  }, [profileMenuOpen])
 
   useEffect(() => {
     if (!portrait) {
@@ -500,7 +519,7 @@ export function AgentWorkspace({ authBaseUrl }: { authBaseUrl?: string }) {
                 <strong>{candidateName}</strong>
                 {candidate.email && <span>{candidate.email}</span>}
               </div>
-              <div className="agent-profile-menu-wrap">
+              <div className="agent-profile-menu-wrap" ref={profileMenuRef}>
                 <button
                   className="agent-profile-menu-button"
                   type="button"
