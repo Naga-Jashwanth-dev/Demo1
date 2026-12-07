@@ -18,6 +18,7 @@ import { getPublicPortfolioUrl } from '@/lib/portfolio-origin'
 
 export const runtime = 'nodejs'
 export const dynamic = 'force-dynamic'
+export const maxDuration = 60
 
 const profileSchema = z.object({
   name: z.string().min(1).max(100),
