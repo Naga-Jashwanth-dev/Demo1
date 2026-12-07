@@ -550,7 +550,6 @@ export function AgentWorkspace({ authBaseUrl }: { authBaseUrl?: string }) {
         ) : activeAgent === 'chatbot' ? (
           <ChatbotAgent
             isSignedIn={Boolean(candidate)}
-            userGender={accountProfileData?.profile.gender}
             isAdmin={accountProfileData?.profile.isAdmin}
             membership={membershipData?.membership}
             onManageMembership={() => selectDashboardOption('membership')}

@@ -7,7 +7,7 @@ import { AdministratorRoster } from '@/components/administrator-roster'
 import { ChatbotMarkdown } from '@/components/chatbot-markdown'
 import { parsePendingActionsMarker, type PendingChatAction } from '@/lib/chat-action-approval'
 import { getDocumentGenerationFormat } from '@/lib/chat-document-intent'
-import { detectSpeechLocale, getVoicesForLocale } from '@/lib/speech-language'
+import { detectSpeechLocale } from '@/lib/speech-language'
 import type { MembershipSummary } from '@/lib/membership-types'
 
 type ChatMessage = {
@@ -105,19 +105,8 @@ function readFileAsDataUrl(file: File) {
   })
 }
 
-function findVoiceForGender(voices: SpeechSynthesisVoice[], gender: 'male' | 'female') {
-  const voiceNamePatterns = {
-    female: /\b(?:female|woman|samantha|victoria|karen|zira|aria|jenny|susan|hazel|heera|veena|kendra|sara|natasha|eva|joanna|kimberly|tessa|moira|fiona|serena|ava|allison|salli)\b/i,
-    male: /\b(?:male|man|david|mark|daniel|james|guy|ryan|george|fred|tom|aaron|liam|christopher|matthew|rishi|ravi|aditya|hemant|sanjay|john|arthur|oliver|brian|eric)\b/i,
-  }
-  const pattern = voiceNamePatterns[gender]
-  return voices.find((voice) => pattern.test(voice.name))
-    ?? voices.find((voice) => pattern.test(voice.voiceURI))
-}
-
 export function ChatbotAgent({
   isSignedIn,
-  userGender,
   isAdmin,
   membership,
   onManageMembership,
@@ -125,7 +114,6 @@ export function ChatbotAgent({
   dashboardRequest,
 }: {
   isSignedIn: boolean
-  userGender?: 'male' | 'female' | null
   isAdmin?: boolean
   membership?: MembershipSummary | null
   onManageMembership?: () => void
@@ -167,10 +155,19 @@ export function ChatbotAgent({
   const cameraVideoRef = useRef<HTMLVideoElement>(null)
   const cameraStreamRef = useRef<MediaStream | null>(null)
   const speakingReplyIdRef = useRef<string | null>(null)
+  const speechAudioRef = useRef<HTMLAudioElement | null>(null)
+  const speechAbortRef = useRef<AbortController | null>(null)
+  const speechObjectUrlRef = useRef<string | null>(null)
   const textareaRef = useRef<HTMLTextAreaElement>(null)
   const handledDashboardRequestRef = useRef(0)
   const threadRef = useRef<HTMLDivElement>(null)
   const recognitionRef = useRef<BrowserSpeechRecognition | null>(null)
+
+  useEffect(() => () => {
+    speechAbortRef.current?.abort()
+    speechAudioRef.current?.pause()
+    if (speechObjectUrlRef.current) URL.revokeObjectURL(speechObjectUrlRef.current)
+  }, [])
 
   useEffect(() => {
     const thread = threadRef.current
@@ -587,55 +584,69 @@ export function ChatbotAgent({
   }
 
   function stopSpokenReply() {
-    window.speechSynthesis.cancel()
+    speechAbortRef.current?.abort()
+    speechAbortRef.current = null
+    speechAudioRef.current?.pause()
+    speechAudioRef.current = null
+    if (speechObjectUrlRef.current) URL.revokeObjectURL(speechObjectUrlRef.current)
+    speechObjectUrlRef.current = null
     speakingReplyIdRef.current = null
     setSpeakingReplyId(null)
   }
 
-  function readReplyAloud(reply: ChatMessage) {
-    if (!('speechSynthesis' in window)) {
-      setError('Spoken replies are not available in this browser.')
-      return
-    }
+  async function readReplyAloud(reply: ChatMessage) {
     if (speakingReplyIdRef.current === reply.id) {
       stopSpokenReply()
       return
     }
 
+    stopSpokenReply()
     setError('')
-    window.speechSynthesis.cancel()
-    const spokenContent = parsePendingActionsMarker(reply.content).content
+    const spokenContent = parsePendingActionsMarker(reply.content).content.trim()
+    if (!spokenContent) return
+
     const replyIndex = messages.findIndex((message) => message.id === reply.id)
     const latestUserMessage = messages.slice(0, replyIndex).reverse().find((message) => message.role === 'user')?.content ?? ''
     const speechLocale = detectSpeechLocale(`${spokenContent}\n${latestUserMessage}`, navigator.language)
-    const utterance = new SpeechSynthesisUtterance(spokenContent)
-    utterance.lang = speechLocale
-
-    const availableVoices = getVoicesForLocale(window.speechSynthesis.getVoices(), speechLocale)
-    const matchedVoice = !isAdmin && userGender ? findVoiceForGender(availableVoices, userGender) : undefined
-    const selectedVoice = matchedVoice ?? availableVoices[0]
-    if (selectedVoice) utterance.voice = selectedVoice
-
+    const controller = new AbortController()
+    speechAbortRef.current = controller
     speakingReplyIdRef.current = reply.id
     setSpeakingReplyId(reply.id)
-    utterance.onend = () => {
-      if (speakingReplyIdRef.current === reply.id) {
-        speakingReplyIdRef.current = null
-        setSpeakingReplyId(null)
+
+    try {
+      const response = await fetch('/api/agent/speech', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        credentials: 'same-origin',
+        signal: controller.signal,
+        body: JSON.stringify({ text: spokenContent, languageCode: speechLocale.split('-')[0] }),
+      })
+      if (!response.ok) {
+        const payload = await response.json().catch(() => null)
+        throw new Error(payload?.error || 'The spoken reply could not be generated. Please try again.')
       }
+
+      const audioBlob = await response.blob()
+      if (controller.signal.aborted || speakingReplyIdRef.current !== reply.id) return
+      const objectUrl = URL.createObjectURL(audioBlob)
+      speechObjectUrlRef.current = objectUrl
+      const audio = new Audio(objectUrl)
+      speechAudioRef.current = audio
+      audio.onended = () => {
+        if (speakingReplyIdRef.current === reply.id) stopSpokenReply()
+      }
+      audio.onerror = () => {
+        if (speakingReplyIdRef.current === reply.id) {
+          stopSpokenReply()
+          setError('The spoken reply could not be played. Check your audio settings and try again.')
+        }
+      }
+      await audio.play()
+    } catch (caught) {
+      if (controller.signal.aborted) return
+      stopSpokenReply()
+      setError(caught instanceof Error ? caught.message : 'The spoken reply could not be played. Please try again.')
     }
-    utterance.onerror = (event) => {
-      if (speakingReplyIdRef.current === reply.id) {
-        speakingReplyIdRef.current = null
-        setSpeakingReplyId(null)
-      }
-      if (event.error === 'voice-unavailable') {
-        setError(`Your browser does not have a speech voice for ${speechLocale}. Install a matching language voice in your device settings and try again.`)
-      } else if (event.error !== 'canceled' && event.error !== 'interrupted') {
-        setError('The spoken reply could not be played. Try again or check your browser audio settings.')
-      }
-    }
-    window.speechSynthesis.speak(utterance)
   }
 
   function readLatestReply() {
