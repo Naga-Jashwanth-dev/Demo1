@@ -40,7 +40,7 @@ function statusLabel(status: string) {
   return status
 }
 
-export function AdminAppManagement() {
+export function AdminAppManagement({ embedded = false, searchQuery = '' }: { embedded?: boolean; searchQuery?: string }) {
   const [search, setSearch] = useState('')
   const [statusFilter, setStatusFilter] = useState('all')
   const [pendingId, setPendingId] = useState<string | null>(null)
@@ -51,13 +51,13 @@ export function AdminAppManagement() {
 
   const apps = data?.apps ?? []
   const filteredApps = useMemo(() => {
-    const query = search.trim().toLowerCase()
+    const query = (embedded ? searchQuery : search).trim().toLowerCase()
     return apps.filter((app) => {
       const matchesStatus = statusFilter === 'all' || app.status === statusFilter
       const matchesSearch = !query || `${app.title} ${app.ownerName ?? ''} ${app.ownerEmail ?? ''} ${app.prompt}`.toLowerCase().includes(query)
       return matchesStatus && matchesSearch
     })
-  }, [apps, search, statusFilter])
+  }, [apps, embedded, search, searchQuery, statusFilter])
 
   async function operate(app: AdminApp, action: 'refresh' | 'retry' | 'cancel' | 'redeploy' | 'remove-deployment' | 'delete') {
     const confirmations: Partial<Record<typeof action, string>> = {
@@ -93,13 +93,13 @@ export function AdminAppManagement() {
   const liveCount = apps.filter((app) => app.status === 'ready').length
 
   return (
-    <section id="admin-app-operations" className="admin-apps-card" aria-labelledby="admin-apps-title">
+    <section id="admin-app-operations" className={`admin-apps-card${embedded ? ' is-embedded' : ''}`} aria-labelledby="admin-apps-title">
       <div className="admin-apps-header">
-        <div className="admin-apps-mark"><ShieldCheck aria-hidden="true" /></div>
+        {!embedded && <div className="admin-apps-mark"><ShieldCheck aria-hidden="true" /></div>}
         <div className="admin-apps-title-group">
-          <p className="admin-kicker">APP BUILDER OPERATIONS</p>
-          <h2 id="admin-apps-title">Generated projects</h2>
-          <p>Review user builds, inspect requests, retry generation, manage deployments, and remove projects.</p>
+          <p className="admin-kicker">APP BUILDER RECORDS</p>
+          <h2 id="admin-apps-title">App builders</h2>
+          <p>Review generated apps, their creators, build status, and live deployments.</p>
         </div>
         <div className="admin-apps-totals" aria-label="App totals">
           <span><strong>{apps.length}</strong> projects</span>
@@ -109,7 +109,7 @@ export function AdminAppManagement() {
       </div>
 
       <div className="admin-apps-toolbar">
-        <label className="admin-search"><Search aria-hidden="true" /><span className="sr-only">Search generated projects</span><input value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Search projects, owners, or prompts" /></label>
+        {!embedded && <label className="admin-search"><Search aria-hidden="true" /><span className="sr-only">Search generated projects</span><input value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Search projects, owners, or prompts" /></label>}
         <label className="admin-apps-filter">Status
           <select value={statusFilter} onChange={(event) => setStatusFilter(event.target.value)}>
             <option value="all">All statuses</option><option value="generating">Generating</option><option value="deploying">Deploying</option><option value="ready">Live</option><option value="failed">Needs attention</option>
