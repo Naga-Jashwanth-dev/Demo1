@@ -6,7 +6,7 @@ import { useState } from 'react'
 import useSWR from 'swr'
 import type { MembershipSummary } from '@/lib/membership-types'
 
-export type DashboardOption = 'new-chat' | 'images' | 'scheduled' | 'library' | 'plugins' | 'explore' | 'resume-builder' | 'portfolio' | 'app-builder' | 'membership'
+export type DashboardOption = 'home' | 'new-chat' | 'images' | 'scheduled' | 'library' | 'plugins' | 'explore' | 'resume-builder' | 'portfolio' | 'app-builder' | 'membership'
 
 type PinnedConversation = { id: string; title: string; isPinned: boolean }
 type ChatHistoryResponse = { conversations: PinnedConversation[] }
@@ -20,14 +20,14 @@ async function fetchChatHistory(url: string): Promise<ChatHistoryResponse> {
 
 const navigationOptions = [
   { id: 'new-chat', label: 'AI CHATBOT', icon: SquarePen },
-  { id: 'images', label: 'Images', icon: ImageIcon },
-  { id: 'library', label: 'Library', icon: Library },
   { id: 'resume-builder', label: 'Resume Builder', icon: FileText },
   { id: 'portfolio', label: 'Portfolio Builder', icon: UserRound },
   { id: 'app-builder', label: 'App Builder', icon: WandSparkles },
+  { id: 'images', label: 'Images', icon: ImageIcon },
+  { id: 'library', label: 'Library', icon: Library },
 ] as const
 
-const membershipNavigationOption = { id: 'membership', label: 'Usage & plans', icon: BadgeCheck } as const
+const membershipNavigationOption = { id: 'membership', label: 'Membership', icon: BadgeCheck } as const
 
 export function DashboardSidebar({
   isOpen,
@@ -59,9 +59,9 @@ export function DashboardSidebar({
   const [actionError, setActionError] = useState('')
   const pinnedConversations = data?.conversations.filter((conversation) => conversation.isPinned) ?? []
   const recentConversations = data?.conversations.filter((conversation) => !conversation.isPinned).slice(0, 8) ?? []
-  const visibleNavigationOptions = isSignedIn && isAdmin === false
-    ? [...navigationOptions, membershipNavigationOption]
-    : navigationOptions
+  const visibleNavigationOptions = isAdmin === true
+    ? navigationOptions
+    : [...navigationOptions, membershipNavigationOption]
 
   async function updateConversation(conversation: PinnedConversation, action: 'pin' | 'delete') {
     if (workingConversationId) return
