@@ -7,6 +7,7 @@ import { AdministratorRoster } from '@/components/administrator-roster'
 import { ChatbotMarkdown } from '@/components/chatbot-markdown'
 import { parsePendingActionsMarker, type PendingChatAction } from '@/lib/chat-action-approval'
 import { getDocumentGenerationFormat } from '@/lib/chat-document-intent'
+import { detectSpeechLocale, getVoicesForLocale } from '@/lib/speech-language'
 import type { MembershipSummary } from '@/lib/membership-types'
 
 type ChatMessage = {
@@ -603,11 +604,18 @@ export function ChatbotAgent({
 
     setError('')
     window.speechSynthesis.cancel()
-    const utterance = new SpeechSynthesisUtterance(parsePendingActionsMarker(reply.content).content)
-    if (!isAdmin && userGender) {
-      const matchedVoice = findVoiceForGender(window.speechSynthesis.getVoices(), userGender)
-      if (matchedVoice) utterance.voice = matchedVoice
-    }
+    const spokenContent = parsePendingActionsMarker(reply.content).content
+    const replyIndex = messages.findIndex((message) => message.id === reply.id)
+    const latestUserMessage = messages.slice(0, replyIndex).reverse().find((message) => message.role === 'user')?.content ?? ''
+    const speechLocale = detectSpeechLocale(`${spokenContent}\n${latestUserMessage}`, navigator.language)
+    const utterance = new SpeechSynthesisUtterance(spokenContent)
+    utterance.lang = speechLocale
+
+    const availableVoices = getVoicesForLocale(window.speechSynthesis.getVoices(), speechLocale)
+    const matchedVoice = !isAdmin && userGender ? findVoiceForGender(availableVoices, userGender) : undefined
+    const selectedVoice = matchedVoice ?? availableVoices[0]
+    if (selectedVoice) utterance.voice = selectedVoice
+
     speakingReplyIdRef.current = reply.id
     setSpeakingReplyId(reply.id)
     utterance.onend = () => {
@@ -616,10 +624,15 @@ export function ChatbotAgent({
         setSpeakingReplyId(null)
       }
     }
-    utterance.onerror = () => {
+    utterance.onerror = (event) => {
       if (speakingReplyIdRef.current === reply.id) {
         speakingReplyIdRef.current = null
         setSpeakingReplyId(null)
+      }
+      if (event.error === 'voice-unavailable') {
+        setError(`Your browser does not have a speech voice for ${speechLocale}. Install a matching language voice in your device settings and try again.`)
+      } else if (event.error !== 'canceled' && event.error !== 'interrupted') {
+        setError('The spoken reply could not be played. Try again or check your browser audio settings.')
       }
     }
     window.speechSynthesis.speak(utterance)
