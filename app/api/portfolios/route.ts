@@ -1,7 +1,9 @@
-import { del, put } from '@vercel/blob'
+import { head } from '@vercel/blob'
 import { generateText, Output } from 'ai'
 import { getGroqModel } from '@/lib/ai/groq'
 import { randomBytes } from 'node:crypto'
+import { isOwnedPortfolioPortraitPath } from '@/lib/portfolio-photo-path'
+import { portfolioPortraitMaxBytes, portfolioPortraitMimeTypes, portfolioResumeMaxBytes } from '@/lib/portfolio-upload-limits'
 import { desc, eq } from 'drizzle-orm'
 import { extractResumeText } from '@/lib/resume-parser'
 import { getResumeFileExtension } from '@/lib/resume-file-types'
@@ -32,8 +34,6 @@ const profileSchema = z.object({
     entries: z.array(z.string().min(1).max(1200)).min(1).max(100),
   })).max(100),
 })
-const maxResumeBytes = 3 * 1024 * 1024
-const maxPortraitBytes = 1 * 1024 * 1024
 
 function isStructuredOutputShapeError(error: unknown) {
   return error instanceof Error && /generated json does not match the expected schema/i.test(error.message)
@@ -91,7 +91,6 @@ export async function GET(request: Request) {
 }
 
 export async function POST(request: Request) {
-  let uploadedPhotoUrl: string | undefined
   try {
     const sessionResult = await getAuth().getSession()
     if (sessionResult.error || !sessionResult.data?.user?.id) {
@@ -106,19 +105,32 @@ export async function POST(request: Request) {
     }
     const form = await request.formData()
     const resume = form.get('resume')
-    const portrait = form.get('portrait')
+    const portraitPath = String(form.get('portraitPath') ?? '')
     const note = String(form.get('note') ?? '').slice(0, 1500).trim()
     const themeColorInput = String(form.get('themeColor') ?? '#b85e42')
     if (!/^#[\da-fA-F]{6}$/.test(themeColorInput)) {
       return NextResponse.json({ error: 'Choose a valid 6-digit hex color for your portfolio.' }, { status: 400 })
     }
     const themeColor = themeColorInput.toLowerCase()
-    if (!(resume instanceof File) || !getResumeFileExtension(resume.name) || resume.size === 0 || resume.size > maxResumeBytes) {
+    if (!(resume instanceof File) || !getResumeFileExtension(resume.name) || resume.size === 0 || resume.size > portfolioResumeMaxBytes) {
       return NextResponse.json({ error: 'Upload a supported resume document under 3 MB (PDF, Word, OpenDocument, or text-based formats).' }, { status: 400 })
     }
-    if (!(portrait instanceof File) || !['image/jpeg', 'image/png', 'image/webp'].includes(portrait.type) || portrait.size === 0 || portrait.size > maxPortraitBytes) {
-      return NextResponse.json({ error: 'Upload a JPG, PNG, or WebP portrait under 1 MB.' }, { status: 400 })
+    if (!isOwnedPortfolioPortraitPath(ownerUserId, portraitPath)) {
+      return NextResponse.json({ error: 'Upload a portrait before creating your portfolio.' }, { status: 400 })
     }
+
+    let portraitBlob
+    try {
+      portraitBlob = await head(portraitPath)
+    } catch {
+      return NextResponse.json({ error: 'Your portrait upload could not be found. Upload it again and retry.' }, { status: 400 })
+    }
+    if (!portfolioPortraitMimeTypes.includes(portraitBlob.contentType as (typeof portfolioPortraitMimeTypes)[number])
+      || portraitBlob.size === 0
+      || portraitBlob.size > portfolioPortraitMaxBytes) {
+      return NextResponse.json({ error: 'Upload a JPG, PNG, or WebP portrait under 3 MB.' }, { status: 400 })
+    }
+    const portraitUrl = portraitBlob.url
 
     let extractedResumeText: string
     try {
@@ -168,14 +180,6 @@ export async function POST(request: Request) {
     })
 
     const slug = randomBytes(7).toString('hex')
-    const extension = portrait.type === 'image/png' ? 'png' : portrait.type === 'image/webp' ? 'webp' : 'jpg'
-    const blob = await put(`candidate-portraits/${slug}.${extension}`, portrait, {
-      access: 'public',
-      addRandomSuffix: true,
-      contentType: portrait.type,
-    })
-    uploadedPhotoUrl = blob.url
-
     const [saved] = await db.insert(portfolios).values({
       ownerUserId,
       slug,
@@ -197,7 +201,7 @@ export async function POST(request: Request) {
         })),
         { title: 'Complete uploaded resume', evidence: resumeText, kind: 'resume-source' as const },
       ],
-      photoPath: blob.url,
+      photoPath: portraitUrl,
       published: true,
     }).returning({ id: portfolios.id, slug: portfolios.slug })
 
@@ -211,7 +215,6 @@ export async function POST(request: Request) {
     const publicUrl = getPublicPortfolioUrl(saved.slug, request.url)
     return NextResponse.json({ portfolio: { ...output, id: saved.id, themeColor, slug: saved.slug, published: true, publicUrl } }, { status: 201 })
   } catch (error) {
-    if (uploadedPhotoUrl) await del(uploadedPhotoUrl).catch(() => undefined)
     console.error('Portfolio generation failed:', {
       name: error instanceof Error ? error.name : 'UnknownError',
       message: error instanceof Error ? error.message : 'Unknown error',
