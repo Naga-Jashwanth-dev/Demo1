@@ -86,7 +86,7 @@ export function getChatResponseLanguageInstruction(message: string, previousUser
   let languageSample = message.trim()
   const isNeutralMessageNow = isNeutralMessage(languageSample)
 
-  if (isNeutralMessageNow) {
+  if (isNeutralMessageNow && !greetingPattern.test(languageSample)) {
     languageSample = [...previousUserMessages].reverse().find((previousMessage) => {
       const trimmed = previousMessage.trim()
       return trimmed.length > 0 && !isNeutralMessage(trimmed)

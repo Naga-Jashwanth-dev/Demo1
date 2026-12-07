@@ -2,8 +2,9 @@ import assert from 'node:assert/strict'
 import test from 'node:test'
 import { getChatResponseLanguageInstruction } from '../lib/speech-language.ts'
 
-test('starts a new greeting in Telugu script', () => {
-  assert.match(getChatResponseLanguageInstruction('Hi'), /Telugu using Telugu script/)
+test('answers English greetings in English, including after Telugu messages', () => {
+  assert.match(getChatResponseLanguageInstruction('Hi'), /English using the same Latin script used in the message/)
+  assert.match(getChatResponseLanguageInstruction('hello', ['నమస్కారం']), /English using the same Latin script used in the message/)
 })
 
 test('follows Telugu script and Romanized Telugu', () => {
