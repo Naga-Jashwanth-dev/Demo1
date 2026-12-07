@@ -64,6 +64,7 @@ type ChatConversation = {
 type ChatMessage = { id: string; role: 'user' | 'assistant'; content: string; attachmentName: string | null; createdAt: string }
 type ChatDetail = { id: string; title: string; createdAt: string; updatedAt: string; ownerName: string | null; ownerEmail: string | null }
 type Overview = { accounts: Account[]; portfolios: Portfolio[]; resumeCount: number }
+type AppsOverview = { apps: Array<{ id: string; title: string; prompt: string; deploymentId: string | null; deploymentUrl: string | null; status: string; createdAt: string; updatedAt: string; userId: string; ownerName: string | null; ownerEmail: string | null }> }
 type DetailResponse = { portfolio: PortfolioDetail }
 type ChatsResponse = { conversations: ChatConversation[] }
 type ChatDetailResponse = { conversation: ChatDetail; messages: ChatMessage[] }
@@ -90,7 +91,7 @@ function formatDate(value: string) {
 }
 
 export function AdminDashboard({ adminName, adminEmail, adminUserId }: { adminName: string; adminEmail: string; adminUserId: string }) {
-  const [tab, setTab] = useState<'portfolios' | 'accounts' | 'chats' | 'resumes'>('portfolios')
+  const [tab, setTab] = useState<'portfolios' | 'accounts' | 'chats' | 'resumes' | 'apps'>('portfolios')
   const [search, setSearch] = useState('')
   const [ownerFilter, setOwnerFilter] = useState('')
   const [selectedPortfolio, setSelectedPortfolio] = useState<string | null>(null)
@@ -103,6 +104,7 @@ export function AdminDashboard({ adminName, adminEmail, adminUserId }: { adminNa
     fetcher,
   )
   const { data: chatsData, error: chatsError, isLoading: isLoadingChats, mutate: mutateChats } = useSWR<ChatsResponse>('/api/admin/chats', fetcher)
+  const { data: appsData } = useSWR<AppsOverview>('/api/admin/apps', fetcher)
   const { data: chatDetailData, isLoading: isLoadingChatDetail } = useSWR<ChatDetailResponse>(
     selectedChat ? `/api/admin/chats/${selectedChat}` : null,
     fetcher,
@@ -218,7 +220,6 @@ export function AdminDashboard({ adminName, adminEmail, adminUserId }: { adminNa
 
         <nav className="admin-operations-nav" aria-label="Admin console sections">
           <a href="#admin-shopify-operations">Shopify</a>
-          <a href="#admin-app-operations">Apps</a>
           <a href="#admin-portable-data">Backups</a>
           <a href="#admin-memberships">Memberships</a>
           <a href="#admin-portfolio-templates">Portfolio templates</a>
@@ -248,7 +249,6 @@ export function AdminDashboard({ adminName, adminEmail, adminUserId }: { adminNa
 		</section>
 
           <AdminShopifyOperations />
-          <AdminAppManagement />
           <AdminDataBackup onRestore={() => Promise.all([mutate(), mutateChats()])} />
 
           <AdminMembershipManagement />
@@ -260,7 +260,7 @@ export function AdminDashboard({ adminName, adminEmail, adminUserId }: { adminNa
               <h2 id="admin-records-title">Workspace records</h2>
               <p>Accounts and portfolios are stored centrally and linked to their creator.</p>
             </div>
-            <label className="admin-search"><Search aria-hidden="true" /><span className="sr-only">Search records</span><input value={search} onChange={(event) => setSearch(event.target.value)} placeholder={tab === 'accounts' ? 'Search people or email' : tab === 'chats' ? 'Search chats or accounts' : tab === 'resumes' ? 'Search resumes or owners' : 'Search portfolios or owners'} /></label>
+            <label className="admin-search"><Search aria-hidden="true" /><span className="sr-only">Search records</span><input value={search} onChange={(event) => setSearch(event.target.value)} placeholder={tab === 'accounts' ? 'Search people or email' : tab === 'chats' ? 'Search chats or accounts' : tab === 'resumes' ? 'Search resumes or owners' : tab === 'apps' ? 'Search app builders or owners' : 'Search portfolios or owners'} /></label>
           </div>
 
           <div className="admin-tabs" role="tablist" aria-label="Choose record type">
@@ -268,6 +268,7 @@ export function AdminDashboard({ adminName, adminEmail, adminUserId }: { adminNa
             <button type="button" role="tab" id="admin-accounts-tab" aria-selected={tab === 'accounts'} aria-controls="admin-records-panel" onClick={() => setTab('accounts')}>Registered accounts <span>{accounts.length}</span></button>
             <button type="button" role="tab" id="admin-chats-tab" aria-selected={tab === 'chats'} aria-controls="admin-records-panel" onClick={() => { setTab('chats'); setOwnerFilter('') }}>AI chats <span>{conversations.length}</span></button>
             <button type="button" role="tab" id="admin-resumes-tab" aria-selected={tab === 'resumes'} aria-controls="admin-records-panel" onClick={() => { setTab('resumes'); setOwnerFilter('') }}>Resume generators <span>{isLoading ? '—' : data?.resumeCount ?? 0}</span></button>
+            <button type="button" role="tab" id="admin-apps-tab" aria-selected={tab === 'apps'} aria-controls="admin-records-panel" onClick={() => { setTab('apps'); setOwnerFilter('') }}>App builders <span>{appsData?.apps.length ?? 0}</span></button>
           </div>
 
           {ownerFilter && tab === 'portfolios' && (
@@ -275,8 +276,8 @@ export function AdminDashboard({ adminName, adminEmail, adminUserId }: { adminNa
           )}
           {(error || chatsError || actionMessage) && <p className={`admin-status-message ${error || chatsError ? 'is-error' : ''}`} role={error || chatsError ? 'alert' : 'status'}>{error?.message ?? chatsError?.message ?? actionMessage}</p>}
           {isLoading ? <div className="admin-empty-state" role="status">Loading workspace records…</div> : error ? <div className="admin-empty-state">The account list could not be loaded.</div> : (
-            <div className="admin-table-scroll" id="admin-records-panel" role="tabpanel" aria-labelledby={tab === 'accounts' ? 'admin-accounts-tab' : tab === 'chats' ? 'admin-chats-tab' : tab === 'resumes' ? 'admin-resumes-tab' : 'admin-portfolios-tab'}>
-              {tab === 'resumes' ? <AdminResumeManagement adminUserId={adminUserId} search={search} /> : tab === 'chats' ? (
+            <div className="admin-table-scroll" id="admin-records-panel" role="tabpanel" aria-labelledby={tab === 'accounts' ? 'admin-accounts-tab' : tab === 'chats' ? 'admin-chats-tab' : tab === 'resumes' ? 'admin-resumes-tab' : tab === 'apps' ? 'admin-apps-tab' : 'admin-portfolios-tab'}>
+              {tab === 'apps' ? <AdminAppManagement embedded searchQuery={search} /> : tab === 'resumes' ? <AdminResumeManagement adminUserId={adminUserId} search={search} /> : tab === 'chats' ? (
                 isLoadingChats ? <div className="admin-empty-state" role="status">Loading AI chat history…</div> : chatsError ? <div className="admin-empty-state">The AI chat history could not be loaded.</div> : filteredChats.length ? (
                   <table className="admin-table admin-chats-table">
                     <thead><tr><th scope="col">Conversation</th><th scope="col">Account</th><th scope="col">Messages</th><th scope="col">Last activity</th><th scope="col"><span className="sr-only">Actions</span></th></tr></thead>
