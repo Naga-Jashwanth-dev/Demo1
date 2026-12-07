@@ -551,20 +551,16 @@ export function ChatbotAgent({
       setIsListening(false)
       return
     }
-    const voiceWindow = window as SpeechWindow
-    const Recognition = voiceWindow.SpeechRecognition ?? voiceWindow.webkitSpeechRecognition
-    if (!Recognition) {
-      setError('Voice input is not available in this browser. You can still type your message.')
+    setError('')
+    setMicrophonePreviewUrl(null)
+    if (!window.isSecureContext || !navigator.mediaDevices?.getUserMedia) {
+      setError('Microphone access requires a secure HTTPS page and a browser that supports microphone input. Open this site directly in your mobile browser and try again.')
       return
     }
 
-    setError('')
-    setMicrophonePreviewUrl(null)
-    let microphoneStream: MediaStream | undefined
+    let microphoneStream: MediaStream
     try {
-      if (navigator.mediaDevices?.getUserMedia) {
-        microphoneStream = await navigator.mediaDevices.getUserMedia({ audio: true })
-      }
+      microphoneStream = await navigator.mediaDevices.getUserMedia({ audio: true })
     } catch (caught) {
       const errorName = caught instanceof DOMException ? caught.name : ''
       setError(errorName === 'NotAllowedError' || errorName === 'SecurityError'
@@ -573,8 +569,14 @@ export function ChatbotAgent({
           ? 'No microphone was found. Connect a microphone and try again.'
           : 'Microphone access could not start. Check your device and browser permissions, then try again.')
       return
-    } finally {
-      microphoneStream?.getTracks().forEach((track) => track.stop())
+    }
+    microphoneStream.getTracks().forEach((track) => track.stop())
+
+    const voiceWindow = window as SpeechWindow
+    const Recognition = voiceWindow.SpeechRecognition ?? voiceWindow.webkitSpeechRecognition
+    if (!Recognition) {
+      setError('Microphone permission is ready, but speech input is not supported by this browser. Use a supported browser or type your message.')
+      return
     }
 
     const recognition = new Recognition()

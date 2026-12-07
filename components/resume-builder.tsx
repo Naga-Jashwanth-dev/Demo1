@@ -1,7 +1,7 @@
 'use client'
 
-import { useEffect, useState, type ChangeEvent, type FormEvent } from 'react'
-import { Check, FileText, LoaderCircle, Plus, Save, Sparkles, Target, Trash2 } from 'lucide-react'
+import { useEffect, useRef, useState, type ChangeEvent, type FormEvent } from 'react'
+import { Check, FileText, LoaderCircle, Plus, Save, Sparkles, Target, Trash2, X } from 'lucide-react'
 import useSWR from 'swr'
 import { calculateKeywordCoverage, emptyResumeContent, resumeContentSchema, type ResumeContent } from '@/lib/resume-builder'
 import { supportedResumeExtensions } from '@/lib/resume-file-types'
@@ -38,6 +38,7 @@ export function ResumeBuilder({ userId, isAdmin }: { userId?: string | null; isA
   const [jobDescription, setJobDescription] = useState('')
   const [sourceNotes, setSourceNotes] = useState('')
   const [resumeFile, setResumeFile] = useState<File | null>(null)
+  const resumeFileInputRef = useRef<HTMLInputElement>(null)
   const [template, setTemplate] = useState<'modern' | 'classic' | 'fresher'>('modern')
   const [activeStep, setActiveStep] = useState(1)
   const [busy, setBusy] = useState<'generate' | 'save' | 'delete' | 'pdf' | 'docx' | null>(null)
@@ -70,6 +71,7 @@ export function ResumeBuilder({ userId, isAdmin }: { userId?: string | null; isA
     setJobDescription('')
     setSourceNotes('')
     setResumeFile(null)
+    if (resumeFileInputRef.current) resumeFileInputRef.current.value = ''
     setError('')
     setNotice('')
   }
@@ -264,9 +266,9 @@ export function ResumeBuilder({ userId, isAdmin }: { userId?: string | null; isA
             <div className="resume-builder-section-heading"><div><Sparkles aria-hidden="true" /><h2>Generate a first draft</h2></div><span>Free</span></div>
             <label className="resume-builder-field">
               <span>Upload an existing resume <small>(optional)</small></span>
-              <input type="file" accept={supportedResumeExtensions.map((extension) => `.${extension}`).join(',')} onChange={onFileChange} />
+              <input ref={resumeFileInputRef} type="file" accept={supportedResumeExtensions.map((extension) => `.${extension}`).join(',')} onChange={onFileChange} />
             </label>
-            {resumeFile && <p className="resume-builder-file-note">{resumeFile.name}</p>}
+            {resumeFile && <div className="resume-builder-file-note"><span>{resumeFile.name}</span><button type="button" onClick={() => { setResumeFile(null); if (resumeFileInputRef.current) resumeFileInputRef.current.value = ''; setError('') }} aria-label={`Remove uploaded document ${resumeFile.name}`} title="Remove uploaded document"><X aria-hidden="true" />Remove file</button></div>}
             <label className="resume-builder-field">
               <span>Experience notes <small>(or add a resume above)</small></span>
               <textarea value={sourceNotes} onChange={(event) => setSourceNotes(event.target.value)} maxLength={5000} rows={3} placeholder="Roles, projects, skills, achievements, or details you want included" />
@@ -275,9 +277,9 @@ export function ResumeBuilder({ userId, isAdmin }: { userId?: string | null; isA
               <span>Target job description <small>(optional)</small></span>
               <textarea value={jobDescription} onChange={(event) => setJobDescription(event.target.value)} maxLength={12000} rows={3} placeholder="Paste the role requirements to highlight relevant verified experience" />
             </label>
-            <button className="resume-builder-button" type="submit" disabled={busy !== null}>
+            <button className="resume-builder-button" type="submit" disabled={busy !== null || (!resumeFile && sourceNotes.trim().length < 20)}>
               {busy === 'generate' ? <LoaderCircle aria-hidden="true" className="is-spinning" /> : <Sparkles aria-hidden="true" />}
-              {busy === 'generate' ? 'Generating draft…' : 'Generate resume'}
+              {busy === 'generate' ? 'Generating draft…' : resumeFile ? 'Generate resume from document' : 'Generate resume'}
             </button>
           </form>
 

@@ -1865,7 +1865,12 @@
 .resume-builder-field textarea { min-height:58px; resize:vertical; }
 .resume-builder-field input[type=file] { padding:7px; font-size:10px; }
 .resume-builder-field input[type=file]::file-selector-button { margin-right:10px; padding:6px 9px; border:1px solid #444852; border-radius:6px; color:#e7e8eb; background:#292c33; font:inherit; cursor:pointer; }
-.resume-builder-file-note { margin:0; color:#9ed7bb; font-size:9px; }
+.resume-builder-file-note { display:flex; min-width:0; align-items:center; justify-content:space-between; gap:10px; margin:0; color:#9ed7bb; font-size:10px; line-height:1.5; }
+.resume-builder-file-note>span { min-width:0; overflow-wrap:anywhere; }
+.resume-builder-file-note button { display:inline-flex; flex:0 0 auto; align-items:center; justify-content:center; gap:5px; padding:6px 8px; color:#d6d9df; border:1px solid #454954; border-radius:7px; background:#292c33; font:inherit; cursor:pointer; }
+.resume-builder-file-note button:hover { color:#fff; border-color:#657080; background:#343943; }
+.resume-builder-file-note button:focus-visible { outline:2px solid #62d9ff; outline-offset:2px; }
+.resume-builder-file-note button svg { width:14px; height:14px; }
 .resume-builder-button { display:inline-flex; min-height:36px; align-items:center; justify-content:center; gap:7px; padding:8px 12px; color:#10151b; border:1px solid #62d9ff; border-radius:8px; background:#62d9ff; font:inherit; font-size:10px; font-weight:700; cursor:pointer; }
 .resume-builder-button svg { width:15px; height:15px; }
 .resume-builder-button:hover:not(:disabled) { background:#9be8ff; border-color:#9be8ff; }
