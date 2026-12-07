@@ -39,7 +39,7 @@ export function AppBuilderPanel({ isSignedIn, membership, onManageMembership }: 
   const { data: selectedData, error: selectedError, mutate: refreshSelected } = useSWR<AppResponse>(
     selectedId ? `/api/apps/${selectedId}` : null,
     fetchJson,
-    { refreshInterval: (latest) => latest?.app.status === 'generating' || latest?.app.status === 'deploying' ? 3500 : 0 },
+    { refreshInterval: (latest) => latest?.app.status === 'generating' || latest?.app.status === 'deploying' ? 2500 : 0 },
   )
 
   useEffect(() => {
@@ -105,7 +105,7 @@ export function AppBuilderPanel({ isSignedIn, membership, onManageMembership }: 
       <div className="dashboard-option-icon"><WandSparkles aria-hidden="true" size={22} /></div>
       <p className="agent-eyebrow">FROM IDEA TO LIVE APP</p>
       <h1 id="dashboard-option-title">APP BUILDER AGENT</h1>
-      <p className="dashboard-option-description">Describe a website, application, or AI agent. INFINITY CODERS AI builds it, INFINITY CODERS AI deploys it, and your shareable link stays in your library.</p>
+      <p className="dashboard-option-description">Describe a website, application, or AI agent. INFINITY CODERS AI builds and deploys it, then gives you a public share link.</p>
       {membership && onManageMembership && <MembershipUsageBanner usage={{ planCode: membership.planCode, label: 'app builds', used: membership.usage.appGenerations, limit: membership.plan.monthlyAppLimit }} onManage={onManageMembership} />}
 
       {!isSignedIn && <p className="app-builder-signin" role="status">Sign in to build apps and keep their shareable links in your library. <a href="/login">Sign in or create an account</a></p>}
@@ -133,9 +133,10 @@ export function AppBuilderPanel({ isSignedIn, membership, onManageMembership }: 
           <div><strong>{currentApp.title}</strong><span>{statusText}</span></div>
           {isWorking && <span className="app-builder-live-indicator">Working</span>}
         </div>
-        {currentApp.deploymentUrl && <div className="app-builder-live-link">
-          <a href={currentApp.deploymentUrl}><ExternalLink aria-hidden="true" size={15} />{currentApp.deploymentUrl}</a>
-          <button type="button" onClick={() => void copyUrl(currentApp.deploymentUrl!)} aria-label={copied ? 'URL copied' : 'Copy public URL'}>{copied ? <Check aria-hidden="true" size={16} /> : <Copy aria-hidden="true" size={16} />}{copied ? 'Copied' : 'Copy link'}</button>
+        {currentApp.status === 'ready' && currentApp.deploymentUrl && <div className="app-builder-live-link">
+          <a href={`/apps/${currentApp.id}`} target="_blank" rel="noopener noreferrer"><ExternalLink aria-hidden="true" size={15} />Open public app</a>
+          <span>Vercel deployment protection settings still apply to the destination.</span>
+          <button type="button" onClick={() => void copyUrl(new URL(`/apps/${currentApp.id}`, window.location.origin).toString())} aria-label={copied ? 'Public app link copied' : 'Copy public app link'}>{copied ? <Check aria-hidden="true" size={16} /> : <Copy aria-hidden="true" size={16} />}{copied ? 'Copied' : 'Copy public link'}</button>
         </div>}
         {currentApp.status === 'failed' && <p className="app-builder-failure">The build or deployment didn&apos;t finish successfully. Review the request and start a new build.</p>}
       </div>}
@@ -146,7 +147,7 @@ export function AppBuilderPanel({ isSignedIn, membership, onManageMembership }: 
           <button type="button" onClick={() => { setSelectedId(app.id); void refreshSelected() }} aria-current={selectedId === app.id ? 'true' : undefined}>
             <span>{app.title}</span><small>{app.status === 'ready' ? 'Live' : app.status === 'failed' ? 'Needs attention' : 'In progress'}</small>
           </button>
-          {app.deploymentUrl && <a href={app.deploymentUrl} aria-label={`Open ${app.title}`}><ArrowUpRight aria-hidden="true" size={16} /></a>}
+          {app.status === 'ready' && app.deploymentUrl && <a href={`/apps/${app.id}`} target="_blank" rel="noopener noreferrer" aria-label={`Open public app: ${app.title}`}><ArrowUpRight aria-hidden="true" size={16} /></a>}
         </li>)}</ul>
       </section>}
       {!apps.length && !error && <p className="dashboard-option-status">Your generated websites and apps will appear here with their public links.</p>}

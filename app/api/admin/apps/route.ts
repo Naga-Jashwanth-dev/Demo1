@@ -106,8 +106,9 @@ export async function PATCH(request: Request) {
 
     if (parsed.data.action === 'retry') {
       const result = await v0.chats.createAsync({
-        message: `You are INFINITY CODERS AI's APP BUILDER AGENT, an expert in all app and web development. Bring expert full-stack judgment to architecture, frontend and backend implementation, data, APIs, security, accessibility, responsive design, and deployment. Build a complete, professional, production-ready, accessible, and visually polished website or application that follows the user's request. User request: ${app.prompt}`,
+        message: `Build a polished, production-ready app that directly fulfills this request. Prioritize a complete, usable first version with responsive design, accessibility, and secure defaults. Avoid unnecessary features or overengineering. User request: ${app.prompt}`,
         title: app.title,
+        modelConfiguration: { modelId: 'v0-max-fast', imageGenerations: false },
         privacy: 'unlisted',
       })
       if (result.error) throw result.error

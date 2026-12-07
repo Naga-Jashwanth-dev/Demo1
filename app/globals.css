@@ -792,6 +792,7 @@
 .app-builder-live-link { display:flex; align-items:center; justify-content:space-between; gap:12px; margin-top:13px; padding-top:12px; border-top:1px solid var(--line); }
 .app-builder-live-link a { display:flex; min-width:0; align-items:center; gap:7px; overflow:hidden; color:#a9c8ff; font-size:12px; text-overflow:ellipsis; white-space:nowrap; }
 .app-builder-live-link a svg { flex:0 0 auto; }
+.app-builder-live-link > span { color:var(--muted-ink); font-size:11px; line-height:1.5; }
 .app-builder-live-link button { display:inline-flex; flex:0 0 auto; align-items:center; gap:6px; padding:6px 8px; border:1px solid var(--line); border-radius:7px; color:var(--ink); background:transparent; font:inherit; font-size:11px; cursor:pointer; }
 .app-builder-failure { margin:12px 0 0; color:#ff9a91; font-size:12px; line-height:1.6; }
 .app-builder-history { margin-top:28px; }
