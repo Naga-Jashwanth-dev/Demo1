@@ -3,6 +3,8 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import useSWR from 'swr'
 import { ArrowUpRight, Check, Copy, ExternalLink, Globe2, LoaderCircle, WandSparkles } from 'lucide-react'
+import type { MembershipSummary } from '@/lib/membership-types'
+import { MembershipUsageBanner } from '@/components/membership-usage-banner'
 
 type GeneratedApp = {
   id: string
@@ -24,7 +26,7 @@ async function fetchJson<T>(url: string): Promise<T> {
   return payload as T
 }
 
-export function AppBuilderPanel({ isSignedIn }: { isSignedIn: boolean }) {
+export function AppBuilderPanel({ isSignedIn, membership, onManageMembership }: { isSignedIn: boolean; membership?: MembershipSummary | null; onManageMembership?: () => void }) {
   const [prompt, setPrompt] = useState('')
   const [title, setTitle] = useState('')
   const [selectedId, setSelectedId] = useState<string | null>(null)
@@ -87,6 +89,7 @@ export function AppBuilderPanel({ isSignedIn }: { isSignedIn: boolean }) {
   const apps = data?.apps ?? []
   const currentApp = selectedData?.app ?? apps.find((app) => app.id === selectedId) ?? null
   const isWorking = currentApp?.status === 'generating' || currentApp?.status === 'deploying'
+  const hasAppBuilderQuota = !membership || (membership.plan.allowAppBuilder && membership.plan.monthlyAppLimit > membership.usage.appGenerations)
   const statusText = currentApp?.status === 'generating'
     ? 'INFINITY CODERS AI is Building your App'
     : currentApp?.status === 'deploying'
@@ -103,6 +106,7 @@ export function AppBuilderPanel({ isSignedIn }: { isSignedIn: boolean }) {
       <p className="agent-eyebrow">FROM IDEA TO LIVE APP</p>
       <h1 id="dashboard-option-title">APP BUILDER AGENT</h1>
       <p className="dashboard-option-description">Describe a website, application, or AI agent. INFINITY CODERS AI builds it, INFINITY CODERS AI deploys it, and your shareable link stays in your library.</p>
+      {membership && onManageMembership && <MembershipUsageBanner usage={{ planCode: membership.planCode, label: 'app builds', used: membership.usage.appGenerations, limit: membership.plan.monthlyAppLimit }} onManage={onManageMembership} />}
 
       {!isSignedIn && <p className="app-builder-signin" role="status">Sign in to build apps and keep their shareable links in your library. <a href="/login">Sign in or create an account</a></p>}
       <form className="app-builder-form" onSubmit={createApp}>
@@ -112,7 +116,7 @@ export function AppBuilderPanel({ isSignedIn }: { isSignedIn: boolean }) {
         <textarea id="app-builder-prompt" className="app-builder-prompt-input" value={prompt} onChange={(event) => setPrompt(event.target.value)} minLength={20} maxLength={12000} required rows={5} placeholder="Describe the audience, purpose, key features, and visual direction…" disabled={submitting || !isSignedIn} />
         <div className="app-builder-form-footer">
           <span>{prompt.length}/12,000 characters</span>
-          <button type="submit" className="app-builder-submit" disabled={!isSignedIn || submitting || prompt.trim().length < 20}>
+          <button type="submit" className="app-builder-submit" disabled={!isSignedIn || !hasAppBuilderQuota || submitting || prompt.trim().length < 20}>
             {submitting ? <LoaderCircle aria-hidden="true" className="agent-spin" size={16} /> : <WandSparkles aria-hidden="true" size={16} />}
             {submitting ? 'Starting build…' : 'Build and deploy'}
           </button>

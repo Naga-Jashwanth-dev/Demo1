@@ -2,7 +2,7 @@ export type PlanCode = 'FREE' | 'GO' | 'PRO' | 'PREMIUM'
 export type MembershipStatus = 'active' | 'expired' | 'canceled'
 export type PaidBillingInterval = 'monthly' | 'quarterly' | 'yearly'
 export type BillingInterval = 'manual' | PaidBillingInterval
-export type MembershipMetric = 'chat_messages' | 'portfolio_generations' | 'document_generations' | 'image_generations' | 'resume_generations'
+export type MembershipMetric = 'chat_messages' | 'portfolio_generations' | 'document_generations' | 'image_generations' | 'resume_generations' | 'app_generations'
 
 export type MembershipPlanView = {
   code: PlanCode
@@ -16,7 +16,9 @@ export type MembershipPlanView = {
   monthlyDocumentLimit: number
   monthlyImageLimit: number
   monthlyResumeLimit: number
+  monthlyAppLimit: number
   allowAiChat: boolean
+  allowAppBuilder: boolean
   allowPortfolioBuilder: boolean
   allowDocumentAnalysis: boolean
   allowImageGeneration: boolean
@@ -32,6 +34,7 @@ export type MembershipUsageView = {
   documentGenerations: number
   imageGenerations: number
   resumeGenerations: number
+  appGenerations: number
 }
 
 export type MembershipSummary = {

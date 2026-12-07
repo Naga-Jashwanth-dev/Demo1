@@ -9,6 +9,7 @@ import { parsePendingActionsMarker, type PendingChatAction } from '@/lib/chat-ac
 import { getDocumentGenerationFormat } from '@/lib/chat-document-intent'
 import { detectSpeechLocale } from '@/lib/speech-language'
 import type { MembershipSummary } from '@/lib/membership-types'
+import { MembershipUsageBanner, type UsageSummary } from '@/components/membership-usage-banner'
 
 type ChatMessage = {
   id: string
@@ -94,6 +95,7 @@ export function ChatbotAgent({
   membership,
   onManageMembership,
   onMembershipRefresh,
+  usageSummary,
   dashboardRequest,
 }: {
   isSignedIn: boolean
@@ -101,6 +103,7 @@ export function ChatbotAgent({
   membership?: MembershipSummary | null
   onManageMembership?: () => void
   onMembershipRefresh?: () => void
+  usageSummary?: UsageSummary | null
   dashboardRequest: ChatbotDashboardRequest
 }) {
   const [messages, setMessages] = useState<ChatMessage[]>([])
@@ -1023,6 +1026,7 @@ export function ChatbotAgent({
           </div>
 
           <div className="chatbot-composer-area">
+            {usageSummary && onManageMembership && <MembershipUsageBanner usage={usageSummary} onManage={onManageMembership} />}
             <form className="chatbot-composer" onSubmit={(event) => void sendMessage(event)}>
               {editingMessageId && (
                 <div className="chatbot-editing-notice" role="status">

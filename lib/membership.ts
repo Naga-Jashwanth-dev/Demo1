@@ -1,7 +1,7 @@
 import { and, count, eq, gte, gt, lt, sql } from 'drizzle-orm'
 import { canAccessAdmin } from '@/lib/auth/admin-policy'
 import { db } from '@/lib/db'
-import { membershipPlans, memberships, membershipUsage, resumes } from '@/lib/db/schema'
+import { generatedApps, membershipPlans, memberships, membershipUsage, resumes } from '@/lib/db/schema'
 import type { BillingInterval, MembershipMetric, MembershipPlanView, MembershipStatus, MembershipSummary, MembershipUsageView, PlanCode } from '@/lib/membership-types'
 
 export type MembershipAccountIdentity = {
@@ -21,6 +21,7 @@ const usagePropertyByMetric: Record<MembershipMetric, keyof MembershipUsageView>
   document_generations: 'documentGenerations',
   image_generations: 'imageGenerations',
   resume_generations: 'resumeGenerations',
+  app_generations: 'appGenerations',
 }
 
 export function isPlanCode(value: string | null | undefined): value is PlanCode {
@@ -52,13 +53,15 @@ function toPlanView(plan: typeof membershipPlans.$inferSelect): MembershipPlanVi
     monthlyChatLimit: plan.monthlyChatLimit,
     monthlyPortfolioLimit: plan.monthlyPortfolioLimit,
     monthlyDocumentLimit: plan.monthlyDocumentLimit,
-  monthlyImageLimit: plan.monthlyImageLimit,
-  monthlyResumeLimit: plan.monthlyResumeLimit,
-  allowAiChat: plan.allowAiChat,
-  allowPortfolioBuilder: plan.allowPortfolioBuilder,
-  allowDocumentAnalysis: plan.allowDocumentAnalysis,
-  allowImageGeneration: plan.allowImageGeneration,
-  allowFileUploads: plan.allowFileUploads,
+    monthlyImageLimit: plan.monthlyImageLimit,
+    monthlyResumeLimit: plan.monthlyResumeLimit,
+    monthlyAppLimit: plan.monthlyAppLimit,
+    allowAiChat: plan.allowAiChat,
+    allowAppBuilder: plan.allowAppBuilder,
+    allowPortfolioBuilder: plan.allowPortfolioBuilder,
+    allowDocumentAnalysis: plan.allowDocumentAnalysis,
+    allowImageGeneration: plan.allowImageGeneration,
+    allowFileUploads: plan.allowFileUploads,
     allowAdvancedModels: plan.allowAdvancedModels,
     allowAgentTools: plan.allowAgentTools,
     isActive: plan.isActive,
@@ -66,19 +69,20 @@ function toPlanView(plan: typeof membershipPlans.$inferSelect): MembershipPlanVi
 }
 
 function zeroUsage(): MembershipUsageView {
-  return { chatMessages: 0, portfolioGenerations: 0, documentGenerations: 0, imageGenerations: 0, resumeGenerations: 0 }
+  return { chatMessages: 0, portfolioGenerations: 0, documentGenerations: 0, imageGenerations: 0, resumeGenerations: 0, appGenerations: 0 }
 }
 
 async function getUsageForUser(userId: string): Promise<MembershipUsageView> {
-  const rows = await db
-    .select({ metric: membershipUsage.metric, usageCount: membershipUsage.usageCount })
-    .from(membershipUsage)
-    .where(and(eq(membershipUsage.userId, userId), eq(membershipUsage.periodStart, getMembershipPeriodStart())))
-
-  const [resumeCount] = await db
-    .select({ total: count() })
-    .from(resumes)
-    .where(and(eq(resumes.ownerUserId, userId), gte(resumes.createdAt, new Date(`${getMembershipPeriodStart()}T00:00:00.000Z`))))
+  const periodStart = getMembershipPeriodStart()
+  const [rows, [resumeCount], [appCount]] = await Promise.all([
+    db.select({ metric: membershipUsage.metric, usageCount: membershipUsage.usageCount })
+      .from(membershipUsage)
+      .where(and(eq(membershipUsage.userId, userId), eq(membershipUsage.periodStart, periodStart))),
+    db.select({ total: count() }).from(resumes)
+      .where(and(eq(resumes.ownerUserId, userId), gte(resumes.createdAt, new Date(`${periodStart}T00:00:00.000Z`)))),
+    db.select({ total: count() }).from(generatedApps)
+      .where(and(eq(generatedApps.userId, userId), gte(generatedApps.createdAt, new Date(`${periodStart}T00:00:00.000Z`)))),
+  ])
 
   const usage = zeroUsage()
   for (const row of rows) {
@@ -87,6 +91,7 @@ async function getUsageForUser(userId: string): Promise<MembershipUsageView> {
     }
   }
   usage.resumeGenerations = Math.max(usage.resumeGenerations, Number(resumeCount?.total ?? 0))
+  usage.appGenerations = Math.max(usage.appGenerations, Number(appCount?.total ?? 0))
   return usage
 }
 
@@ -178,6 +183,22 @@ export async function synchronizeSavedResumeUsage(userId: string) {
 
   await db.insert(membershipUsage)
     .values({ userId, periodStart, metric: 'resume_generations', usageCount: Number(resumeCount?.total ?? 0) })
+    .onConflictDoUpdate({
+      target: [membershipUsage.userId, membershipUsage.periodStart, membershipUsage.metric],
+      set: {
+        usageCount: sql`GREATEST(${membershipUsage.usageCount}, EXCLUDED.usage_count)`,
+        updatedAt: new Date(),
+      },
+    })
+}
+
+export async function synchronizeGeneratedAppUsage(userId: string) {
+  const periodStart = getMembershipPeriodStart()
+  const [appCount] = await db.select({ total: count() }).from(generatedApps)
+    .where(and(eq(generatedApps.userId, userId), gte(generatedApps.createdAt, new Date(`${periodStart}T00:00:00.000Z`))))
+
+  await db.insert(membershipUsage)
+    .values({ userId, periodStart, metric: 'app_generations', usageCount: Number(appCount?.total ?? 0) })
     .onConflictDoUpdate({
       target: [membershipUsage.userId, membershipUsage.periodStart, membershipUsage.metric],
       set: {
