@@ -593,8 +593,8 @@ export function AgentWorkspace({ authBaseUrl }: { authBaseUrl?: string }) {
             <div className="agent-greeting">
               <Image className="agent-greeting-mark" src="/infinity-coders-logo.png" alt="" aria-hidden="true" width={86} height={86} />
               <p className="agent-eyebrow">YOUR CAREER, CLEARLY TOLD</p>
-              <h1>Let&apos;s build your<br /><span>next opportunity.</span></h1>
-              <p className="agent-intro">I&apos;m your portfolio partner. Upload your resume and a photo, add any direction you like, and I&apos;ll turn your experience into a polished, shareable portfolio.</p>
+              <h1>INFINITY CODERS AI</h1>
+              <p className="agent-intro">Let&apos;s build your next opportunity. I&apos;m your portfolio partner. Upload your resume and a photo, add any direction you like, and I&apos;ll turn your experience into a polished, shareable portfolio.</p>
             </div>
 
             {candidate && <AdministratorRoster />}
