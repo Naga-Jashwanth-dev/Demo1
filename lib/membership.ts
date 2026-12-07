@@ -1,7 +1,7 @@
-import { and, eq, gt, lt, sql } from 'drizzle-orm'
+import { and, count, eq, gte, gt, lt, sql } from 'drizzle-orm'
 import { canAccessAdmin } from '@/lib/auth/admin-policy'
 import { db } from '@/lib/db'
-import { membershipPlans, memberships, membershipUsage } from '@/lib/db/schema'
+import { membershipPlans, memberships, membershipUsage, resumes } from '@/lib/db/schema'
 import type { BillingInterval, MembershipMetric, MembershipPlanView, MembershipStatus, MembershipSummary, MembershipUsageView, PlanCode } from '@/lib/membership-types'
 
 export type MembershipAccountIdentity = {
@@ -75,12 +75,18 @@ async function getUsageForUser(userId: string): Promise<MembershipUsageView> {
     .from(membershipUsage)
     .where(and(eq(membershipUsage.userId, userId), eq(membershipUsage.periodStart, getMembershipPeriodStart())))
 
+  const [resumeCount] = await db
+    .select({ total: count() })
+    .from(resumes)
+    .where(and(eq(resumes.ownerUserId, userId), gte(resumes.createdAt, new Date(`${getMembershipPeriodStart()}T00:00:00.000Z`))))
+
   const usage = zeroUsage()
   for (const row of rows) {
     if (Object.hasOwn(usagePropertyByMetric, row.metric)) {
       usage[usagePropertyByMetric[row.metric as MembershipMetric]] = row.usageCount
     }
   }
+  usage.resumeGenerations = Math.max(usage.resumeGenerations, Number(resumeCount?.total ?? 0))
   return usage
 }
 
@@ -161,6 +167,24 @@ export async function getMembershipDashboard(account: MembershipAccountIdentity)
     membership: context.membership,
     plans: plans.map(toPlanView),
   } as const
+}
+
+export async function synchronizeSavedResumeUsage(userId: string) {
+  const periodStart = getMembershipPeriodStart()
+  const [resumeCount] = await db
+    .select({ total: count() })
+    .from(resumes)
+    .where(and(eq(resumes.ownerUserId, userId), gte(resumes.createdAt, new Date(`${periodStart}T00:00:00.000Z`))))
+
+  await db.insert(membershipUsage)
+    .values({ userId, periodStart, metric: 'resume_generations', usageCount: Number(resumeCount?.total ?? 0) })
+    .onConflictDoUpdate({
+      target: [membershipUsage.userId, membershipUsage.periodStart, membershipUsage.metric],
+      set: {
+        usageCount: sql`GREATEST(${membershipUsage.usageCount}, EXCLUDED.usage_count)`,
+        updatedAt: new Date(),
+      },
+    })
 }
 
 export async function reserveMonthlyUsage(userId: string, metric: MembershipMetric, limit: number) {

@@ -4,6 +4,7 @@ import { z } from 'zod'
 import { canAccessAdmin } from '@/lib/auth/admin-policy'
 import { getCurrentAccount } from '@/lib/auth/admin'
 import { isSameOriginRequest } from '@/lib/membership-billing'
+import { getFeatureUpgradeMessage, getMembershipContext, getUsageLimitMessage, releaseMonthlyUsage, reserveMonthlyUsage, synchronizeSavedResumeUsage } from '@/lib/membership'
 import { db } from '@/lib/db'
 import { authUsers, resumes } from '@/lib/db/schema'
 import { calculateKeywordCoverage, resumeContentSchema } from '@/lib/resume-builder'
@@ -68,7 +69,24 @@ export async function POST(request: Request) {
 
   const isAdmin = canAccessAdmin(current.account)
   const ownerUserId = isAdmin ? parsed.data.ownerUserId ?? current.account.id : current.account.id
+  let usageReserved = false
   try {
+    if (!isAdmin) {
+      const membershipContext = await getMembershipContext(current.account)
+      if (!membershipContext.isAdmin) {
+        const plan = membershipContext.membership.plan
+        if (plan.monthlyResumeLimit <= 0) {
+          return NextResponse.json({ error: getFeatureUpgradeMessage(plan.code, 'Resume builder') }, { status: 403 })
+        }
+        await synchronizeSavedResumeUsage(current.account.id)
+        const reservation = await reserveMonthlyUsage(current.account.id, 'resume_generations', plan.monthlyResumeLimit)
+        if (!reservation.allowed) {
+          return NextResponse.json({ error: getUsageLimitMessage(plan.code, 'resume builds', plan.monthlyResumeLimit) }, { status: 429 })
+        }
+        usageReserved = true
+      }
+    }
+
     const [saved] = await db.insert(resumes).values({
       ownerUserId,
       createdByUserId: current.account.id,
@@ -79,6 +97,7 @@ export async function POST(request: Request) {
     }).returning()
     return NextResponse.json({ resume: saved }, { status: 201 })
   } catch (error) {
+    if (usageReserved) await releaseMonthlyUsage(current.account.id, 'resume_generations').catch(() => undefined)
     console.error('Resume could not be saved:', error)
     return NextResponse.json({ error: 'Resume could not be saved. Please try again.' }, { status: 500 })
   }

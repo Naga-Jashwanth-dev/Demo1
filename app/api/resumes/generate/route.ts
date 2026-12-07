@@ -7,7 +7,7 @@ import { canAccessAdmin } from '@/lib/auth/admin-policy'
 import { isSameOriginRequest } from '@/lib/membership-billing'
 import { getGroqModel } from '@/lib/ai/groq'
 import { db } from '@/lib/db'
-import { getFeatureUpgradeMessage, getMembershipContext, getUsageLimitMessage, releaseMonthlyUsage, reserveMonthlyUsage } from '@/lib/membership'
+import { getFeatureUpgradeMessage, getMembershipContext, getUsageLimitMessage } from '@/lib/membership'
 import { authUsers } from '@/lib/db/schema'
 import { extractResumeText } from '@/lib/resume-parser'
 import { getResumeFileExtension } from '@/lib/resume-file-types'
@@ -23,7 +23,6 @@ export async function POST(request: Request) {
   if (!current.authenticated || !current.account?.id) return NextResponse.json({ error: 'Sign in to generate a resume.' }, { status: 401 })
   if (!isSameOriginRequest(request)) return NextResponse.json({ error: 'Request origin is not allowed.' }, { status: 403 })
 
-  let resumeUsageReserved = false
   try {
     const form = await request.formData()
     const resume = form.get('resume')
@@ -66,11 +65,9 @@ export async function POST(request: Request) {
       if (plan.monthlyResumeLimit <= 0) {
         return NextResponse.json({ error: getFeatureUpgradeMessage(plan.code, 'Resume generation') }, { status: 403 })
       }
-      const reservation = await reserveMonthlyUsage(current.account.id, 'resume_generations', plan.monthlyResumeLimit)
-      if (!reservation.allowed) {
+      if (membershipContext.membership.usage.resumeGenerations >= plan.monthlyResumeLimit) {
         return NextResponse.json({ error: getUsageLimitMessage(plan.code, 'resume builds', plan.monthlyResumeLimit) }, { status: 429 })
       }
-      resumeUsageReserved = true
     }
 
     const { output } = await generateText({
@@ -97,7 +94,6 @@ export async function POST(request: Request) {
       jobDescription: jobDescription || null,
     })
   } catch (error) {
-    if (resumeUsageReserved) await releaseMonthlyUsage(current.account.id, 'resume_generations').catch(() => undefined)
     console.error('Resume generation failed:', {
       name: error instanceof Error ? error.name : 'UnknownError',
       message: error instanceof Error ? error.message : 'Unknown error',
