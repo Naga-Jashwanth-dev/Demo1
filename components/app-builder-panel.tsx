@@ -88,7 +88,7 @@ export function AppBuilderPanel({ isSignedIn }: { isSignedIn: boolean }) {
   const currentApp = selectedData?.app ?? apps.find((app) => app.id === selectedId) ?? null
   const isWorking = currentApp?.status === 'generating' || currentApp?.status === 'deploying'
   const statusText = currentApp?.status === 'generating'
-    ? 'v0 is building your app'
+    ? 'INFINITY CODERS AI is Building your App'
     : currentApp?.status === 'deploying'
       ? 'Infinity Coders AI deployment is Building'
       : currentApp?.status === 'ready'
@@ -101,14 +101,14 @@ export function AppBuilderPanel({ isSignedIn }: { isSignedIn: boolean }) {
     <section className="dashboard-option-panel app-builder-panel" aria-labelledby="dashboard-option-title">
       <div className="dashboard-option-icon"><WandSparkles aria-hidden="true" size={22} /></div>
       <p className="agent-eyebrow">FROM IDEA TO LIVE APP</p>
-      <h1 id="dashboard-option-title">App Builder</h1>
-      <p className="dashboard-option-description">Describe a website, application, or AI agent. v0 builds it, Vercel deploys it, and your shareable link stays in your library.</p>
+      <h1 id="dashboard-option-title">APP BUILDER AGENT</h1>
+      <p className="dashboard-option-description">Describe a website, application, or AI agent. INFINITY CODERS AI builds it, INFINITY CODERS AI deploys it, and your shareable link stays in your library.</p>
 
       {!isSignedIn && <p className="app-builder-signin" role="status">Sign in to build apps and keep their shareable links in your library. <a href="/login">Sign in or create an account</a></p>}
       <form className="app-builder-form" onSubmit={createApp}>
         <label className="app-builder-label" htmlFor="app-builder-title">Project name <span>Optional</span></label>
         <input id="app-builder-title" className="app-builder-title-input" value={title} onChange={(event) => setTitle(event.target.value)} maxLength={100} placeholder="e.g. Studio booking site" disabled={submitting || !isSignedIn} />
-        <label className="app-builder-label" htmlFor="app-builder-prompt">What Should Infinity Coders AI to Build</label>
+        <label className="app-builder-label" htmlFor="app-builder-prompt">What should INFINITY CODERS AI build?</label>
         <textarea id="app-builder-prompt" className="app-builder-prompt-input" value={prompt} onChange={(event) => setPrompt(event.target.value)} minLength={20} maxLength={12000} required rows={5} placeholder="Describe the audience, purpose, key features, and visual direction…" disabled={submitting || !isSignedIn} />
         <div className="app-builder-form-footer">
           <span>{prompt.length}/12,000 characters</span>
