@@ -45,13 +45,28 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: 'That photo is not a supported JPG, PNG, or WebP image. Choose another photo and try again.' }, { status: 400 })
     }
 
-    const pathname = createPortfolioPortraitPath(user.id, portraitMimeType)
-    const blob = await put(pathname, portrait, {
-      access: 'public',
-      addRandomSuffix: false,
-      contentType: portraitMimeType,
-    })
+    if (!process.env.BLOB_READ_WRITE_TOKEN?.trim()) {
+      return NextResponse.json({ error: 'Portrait storage is temporarily unavailable. Please try again later.' }, { status: 503 })
+    }
 
+    const pathname = createPortfolioPortraitPath(user.id, portraitMimeType)
+    let blob: Awaited<ReturnType<typeof put>> | undefined
+    for (let attempt = 0; attempt < 3; attempt += 1) {
+      try {
+        blob = await put(pathname, portrait, {
+          access: 'public',
+          addRandomSuffix: false,
+          allowOverwrite: true,
+          contentType: portraitMimeType,
+        })
+        break
+      } catch (error) {
+        if (attempt === 2) throw error
+        await new Promise((resolve) => setTimeout(resolve, 250 * 2 ** attempt))
+      }
+    }
+
+    if (!blob) throw new Error('Portfolio portrait upload did not return a stored file.')
     return NextResponse.json({ portraitPath: blob.pathname }, { status: 201 })
   } catch (error) {
     console.error('Portfolio portrait upload failed:', error instanceof Error ? error.name : 'UnknownError')
