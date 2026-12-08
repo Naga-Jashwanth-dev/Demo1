@@ -428,6 +428,9 @@
 .dashboard-library-visibility { flex:0 0 auto; }
 .dashboard-library-visibility:disabled { opacity:.6; cursor:wait; }
 .agent-topbar { height:60px; flex:0 0 60px; display:flex; align-items:center; gap:8px; padding:0 34px; border-bottom:1px solid #303238; }
+.agent-home-button { display:grid; flex:0 0 32px; width:32px; height:32px; place-items:center; padding:0; border:1px solid #383a40; border-radius:8px; color:#c6c8cd; background:transparent; cursor:pointer; }
+.agent-home-button:hover { color:#f1f2f4; background:#292b30; }
+.agent-home-button:focus-visible { outline:2px solid #b8c0ce; outline-offset:2px; }
 .agent-model-select { display:flex; align-items:center; gap:7px; color:#e2e4e8; font-size:13px; font-weight:600; }
 .agent-model-select svg { color:#858992; }
 .agent-topbar-right { display:flex; align-items:center; gap:7px; margin-left:auto; color:#858992; font-size:11px; }
@@ -2106,7 +2109,7 @@
   .agent-shell :is(input:not([type='checkbox']):not([type='radio']):not([type='file']),select,textarea),
   .login-shell :is(input:not([type='checkbox']):not([type='radio']):not([type='file']),select,textarea) { font-size:16px; }
 
-  .agent-menu-button,.agent-close-menu,.agent-profile-menu-button,.agent-profile-dialog-close,
+  .agent-menu-button,.agent-home-button,.agent-close-menu,.agent-profile-menu-button,.agent-profile-dialog-close,
   .agent-sign-in-link,.agent-sign-out-button,.agent-membership-shortcut,.agent-attach-button,
   .chatbot-header-action,.chatbot-new-chat,.chatbot-tool-button,
   .chatbot-send-button,.chatbot-copy,.chatbot-image-action,.chatbot-attached-file button,

@@ -24,6 +24,7 @@ import {
   CircleUserRound,
   FileText,
   Globe2,
+  House,
   ImagePlus,
   Link2,
   LoaderCircle,
@@ -603,6 +604,13 @@ export function AgentWorkspace({ authBaseUrl }: { authBaseUrl?: string }) {
             aria-expanded={mobileMenu}
             onClick={() => setMobileMenu((isOpen) => !isOpen)}
           ><PanelLeft size={19} /></button>
+          <button
+            className="agent-home-button"
+            type="button"
+            aria-label="Go to home dashboard"
+            title="Home"
+            onClick={() => selectDashboardOption('home')}
+          ><House size={18} aria-hidden="true" /></button>
           <div className="agent-model-select">INFINITY CODERS</div>
           <div className="agent-topbar-right"><span className="agent-status-dot" /> <span>AI workspace</span></div>
           {candidate && accountProfileData?.profile.isAdmin === false && (
@@ -639,7 +647,10 @@ export function AgentWorkspace({ authBaseUrl }: { authBaseUrl?: string }) {
                     <button
                       type="button"
                       role="menuitem"
-                      onClick={() => { setProfileMenuOpen(false); selectDashboardOption('home') }}
+                      onClick={() => {
+                        setProfileMenuOpen(false)
+                        selectDashboardOption('home')
+                      }}
                     >Dashboard</button>
                   </div>
                 )}
