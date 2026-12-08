@@ -644,7 +644,15 @@ export function AgentWorkspace({ authBaseUrl }: { authBaseUrl?: string }) {
                       role="menuitem"
                       onClick={() => { setProfileMenuOpen(false); setProfileImage(null); setProfileSaveError(''); setProfileSaveMessage(''); setProfileDialogOpen(true) }}
                     >Profile settings</button>
-                    <a href="/" role="menuitem">Dashboard</a>
+                    <button
+                      type="button"
+                      role="menuitem"
+                      onClick={() => {
+                        setProfileMenuOpen(false)
+                        selectDashboardOption('home')
+                        setMobileMenu(true)
+                      }}
+                    >Dashboard</button>
                   </div>
                 )}
               </div>
