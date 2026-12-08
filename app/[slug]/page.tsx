@@ -3,6 +3,7 @@ import { notFound } from 'next/navigation'
 import { PortfolioTemplate } from '@/components/portfolio-template'
 import { db } from '@/lib/db'
 import { portfolios } from '@/lib/db/schema'
+import { productionPortfolioOrigin } from '@/lib/portfolio-origin'
 import { and, eq } from 'drizzle-orm'
 
 export const dynamic = 'force-dynamic'
@@ -16,7 +17,19 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     .from(portfolios)
     .where(and(eq(portfolios.slug, slug), eq(portfolios.published, true)))
     .limit(1)
-  return profile ? { title: `${profile.name} — Portfolio`, description: profile.title } : { title: 'Portfolio not found' }
+  return profile
+    ? {
+        title: `${profile.name} — Portfolio`,
+        description: profile.title,
+        alternates: { canonical: `/${encodeURIComponent(slug)}` },
+        openGraph: {
+          title: `${profile.name} — Portfolio`,
+          description: profile.title,
+          url: `${productionPortfolioOrigin}/${encodeURIComponent(slug)}`,
+          type: 'profile',
+        },
+      }
+    : { title: 'Portfolio not found' }
 }
 
 export default async function PortfolioPage({ params }: Props) {

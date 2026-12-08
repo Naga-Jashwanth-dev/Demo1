@@ -1,10 +1,12 @@
 import { Analytics } from '@vercel/analytics/next'
 import type { Metadata, Viewport } from 'next'
 import { AppLoadingGate } from '@/components/app-loading-gate'
+import { productionPortfolioOrigin } from '@/lib/portfolio-origin'
 import '../node_modules/katex/dist/katex.min.css'
 import './globals.css'
 
 export const metadata: Metadata = {
+  metadataBase: new URL(productionPortfolioOrigin),
   title: 'Infinity Coders — AI Portfolio & Workspace',
   description: 'Infinity Coders AI helps you build a polished portfolio and work with AI across visual media, audio, video, software development, and documents.',
   openGraph: {
@@ -39,18 +41,18 @@ export default function RootLayout({
               '@graph': [
                 {
                   '@type': 'Organization',
-                  '@id': 'https://infinitycoders-ai.cv/#organization',
+                  '@id': `${productionPortfolioOrigin}/#organization`,
                   name: 'Infinity Coders',
                   alternateName: 'INFINITY CODERS AI',
-                  url: 'https://infinitycoders-ai.cv',
+                  url: productionPortfolioOrigin,
                 },
                 {
                   '@type': 'WebSite',
-                  '@id': 'https://infinitycoders-ai.cv/#website',
+                  '@id': `${productionPortfolioOrigin}/#website`,
                   name: 'Infinity Coders',
                   alternateName: 'INFINITY CODERS AI',
-                  url: 'https://infinitycoders-ai.cv',
-                  publisher: { '@id': 'https://infinitycoders-ai.cv/#organization' },
+                  url: productionPortfolioOrigin,
+                  publisher: { '@id': `${productionPortfolioOrigin}/#organization` },
                 },
               ],
             }),

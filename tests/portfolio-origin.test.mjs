@@ -42,6 +42,16 @@ test('generates an absolute portfolio URL from the public deployment origin', ()
   )
 })
 
+test('generates production portfolio links on the branded HTTPS domain', () => {
+  assert.equal(
+    getPublicPortfolioUrl('candidate-123', 'https://demo1.vercel.app/api/portfolios', {
+      VERCEL_ENV: 'production',
+      VERCEL_PROJECT_PRODUCTION_URL: 'demo1.vercel.app',
+    }),
+    'https://www.infinitycoders-ai.cv/candidate-123',
+  )
+})
+
 test('does not publish local portfolio links', () => {
   assert.equal(getPublicPortfolioOrigin('http://localhost:3000/api/portfolios'), null)
   assert.equal(getPublicPortfolioUrl('candidate-123', 'http://localhost:3000/api/portfolios'), null)

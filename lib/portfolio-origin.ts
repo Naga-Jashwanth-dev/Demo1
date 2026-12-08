@@ -1,4 +1,4 @@
-const productionPortfolioOrigin = 'https://www.infinitycoders-ai.cv'
+export const productionPortfolioOrigin = 'https://www.infinitycoders-ai.cv'
 
 export function getPublicPortfolioUrl(
   slug: string,
