@@ -241,7 +241,6 @@ export function AgentWorkspace({ authBaseUrl }: { authBaseUrl?: string }) {
   const [uploadedPortrait, setUploadedPortrait] = useState<{ file: File; path: string } | null>(null)
   const [note, setNote] = useState('')
   const [themeColor, setThemeColor] = useState(defaultPortfolioColor)
-  const [isChoosingTheme, setIsChoosingTheme] = useState(false)
   const [loading, setLoading] = useState(false)
   const [generationSeconds, setGenerationSeconds] = useState(0)
   const [error, setError] = useState('')
@@ -377,18 +376,19 @@ export function AgentWorkspace({ authBaseUrl }: { authBaseUrl?: string }) {
     if (!isSupportedPortfolioPortraitFile(portrait)) {
       return setError(`Choose a JPG, PNG, or WebP portrait up to ${portfolioPortraitSourceMaxBytes / (1024 * 1024)} MB.`)
     }
-    const requestedPalette = /\b(color|colour|theme|palette|template style|red|blue|green|yellow|orange|purple|pink|black|white|teal|gold)\b/i.test(note)
     const requestedPreset = portfolioColorPresets.find((preset) => new RegExp(`\\b${preset.name}\\b`, 'i').test(note))
     const requestedHex = note.match(/#[\da-fA-F]{6}/)?.[0]
-    if (!isChoosingTheme && requestedPalette && !requestedPreset && !requestedHex) {
-      setIsChoosingTheme(true)
-      setError('Choose a portfolio accent, then send again to generate your portfolio.')
-      return
-    }
-    const finalThemeColor = requestedPreset?.color || requestedHex || themeColor
+    const requestedColorWords = [
+      { pattern: /\b(?:blue|teal|cyan|ocean)\b/i, color: '#2f6f78' },
+      { pattern: /\b(?:green|forest|sage)\b/i, color: '#4d7554' },
+      { pattern: /\b(?:purple|plum|pink|magenta)\b/i, color: '#8a5378' },
+      { pattern: /\b(?:indigo|navy)\b/i, color: '#5b62a8' },
+      { pattern: /\b(?:red|orange|gold|yellow|terracotta)\b/i, color: '#b85e42' },
+    ]
+    const requestedColor = requestedColorWords.find(({ pattern }) => pattern.test(note))?.color
+    const finalThemeColor = requestedPreset?.color || requestedHex || requestedColor || themeColor
     if (!portfolioColorPattern.test(finalThemeColor)) return setError('Enter a valid 6-digit hex color, such as #b85e42.')
     setThemeColor(finalThemeColor)
-    setIsChoosingTheme(false)
     setLoading(true)
     const form = new FormData()
     form.set('resume', resume)
@@ -550,7 +550,6 @@ export function AgentWorkspace({ authBaseUrl }: { authBaseUrl?: string }) {
     setUploadedPortrait(null)
     setNote('')
     setThemeColor(defaultPortfolioColor)
-    setIsChoosingTheme(false)
     setError('')
     setVisibilityError('')
     setDownloadError('')
@@ -813,10 +812,10 @@ export function AgentWorkspace({ authBaseUrl }: { authBaseUrl?: string }) {
 
             <form className="agent-composer" onSubmit={createPortfolio}>
               <textarea ref={inputRef} value={note} onChange={(event) => setNote(event.target.value)} placeholder="What would you like your portfolio to highlight? (optional)" aria-label="Portfolio instructions" rows={2} disabled={loading || !candidate} />
-              {isChoosingTheme && <div className="agent-theme-picker">
+              <div className="agent-theme-picker">
                 <div className="agent-theme-picker-copy">
-                  <strong>Choose your portfolio color</strong>
-                  <span>Select an accent, then send again. Skip this by removing the color request to use the default theme.</span>
+                  <strong>Portfolio accent</strong>
+                  <span>Color requests in your prompt are applied automatically. You can also choose an accent here.</span>
                 </div>
                 <div className="agent-theme-picker-controls">
                   <ToggleGroup
@@ -868,7 +867,7 @@ export function AgentWorkspace({ authBaseUrl }: { authBaseUrl?: string }) {
                     />
                   </label>
                 </div>
-              </div>}
+              </div>
               {(resume || portrait) && <div className="agent-attachments">{resume && <div className="agent-file-pill"><FileText size={15} /><span>{resume.name}</span><button type="button" aria-label="Remove resume" onClick={() => { setResume(null); if (resumeRef.current) resumeRef.current.value = '' }}><X size={14} /></button></div>}{portrait && <div className="agent-file-pill"><ImagePlus size={15} /><span>{portrait.name}</span><button type="button" aria-label="Remove portrait" onClick={() => { setPortrait(null); setUploadedPortrait(null); if (portraitRef.current) portraitRef.current.value = '' }}><X size={14} /></button></div>}</div>}
               <div className="agent-composer-toolbar">
                 <div className="agent-upload-actions">
