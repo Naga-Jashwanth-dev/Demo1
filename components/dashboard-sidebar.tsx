@@ -1,7 +1,7 @@
 'use client'
 
 import Image from 'next/image'
-import { BadgeCheck, Clock3, FileText, Image as ImageIcon, Library, Pin, SquarePen, Trash2, UserRound, WandSparkles, X } from 'lucide-react'
+import { BadgeCheck, Clock3, FileText, House, Image as ImageIcon, Library, Pin, SquarePen, Trash2, UserRound, WandSparkles, X } from 'lucide-react'
 import { useState } from 'react'
 import useSWR from 'swr'
 import type { MembershipSummary } from '@/lib/membership-types'
@@ -19,6 +19,7 @@ async function fetchChatHistory(url: string): Promise<ChatHistoryResponse> {
 }
 
 const navigationOptions = [
+  { id: 'home', label: 'Home', icon: House },
   { id: 'new-chat', label: 'AI CHATBOT', icon: SquarePen },
   { id: 'resume-builder', label: 'Resume Builder', icon: FileText },
   { id: 'portfolio', label: 'Portfolio Builder', icon: UserRound },
