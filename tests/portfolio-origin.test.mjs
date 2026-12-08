@@ -21,24 +21,24 @@ test('uses the branded agent domain for production deployment URLs', () => {
   )
 })
 
-test('keeps preview portfolio links on the preview deployment', () => {
+test('always uses the public branded origin instead of deployment or forwarded hosts', () => {
   assert.equal(
     getPublicPortfolioOrigin('https://demo1-git-feature.vercel.app/api/portfolios', {
       VERCEL_ENV: 'preview',
       VERCEL_URL: 'demo1-git-feature.vercel.app',
       VERCEL_PROJECT_PRODUCTION_URL: 'demo1.vercel.app',
     }),
-    'https://demo1-git-feature.vercel.app',
+    'https://www.infinitycoders-ai.cv',
   )
 })
 
-test('generates an absolute portfolio URL from the public deployment origin', () => {
+test('generates a stable public portfolio URL from any deployed network origin', () => {
   assert.equal(
     getPublicPortfolioUrl('candidate-123', 'https://demo1-git-feature.vercel.app/api/portfolios', {
       VERCEL_ENV: 'preview',
       VERCEL_URL: 'demo1-git-feature.vercel.app',
     }),
-    'https://demo1-git-feature.vercel.app/candidate-123',
+    'https://www.infinitycoders-ai.cv/candidate-123',
   )
 })
 
