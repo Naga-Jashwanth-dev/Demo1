@@ -6,6 +6,7 @@ import useSWR from 'swr'
 import { AdministratorRoster } from '@/components/administrator-roster'
 import { ChatbotMarkdown } from '@/components/chatbot-markdown'
 import { parsePendingActionsMarker, type PendingChatAction } from '@/lib/chat-action-approval'
+import { readAgentResponse } from '@/lib/chat-response'
 import { getDocumentGenerationFormat } from '@/lib/chat-document-intent'
 import { detectSpeechLocale } from '@/lib/speech-language'
 import type { MembershipSummary } from '@/lib/membership-types'
@@ -298,8 +299,6 @@ export function ChatbotAgent({
         void refreshActivity().catch(() => undefined)
         return
       }
-      if (!response.body) throw new Error('The assistant could not reply. Please try again.')
-
       const savedConversationId = response.headers.get('X-Conversation-Id')
       if (savedConversationId) setConversationId(savedConversationId)
       const savedUserMessageId = response.headers.get('X-User-Message-Id')
@@ -308,17 +307,9 @@ export function ChatbotAgent({
         setMessages((current) => current.map((message) => message.id === optimisticUserMessageId ? { ...message, id: savedUserMessageId } : message))
       }
 
-      const reader = response.body.getReader()
-      const decoder = new TextDecoder()
-      let answer = ''
-
-      while (true) {
-        const { done, value } = await reader.read()
-        if (done) break
-        answer += decoder.decode(value, { stream: true })
-        setMessages((current) => current.map((message) => message.id === assistantId ? { ...message, content: answer } : message))
-      }
-      answer += decoder.decode()
+      const answer = await readAgentResponse(response, (streamedAnswer) => {
+        setMessages((current) => current.map((message) => message.id === assistantId ? { ...message, content: streamedAnswer } : message))
+      })
       if (!answer.trim()) throw new Error('The assistant returned an empty reply. Please try again.')
       const actionMessage = parsePendingActionsMarker(answer)
       setMessages((current) => current.map((message) => message.id === assistantId

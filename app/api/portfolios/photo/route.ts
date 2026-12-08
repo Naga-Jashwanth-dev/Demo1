@@ -4,7 +4,7 @@ import { getAuth } from '@/lib/auth/server'
 import { createPortfolioPortraitPath } from '@/lib/portfolio-photo-path'
 import { isSameOriginRequest } from '@/lib/membership-billing'
 import { getFeatureUpgradeMessage, getMembershipContext } from '@/lib/membership'
-import { portfolioPortraitMaxBytes, portfolioPortraitMimeTypes } from '@/lib/portfolio-upload-limits'
+import { getPortfolioPortraitMimeType, portfolioPortraitMaxBytes } from '@/lib/portfolio-upload-limits'
 
 export const runtime = 'nodejs'
 export const dynamic = 'force-dynamic'
@@ -36,18 +36,20 @@ export async function POST(request: Request) {
     }
 
     const portrait = form.get('portrait')
-    if (!(portrait instanceof File)
-      || !portfolioPortraitMimeTypes.includes(portrait.type as (typeof portfolioPortraitMimeTypes)[number])
-      || portrait.size === 0
-      || portrait.size > portfolioPortraitMaxBytes) {
-      return NextResponse.json({ error: 'Choose a JPG, PNG, or WebP portrait up to 3 MB.' }, { status: 400 })
+    if (!(portrait instanceof File) || portrait.size === 0 || portrait.size > portfolioPortraitMaxBytes) {
+      return NextResponse.json({ error: 'Choose a JPG, PNG, or WebP portrait up to 3 MB after optimization.' }, { status: 400 })
     }
 
-    const pathname = createPortfolioPortraitPath(user.id, portrait.type)
+    const portraitMimeType = getPortfolioPortraitMimeType(new Uint8Array(await portrait.arrayBuffer()))
+    if (!portraitMimeType) {
+      return NextResponse.json({ error: 'That photo is not a supported JPG, PNG, or WebP image. Choose another photo and try again.' }, { status: 400 })
+    }
+
+    const pathname = createPortfolioPortraitPath(user.id, portraitMimeType)
     const blob = await put(pathname, portrait, {
       access: 'public',
       addRandomSuffix: false,
-      contentType: portrait.type,
+      contentType: portraitMimeType,
     })
 
     return NextResponse.json({ portraitPath: blob.pathname }, { status: 201 })
