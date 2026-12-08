@@ -13,9 +13,19 @@ const loadingMessages = [
   'Almost Ready...',
 ]
 
+const bypassLoadingPaths = [
+  '/terms-and-conditions',
+  '/privacy-policy',
+  '/refund-policy',
+  '/cancellation-policy',
+  '/login',
+  '/auth/callback',
+  '/reset-password',
+]
+
 export function AppLoadingGate({ children }: { children: ReactNode }) {
   const pathname = usePathname()
-  const isLegalPolicyPage = ['/terms-and-conditions', '/privacy-policy', '/refund-policy', '/cancellation-policy'].includes(pathname)
+  const shouldBypassLoading = bypassLoadingPaths.includes(pathname)
   const [isReady, setIsReady] = useState(false)
   const [messageIndex, setMessageIndex] = useState(0)
   const [hasLoadIssue, setHasLoadIssue] = useState(false)
@@ -118,11 +128,11 @@ export function AppLoadingGate({ children }: { children: ReactNode }) {
 
   return (
     <>
-      <div className={`app-loading-content${isReady || isLegalPolicyPage ? ' app-loading-content--ready' : ''}`}>
+      <div className={`app-loading-content${isReady || shouldBypassLoading ? ' app-loading-content--ready' : ''}`}>
         {children}
       </div>
       <div
-        className={`app-loading-screen${isReady || isLegalPolicyPage ? ' app-loading-screen--dismissed' : ''}`}
+        className={`app-loading-screen${isReady || shouldBypassLoading ? ' app-loading-screen--dismissed' : ''}`}
       >
         <div className="app-loading-card">
           <div className="app-loading-logo-shell">
