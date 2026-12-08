@@ -13,7 +13,7 @@ import { MembershipDashboard } from '@/components/membership-dashboard'
 import { AdministratorRoster } from '@/components/administrator-roster'
 import { LegalPolicyLinks } from '@/components/legal-policy-page'
 import type { MembershipMetric, MembershipResponse } from '@/lib/membership-types'
-import { portfolioPortraitMaxBytes, portfolioPortraitMimeTypes, portfolioResumeMaxBytes } from '@/lib/portfolio-upload-limits'
+import { isSupportedPortfolioPortraitFile, portfolioPortraitMaxBytes, portfolioPortraitSourceMaxBytes, portfolioResumeMaxBytes } from '@/lib/portfolio-upload-limits'
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
 import useSWR from 'swr'
 import {
@@ -85,8 +85,63 @@ type Portfolio = {
   highlights: Array<{ title: string; evidence: string }>
 }
 
-const supportedPortraitTypes = new Set<string>(portfolioPortraitMimeTypes)
 const resumeFileAccept = supportedResumeExtensions.map((extension) => `.${extension}`).join(',')
+
+function canvasToJpegBlob(canvas: HTMLCanvasElement, quality: number) {
+  if (typeof canvas.toBlob === 'function') {
+    return new Promise<Blob>((resolve, reject) => {
+      canvas.toBlob((blob) => blob ? resolve(blob) : reject(new Error('This photo could not be optimized. Try another JPG, PNG, or WebP image.')), 'image/jpeg', quality)
+    })
+  }
+
+  const dataUrl = canvas.toDataURL('image/jpeg', quality)
+  const binary = atob(dataUrl.slice(dataUrl.indexOf(',') + 1))
+  const bytes = Uint8Array.from(binary, (character) => character.charCodeAt(0))
+  return Promise.resolve(new Blob([bytes], { type: 'image/jpeg' }))
+}
+
+async function optimizePortfolioPortrait(file: File) {
+  const objectUrl = URL.createObjectURL(file)
+  const image = new window.Image()
+  image.crossOrigin = 'anonymous'
+
+  try {
+    await new Promise<void>((resolve, reject) => {
+      image.onload = () => resolve()
+      image.onerror = () => reject(new Error('This photo could not be opened. Choose a JPG, PNG, or WebP image.'))
+      image.src = objectUrl
+    })
+
+    if (!image.naturalWidth || !image.naturalHeight) throw new Error('This photo could not be opened. Choose a different image.')
+
+    let scale = Math.min(1, 1800 / Math.max(image.naturalWidth, image.naturalHeight))
+    let quality = 0.88
+
+    for (let attempt = 0; attempt < 6; attempt += 1) {
+      const canvas = document.createElement('canvas')
+      canvas.width = Math.max(1, Math.round(image.naturalWidth * scale))
+      canvas.height = Math.max(1, Math.round(image.naturalHeight * scale))
+      const context = canvas.getContext('2d', { alpha: false })
+      if (!context) throw new Error('This photo could not be optimized in your browser. Choose a smaller image.')
+      context.fillStyle = '#fff'
+      context.fillRect(0, 0, canvas.width, canvas.height)
+      context.drawImage(image, 0, 0, canvas.width, canvas.height)
+
+      const blob = await canvasToJpegBlob(canvas, quality)
+      if (blob.size <= portfolioPortraitMaxBytes) {
+        const baseName = file.name.replace(/\.[^.]*$/, '') || 'portfolio-portrait'
+        return new File([blob], `${baseName}.jpg`, { type: 'image/jpeg', lastModified: Date.now() })
+      }
+
+      scale *= 0.82
+      quality = Math.max(0.58, quality - 0.06)
+    }
+
+    throw new Error('This photo is too large to optimize. Choose a smaller image and try again.')
+  } finally {
+    URL.revokeObjectURL(objectUrl)
+  }
+}
 
 const prompts = [
   'Turn my experience into a portfolio',
@@ -319,8 +374,8 @@ export function AgentWorkspace({ authBaseUrl }: { authBaseUrl?: string }) {
     if (!candidate) return setError('Sign in or create an account before saving a portfolio.')
     if (!resume) return setError('Add a resume document so I can build from your real experience.')
     if (!portrait) return setError('Add a profile photo for your portfolio.')
-    if (!supportedPortraitTypes.has(portrait.type) || portrait.size === 0 || portrait.size > portfolioPortraitMaxBytes) {
-      return setError('Choose a JPG, PNG, or WebP portrait that is 3 MB or smaller.')
+    if (!isSupportedPortfolioPortraitFile(portrait)) {
+      return setError(`Choose a JPG, PNG, or WebP portrait up to ${portfolioPortraitSourceMaxBytes / (1024 * 1024)} MB.`)
     }
     const requestedPalette = /\b(color|colour|theme|palette|template style|red|blue|green|yellow|orange|purple|pink|black|white|teal|gold)\b/i.test(note)
     const requestedPreset = portfolioColorPresets.find((preset) => new RegExp(`\\b${preset.name}\\b`, 'i').test(note))
@@ -343,7 +398,8 @@ export function AgentWorkspace({ authBaseUrl }: { authBaseUrl?: string }) {
       let portraitPath = uploadedPortrait?.file === portrait ? uploadedPortrait.path : ''
       if (!portraitPath) {
         const portraitForm = new FormData()
-        portraitForm.set('portrait', portrait)
+        const portraitToUpload = portrait.size > portfolioPortraitMaxBytes ? await optimizePortfolioPortrait(portrait) : portrait
+        portraitForm.set('portrait', portraitToUpload)
         const portraitResponse = await fetch('/api/portfolios/photo', {
           method: 'POST',
           credentials: 'same-origin',
@@ -817,7 +873,7 @@ export function AgentWorkspace({ authBaseUrl }: { authBaseUrl?: string }) {
               <div className="agent-composer-toolbar">
                 <div className="agent-upload-actions">
                   <button className="agent-attach-button" type="button" onClick={() => resumeRef.current?.click()} disabled={!candidate}><Plus size={16} /> Add resume</button>
-                  <button className="agent-attach-button" type="button" onClick={() => portraitRef.current?.click()} disabled={!candidate} title="JPG, PNG, or WebP up to 3 MB"><ImagePlus size={15} /> Add photo</button>
+                  <button className="agent-attach-button" type="button" onClick={() => portraitRef.current?.click()} disabled={!candidate} title={`JPG, PNG, or WebP up to ${portfolioPortraitSourceMaxBytes / (1024 * 1024)} MB; larger photos are optimized before upload`}><ImagePlus size={15} /> Add photo</button>
                 </div>
                 <button className="agent-send-button" type="submit" disabled={loading || !candidate}>{loading ? <LoaderCircle size={17} className="agent-spin" /> : <ArrowUp size={17} />}<span className="sr-only">Generate portfolio</span></button>
               </div>
@@ -839,23 +895,23 @@ export function AgentWorkspace({ authBaseUrl }: { authBaseUrl?: string }) {
                 setError('')
                 setResume(file)
               }} aria-label="Upload a resume document" disabled={!candidate} />
-                          <input ref={portraitRef} className="agent-hidden-input" type="file" accept="image/jpeg,image/png,image/webp" onChange={(event) => {
+                          <input ref={portraitRef} className="agent-hidden-input" type="file" accept="image/jpeg,image/png,image/webp,.jpg,.jpeg,.png,.webp" aria-label={`Upload a portrait image (JPG, PNG, or WebP, up to ${portfolioPortraitSourceMaxBytes / (1024 * 1024)} MB)`} onChange={(event) => {
                 const file = event.target.files?.[0]
                 if (!file) return
-                if (!supportedPortraitTypes.has(file.type) || file.size === 0 || file.size > portfolioPortraitMaxBytes) {
+                if (!isSupportedPortfolioPortraitFile(file)) {
                   setPortrait(null)
                   setUploadedPortrait(null)
-                  setError('Choose a JPG, PNG, or WebP portrait that is 3 MB or smaller.')
+                  setError(`Choose a JPG, PNG, or WebP portrait up to ${portfolioPortraitSourceMaxBytes / (1024 * 1024)} MB.`)
                   event.currentTarget.value = ''
                   return
                 }
                 setError('')
                 setUploadedPortrait(null)
                 setPortrait(file)
-              }} aria-label="Upload a portrait image (JPG, PNG, or WebP, up to 3 MB)" disabled={!candidate} />
+              }} disabled={!candidate} />
             </form>
             {error && <p className="agent-error" role="alert">{error}</p>}
-            <div className="agent-privacy"><span><FileText size={14} /> Your original resume file is not retained</span><span><ImagePlus size={14} /> Resume up to 3 MB · portrait up to 3 MB</span><span><Globe2 size={14} /> New portfolios are public; make them private anytime</span></div>
+            <div className="agent-privacy"><span><FileText size={14} /> Your original resume file is not retained</span><span><ImagePlus size={14} /> Resume up to 3 MB · portrait up to {portfolioPortraitSourceMaxBytes / (1024 * 1024)} MB, optimized for upload</span><span><Globe2 size={14} /> New portfolios are public; make them private anytime</span></div>
             {loading && <div className="agent-processing"><LoaderCircle size={16} className="agent-spin" /> Creating your portfolio and shareable URL…</div>}
             <div className="agent-disclaimer">INFINITY CODERS AI creates candidate-owned portfolios. It doesn&apos;t rank candidates or make hiring decisions.</div>
             <LegalPolicyLinks className="agent-legal-links" />

@@ -1,5 +1,5 @@
 import { head } from '@vercel/blob'
-import { generateText, Output } from 'ai'
+import { generateText, NoObjectGeneratedError, Output } from 'ai'
 import { getChatGroqModels } from '@/lib/ai/groq'
 import { randomBytes } from 'node:crypto'
 import { isOwnedPortfolioPortraitPath } from '@/lib/portfolio-photo-path'
@@ -37,7 +37,8 @@ const profileSchema = z.object({
 })
 
 function isStructuredOutputShapeError(error: unknown) {
-  return error instanceof Error && /generated json does not match the expected schema/i.test(error.message)
+  return NoObjectGeneratedError.isInstance(error)
+    || (error instanceof Error && /generated json does not match the expected schema|no structured portfolio/i.test(error.message))
 }
 
 async function generatePortfolioOutput(prompt: string, allowAdvancedModels: boolean) {
@@ -54,7 +55,9 @@ async function generatePortfolioOutput(prompt: string, allowAdvancedModels: bool
     })
 
     try {
-      return await generate(prompt)
+      const result = await generate(prompt)
+      if (result.output) return result
+      throw new Error('The model returned no structured portfolio.')
     } catch (error) {
       lastError = error
       if (!isStructuredOutputShapeError(error)) continue
@@ -65,7 +68,9 @@ async function generatePortfolioOutput(prompt: string, allowAdvancedModels: bool
       ].join(String.fromCharCode(10))
 
       try {
-        return await generate(correctedPrompt)
+        const result = await generate(correctedPrompt)
+        if (result.output) return result
+        lastError = new Error('The model returned no structured portfolio after format correction.')
       } catch (retryError) {
         lastError = retryError
       }
