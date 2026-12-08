@@ -16,7 +16,14 @@ test('redirects localhost subdomains to the production app', () => {
   )
 })
 
-test('keeps the current origin for deployed app requests', () => {
+test('uses the canonical app origin for deployed preview requests', () => {
+  assert.equal(
+    getPasswordResetRedirectUrl('https://v0-infinitycodersai-agent.vercel.app/login'),
+    'https://www.infinitycoders-ai.cv/reset-password',
+  )
+})
+
+test('uses the canonical app origin for production requests', () => {
   assert.equal(
     getPasswordResetRedirectUrl('https://www.infinitycoders-ai.cv/login'),
     'https://www.infinitycoders-ai.cv/reset-password',
