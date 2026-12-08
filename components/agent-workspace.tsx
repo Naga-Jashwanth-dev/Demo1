@@ -613,60 +613,62 @@ export function AgentWorkspace({ authBaseUrl }: { authBaseUrl?: string }) {
           ><House size={18} aria-hidden="true" /></button>
           <div className="agent-model-select">INFINITY CODERS</div>
           <div className="agent-topbar-right"><span className="agent-status-dot" /> <span>AI workspace</span></div>
-          {candidate && accountProfileData?.profile.isAdmin === false && (
-            <button className="agent-membership-shortcut" type="button" onClick={() => selectDashboardOption('membership')} aria-label={`Manage ${membershipData?.membership?.planCode ?? 'FREE'} membership`}>
-              <BadgeCheck aria-hidden="true" /><span>{membershipData?.membership?.planCode ?? 'Membership'}</span>
-            </button>
-          )}
-          {candidate ? (
-            <>
-              <div className="agent-account-identity" aria-label={`Signed in as ${candidateName}`}>
-                <strong>{candidateName}</strong>
-                {candidate.email && <span>{candidate.email}</span>}
-              </div>
-              <div className="agent-profile-menu-wrap" ref={profileMenuRef}>
-                <button
-                  className="agent-profile-menu-button"
-                  type="button"
-                  aria-label="Open profile options"
-                  aria-expanded={profileMenuOpen}
-                  aria-haspopup="menu"
-                  onClick={() => setProfileMenuOpen((isOpen) => !isOpen)}
-                >{accountProfileData?.profile.profileImageUrl
-                  ? <img src={accountProfileData.profile.profileImageUrl} alt="" />
-                  : <CircleUserRound size={17} aria-hidden="true" />}</button>
-                {profileMenuOpen && (
-                  <div className="agent-profile-menu" role="menu" aria-label="Profile options">
-                    <strong>{candidateName}</strong>
-                    <span>{candidate.email}</span>
-                    <button
-                      type="button"
-                      role="menuitem"
-                      onClick={() => { setProfileMenuOpen(false); setProfileImage(null); setProfileSaveError(''); setProfileSaveMessage(''); setProfileDialogOpen(true) }}
-                    >Profile settings</button>
-                    <button
-                      type="button"
-                      role="menuitem"
-                      onClick={() => {
-                        setProfileMenuOpen(false)
-                        selectDashboardOption('home')
-                        setMobileMenu(true)
-                      }}
-                    >Dashboard</button>
-                  </div>
-                )}
-              </div>
-            </>
-          ) : !isCheckingSession ? (
-            <a className="agent-sign-in-link" href="/login">Sign in</a>
-          ) : null}
-          {candidateRole === 'admin' && <a className="agent-admin-link" href="/admin">Admin console</a>}
-          {candidate && (
-            <button className="agent-sign-out-button" type="button" onClick={signOut} disabled={signingOut}>
-              <LogOut size={14} aria-hidden="true" />
-              <span>{signingOut ? 'Signing out…' : 'Sign out'}</span>
-            </button>
-          )}
+          <div className="agent-topbar-account-actions">
+            {candidate && accountProfileData?.profile.isAdmin === false && (
+              <button className="agent-membership-shortcut" type="button" onClick={() => selectDashboardOption('membership')} aria-label={`Manage ${membershipData?.membership?.planCode ?? 'FREE'} membership`}>
+                <BadgeCheck aria-hidden="true" /><span>{membershipData?.membership?.planCode ?? 'Membership'}</span>
+              </button>
+            )}
+            {candidate ? (
+              <>
+                <div className="agent-account-identity" aria-label={`Signed in as ${candidateName}`}>
+                  <strong>{candidateName}</strong>
+                  {candidate.email && <span>{candidate.email}</span>}
+                </div>
+                <div className="agent-profile-menu-wrap" ref={profileMenuRef}>
+                  <button
+                    className="agent-profile-menu-button"
+                    type="button"
+                    aria-label="Open profile options"
+                    aria-expanded={profileMenuOpen}
+                    aria-haspopup="menu"
+                    onClick={() => setProfileMenuOpen((isOpen) => !isOpen)}
+                  >{accountProfileData?.profile.profileImageUrl
+                    ? <img src={accountProfileData.profile.profileImageUrl} alt="" />
+                    : <CircleUserRound size={17} aria-hidden="true" />}</button>
+                  {profileMenuOpen && (
+                    <div className="agent-profile-menu" role="menu" aria-label="Profile options">
+                      <strong>{candidateName}</strong>
+                      <span>{candidate.email}</span>
+                      <button
+                        type="button"
+                        role="menuitem"
+                        onClick={() => { setProfileMenuOpen(false); setProfileImage(null); setProfileSaveError(''); setProfileSaveMessage(''); setProfileDialogOpen(true) }}
+                      >Profile settings</button>
+                      <button
+                        type="button"
+                        role="menuitem"
+                        onClick={() => {
+                          setProfileMenuOpen(false)
+                          selectDashboardOption('home')
+                          setMobileMenu(true)
+                        }}
+                      >Dashboard</button>
+                    </div>
+                  )}
+                </div>
+              </>
+            ) : !isCheckingSession ? (
+              <a className="agent-sign-in-link" href="/login">Sign in</a>
+            ) : null}
+            {candidateRole === 'admin' && <a className="agent-admin-link" href="/admin">Admin console</a>}
+            {candidate && (
+              <button className="agent-sign-out-button" type="button" onClick={signOut} disabled={signingOut}>
+                <LogOut size={14} aria-hidden="true" />
+                <span>{signingOut ? 'Signing out…' : 'Sign out'}</span>
+              </button>
+            )}
+          </div>
           {signOutError && <span className="agent-sign-out-error" role="alert">{signOutError}</span>}
         </header>
 
