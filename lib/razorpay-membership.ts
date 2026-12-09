@@ -2,7 +2,7 @@ import 'server-only'
 
 import { and, eq } from 'drizzle-orm'
 import { db } from '@/lib/db'
-import { appUsers, membershipPlans, memberships, razorpayPlanMappings } from '@/lib/db/schema'
+import { authUsers, membershipPlans, memberships, razorpayPlanMappings } from '@/lib/db/schema'
 import type { BillingInterval, PlanCode } from '@/lib/membership-types'
 import { createRazorpayPlan, type RazorpaySubscription } from '@/lib/razorpay'
 
@@ -85,9 +85,9 @@ export async function syncRazorpaySubscription(subscription: RazorpaySubscriptio
   }
   if (!status) return false
 
-  const [account] = await db.select({ id: appUsers.id })
-    .from(appUsers)
-    .where(eq(appUsers.id, userId))
+  const [account] = await db.select({ id: authUsers.id })
+    .from(authUsers)
+    .where(eq(authUsers.id, userId))
     .limit(1)
   if (!account) return false
 

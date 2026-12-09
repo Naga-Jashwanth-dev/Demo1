@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import Image from 'next/image'
 import { getResumeFileExtension, supportedResumeExtensions } from '@/lib/resume-file-types'
-import { useClerk, useUser } from '@clerk/nextjs'
+import { createAppAuthClient } from '@/lib/auth/client'
 import { ChatbotAgent, type ChatbotDashboardRequest } from '@/components/chatbot-agent'
 import { DashboardSidebar, type DashboardOption } from '@/components/dashboard-sidebar'
 import { DashboardOptionPanel } from '@/components/dashboard-option-panel'
@@ -211,20 +211,21 @@ function PortfolioGenerationScreen({ elapsedSeconds }: { elapsedSeconds: number 
   )
 }
 
-export function AgentWorkspace() {
-  const { user, isLoaded } = useUser()
-  const { signOut: signOutClerk } = useClerk()
-  const isCheckingSession = !isLoaded
+export function AgentWorkspace({ authBaseUrl }: { authBaseUrl?: string }) {
+  const { data: candidate, isLoading: isCheckingSession, mutate: updateSession } = useSWR(
+    authBaseUrl ? ['candidate-session', authBaseUrl] : null,
+    async ([, baseUrl]) => {
+      const auth = createAppAuthClient(baseUrl)
+      const result = await auth.getSession()
+      if (result.error) throw new Error(result.error.message)
+      return result.data?.user ?? null
+    },
+    { revalidateOnFocus: true },
+  )
   const { data: accountProfileData, error: accountProfileError, mutate: refreshAccountProfile } = useSWR<AccountProfileResponse>(
-    user?.id ? '/api/account/profile' : null,
+    candidate?.id ? '/api/account/profile' : null,
     fetchAccountProfile,
   )
-  const candidate = user ? {
-    id: user.id,
-    name: user.fullName ?? '',
-    email: user.primaryEmailAddress?.emailAddress ?? '',
-    role: accountProfileData?.profile.isAdmin ? 'admin' : 'user',
-  } : null
   const { data: membershipData, error: membershipError, isLoading: isLoadingMembership, mutate: refreshMembership } = useSWR<MembershipResponse>(
     candidate?.id ? '/api/membership' : null,
     fetchMembership,
@@ -496,10 +497,14 @@ export function AgentWorkspace() {
   }
 
   async function signOut() {
+    if (!authBaseUrl) return
     setSigningOut(true)
     setSignOutError('')
     try {
-      await signOutClerk({ redirectUrl: '/login' })
+      const auth = createAppAuthClient(authBaseUrl)
+      const result = await auth.signOut()
+      if (result.error) throw new Error(result.error.message)
+      await updateSession(null, { revalidate: false })
     } catch (caught) {
       setSignOutError(caught instanceof Error ? caught.message : 'Unable to sign out. Please try again.')
     } finally {

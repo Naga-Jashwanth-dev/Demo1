@@ -1,5 +1,4 @@
 import { Analytics } from '@vercel/analytics/next'
-import { ClerkProvider } from '@clerk/nextjs'
 import type { Metadata, Viewport } from 'next'
 import { AppLoadingGate } from '@/components/app-loading-gate'
 import { productionPortfolioOrigin } from '@/lib/portfolio-origin'
@@ -59,10 +58,8 @@ export default function RootLayout({
             }),
           }}
         />
-        <ClerkProvider>
-          <AppLoadingGate>{children}</AppLoadingGate>
-          {process.env.NODE_ENV === 'production' && <Analytics />}
-        </ClerkProvider>
+        <AppLoadingGate>{children}</AppLoadingGate>
+        {process.env.NODE_ENV === 'production' && <Analytics />}
       </body>
     </html>
   )

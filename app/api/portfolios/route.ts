@@ -13,7 +13,7 @@ import { db } from '@/lib/db'
 import { recordAgentActivity } from '@/lib/agent-activity'
 import { getFeatureUpgradeMessage, getMembershipContext, getUsageLimitMessage, releaseMonthlyUsage, reserveMonthlyUsage } from '@/lib/membership'
 import { portfolios } from '@/lib/db/schema'
-import { getCurrentAccount } from '@/lib/auth/admin'
+import { getAuth } from '@/lib/auth/server'
 import { getPublicPortfolioUrl } from '@/lib/portfolio-origin'
 
 export const runtime = 'nodejs'
@@ -81,9 +81,9 @@ async function generatePortfolioOutput(prompt: string, allowAdvancedModels: bool
 }
 
 export async function GET(request: Request) {
-  const current = await getCurrentAccount()
-  const ownerUserId = current.account?.id
-  if (!current.authenticated || !ownerUserId) {
+  const sessionResult = await getAuth().getSession()
+  const ownerUserId = sessionResult.data?.user?.id
+  if (sessionResult.error || !ownerUserId) {
     return NextResponse.json({ error: 'Sign in to view your portfolio history.' }, { status: 401 })
   }
 
@@ -115,13 +115,13 @@ export async function POST(request: Request) {
   let portfolioSaved = false
 
   try {
-    const current = await getCurrentAccount()
-    if (!current.authenticated || !current.account?.id) {
+    const sessionResult = await getAuth().getSession()
+    if (sessionResult.error || !sessionResult.data?.user?.id) {
       return NextResponse.json({ error: 'Sign in before creating a portfolio.' }, { status: 401 })
     }
 
-    const ownerUserId = current.account.id
-    const membershipContext = await getMembershipContext(current.account)
+    const ownerUserId = sessionResult.data.user.id
+    const membershipContext = await getMembershipContext(sessionResult.data.user)
     const memberPlan = membershipContext.membership?.plan
     if (!membershipContext.isAdmin && (!memberPlan?.allowPortfolioBuilder || memberPlan.monthlyPortfolioLimit === 0)) {
       return NextResponse.json({ error: getFeatureUpgradeMessage(memberPlan?.code ?? 'FREE', 'Portfolio generation') }, { status: 403 })

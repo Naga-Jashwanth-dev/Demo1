@@ -5,7 +5,7 @@ import { getCurrentAccount } from '@/lib/auth/admin'
 import { canAccessAdmin } from '@/lib/auth/admin-policy'
 import { db } from '@/lib/db'
 import { getMembershipPeriodStart, isPlanCode, resolveMembershipStatus } from '@/lib/membership'
-import { appUsers, generatedApps, membershipPlans, memberships, membershipUsage } from '@/lib/db/schema'
+import { authUsers, generatedApps, membershipPlans, memberships, membershipUsage } from '@/lib/db/schema'
 import type { MembershipMetric, MembershipPlanView, PlanCode } from '@/lib/membership-types'
 
 export const dynamic = 'force-dynamic'
@@ -98,10 +98,10 @@ export async function GET() {
     const [plans, accounts, usageRows, appBuildRows] = await Promise.all([
       db.select().from(membershipPlans).orderBy(asc(membershipPlans.monthlyChatLimit)),
       db.select({
-        userId: appUsers.id,
-        name: appUsers.name,
-        email: appUsers.email,
-        role: appUsers.role,
+        userId: authUsers.id,
+        name: authUsers.name,
+        email: authUsers.email,
+        role: authUsers.role,
         assignmentId: memberships.id,
         planCode: memberships.planCode,
         status: memberships.status,
@@ -111,9 +111,9 @@ export async function GET() {
         razorpaySubscriptionId: memberships.razorpaySubscriptionId,
         cancelAtPeriodEnd: memberships.status,
       })
-        .from(appUsers)
-        .leftJoin(memberships, eq(appUsers.id, memberships.userId))
-        .orderBy(asc(appUsers.email)),
+        .from(authUsers)
+        .leftJoin(memberships, eq(authUsers.id, memberships.userId))
+        .orderBy(asc(authUsers.email)),
       db.select({ userId: membershipUsage.userId, metric: membershipUsage.metric, usageCount: membershipUsage.usageCount })
         .from(membershipUsage)
         .where(eq(membershipUsage.periodStart, getMembershipPeriodStart())),
@@ -182,9 +182,9 @@ export async function PATCH(request: Request) {
       return NextResponse.json({ updated: true, code })
     }
 
-    const [target] = await db.select({ id: appUsers.id, email: appUsers.email, role: appUsers.role })
-      .from(appUsers)
-      .where(eq(appUsers.id, parsed.data.userId))
+    const [target] = await db.select({ id: authUsers.id, email: authUsers.email, role: authUsers.role })
+      .from(authUsers)
+      .where(eq(authUsers.id, parsed.data.userId))
       .limit(1)
     if (!target) return NextResponse.json({ error: 'That account was not found.' }, { status: 404 })
     if (canAccessAdmin(target)) return NextResponse.json({ error: 'Administrator accounts do not receive membership limits.' }, { status: 400 })
