@@ -416,7 +416,8 @@
   .agent-membership-shortcut { color:#303a48; border-color:#dce2e9; background:#fff; }
   .chatbot-membership-note { color:#687486; }
 }
-  .dashboard-library-list { display:grid; gap:10px; margin:26px 0 0; padding:0; list-style:none; }
+  .dashboard-library-heading { margin:28px 0 0; color:var(--ink); font-size:14px; font-weight:650; letter-spacing:.01em; }
+  .dashboard-library-list { display:grid; gap:10px; margin:12px 0 0; padding:0; list-style:none; }
 .dashboard-library-list li { display:flex; align-items:center; justify-content:space-between; gap:18px; padding:15px 16px; border:1px solid #e9eaed; border-radius:12px; background:#fff; }
 .dashboard-library-copy { display:flex; min-width:0; flex-direction:column; gap:4px; }
 .dashboard-library-copy a,.dashboard-library-copy strong { overflow:hidden; color:var(--ink); font-size:13px; font-weight:650; text-decoration:none; text-overflow:ellipsis; white-space:nowrap; }

@@ -241,7 +241,7 @@ export function AgentWorkspace({ authBaseUrl }: { authBaseUrl?: string }) {
     const payload = await response.json()
     if (!response.ok) throw new Error(payload.error || 'Unable to load your portfolio history.')
     return payload as PortfolioHistoryResponse
-  })
+  }, { revalidateOnFocus: true })
   const [resume, setResume] = useState<File | null>(null)
   const [portrait, setPortrait] = useState<File | null>(null)
   const [uploadedPortrait, setUploadedPortrait] = useState<{ file: File; path: string } | null>(null)
@@ -562,6 +562,7 @@ export function AgentWorkspace({ authBaseUrl }: { authBaseUrl?: string }) {
   }
 
   function selectDashboardOption(option: DashboardOption) {
+    if (option === 'library') void refreshPortfolioHistory().catch(() => undefined)
     if (option === 'membership' && !candidate) {
       window.location.assign('/login')
       return
@@ -750,6 +751,7 @@ export function AgentWorkspace({ authBaseUrl }: { authBaseUrl?: string }) {
             isAdmin={accountProfileData?.profile.isAdmin ?? false}
             membership={membershipData?.membership}
             onManageMembership={() => selectDashboardOption('membership')}
+            onOpenResumeBuilder={() => selectDashboardOption('resume-builder')}
             usageSummary={membershipData?.membership ? getUsageForAgent(membershipData.membership, 'resume-builder')[0] : null}
             portfolios={portfolioHistoryData?.portfolios ?? []}
             isLoadingHistory={isLoadingHistory}
