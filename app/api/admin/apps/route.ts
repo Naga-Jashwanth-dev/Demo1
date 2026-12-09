@@ -6,6 +6,7 @@ import { canAccessAdmin } from '@/lib/auth/admin-policy'
 import { db } from '@/lib/db'
 import { authUsers, generatedApps } from '@/lib/db/schema'
 import { isSameOriginRequest } from '@/lib/membership-billing'
+import { makeGeneratedProjectPublic, PublicGeneratedAppAccessError } from '@/lib/public-generated-app'
 import { v0 } from 'v0'
 
 export const runtime = 'nodejs'
@@ -88,9 +89,17 @@ export async function PATCH(request: Request) {
           headers: { Authorization: `Bearer ${token}` }, cache: 'no-store', signal: AbortSignal.timeout(10000),
         })
         if (response.ok) {
-          const deployment = await response.json() as { readyState?: string; url?: string }
+          const deployment = await response.json() as { readyState?: string; url?: string; projectId?: string; teamId?: string }
           const deploymentUrl = typeof deployment.url === 'string' && /^[-a-zA-Z0-9.]+$/.test(deployment.url) ? `https://${deployment.url}` : null
           if (deployment.readyState === 'READY' && deploymentUrl) {
+            try {
+              await makeGeneratedProjectPublic(deployment, token)
+            } catch (error) {
+              if (error instanceof PublicGeneratedAppAccessError && error.status < 500) {
+                await db.update(generatedApps).set({ status: 'failed', updatedAt: new Date() }).where(eq(generatedApps.id, app.id))
+              }
+              throw error
+            }
             await db.update(generatedApps).set({ status: 'ready', deploymentUrl, updatedAt: new Date() }).where(eq(generatedApps.id, app.id))
           } else if (['ERROR', 'CANCELED', 'BLOCKED'].includes(deployment.readyState ?? '')) {
             await db.update(generatedApps).set({ status: 'failed', updatedAt: new Date() }).where(eq(generatedApps.id, app.id))

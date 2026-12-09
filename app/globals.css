@@ -267,8 +267,9 @@
 .agent-membership-shortcut { display:inline-flex; flex:0 0 auto; align-items:center; gap:6px; min-height:31px; padding:0 9px; color:#e5e7eb; border:1px solid #454954; border-radius:999px; background:#22252b; font:inherit; font-size:10px; font-weight:650; cursor:pointer; }
 .agent-membership-shortcut svg { width:14px; height:14px; color:#1dbbf3; }
 .agent-membership-shortcut:hover { border-color:#168bff; background:#10263d; }
-.agent-membership-usage { display:flex; align-items:center; gap:10px; margin:18px 0 12px; padding:11px 13px; color:#d9dce1; border:1px solid #3a3d44; border-radius:10px; background:#202329; font-size:11px; line-height:1.5; }
-.agent-membership-usage>svg { flex:0 0 17px; width:17px; height:17px; color:#1dbbf3; }
+.agent-membership-usage-stack { display:grid; gap:8px; margin:18px 0 12px; }
+.agent-membership-usage { display:flex; align-items:center; gap:12px; margin:0; padding:13px 16px; color:#d9dce1; border:1px solid #3a3d44; border-radius:12px; background:#202329; font-size:13px; line-height:1.5; }
+.agent-membership-usage>svg { flex:0 0 20px; width:20px; height:20px; color:#1dbbf3; }
 .agent-membership-usage span { flex:1; }
 .agent-membership-usage strong { color:#fff; }
 .agent-membership-usage button,.chatbot-membership-note button { padding:0; color:#62d9ff; border:0; background:transparent; font:inherit; font-weight:650; text-decoration:underline; text-underline-offset:3px; cursor:pointer; }

@@ -96,7 +96,7 @@ export function ChatbotAgent({
   membership,
   onManageMembership,
   onMembershipRefresh,
-  usageSummary,
+  usageSummaries,
   dashboardRequest,
 }: {
   isSignedIn: boolean
@@ -104,7 +104,7 @@ export function ChatbotAgent({
   membership?: MembershipSummary | null
   onManageMembership?: () => void
   onMembershipRefresh?: () => void
-  usageSummary?: UsageSummary | null
+  usageSummaries?: UsageSummary[] | null
   dashboardRequest: ChatbotDashboardRequest
 }) {
   const [messages, setMessages] = useState<ChatMessage[]>([])
@@ -1044,7 +1044,9 @@ export function ChatbotAgent({
           </div>
 
           <div className="chatbot-composer-area">
-            {usageSummary && onManageMembership && <MembershipUsageBanner usage={usageSummary} onManage={onManageMembership} />}
+            {usageSummaries && onManageMembership && <div className="agent-membership-usage-stack" role="group" aria-label="Usage for this workspace">
+              {usageSummaries.map((usage, index) => <MembershipUsageBanner key={usage.label} usage={usage} onManage={onManageMembership} showManage={index === 0} />)}
+            </div>}
             <form className="chatbot-composer" onSubmit={(event) => void sendMessage(event)}>
               {editingMessageId && (
                 <div className="chatbot-editing-notice" role="status">

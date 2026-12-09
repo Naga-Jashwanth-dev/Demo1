@@ -170,14 +170,19 @@ function getUsageForAgent(membership: NonNullable<MembershipResponse['membership
           ? 'portfolio_generations'
           : 'chat_messages'
   const entries = {
-    chat_messages: { label: 'AI chat messages', used: membership.usage.chatMessages, limit: membership.plan.monthlyChatLimit },
-    portfolio_generations: { label: 'portfolio builds', used: membership.usage.portfolioGenerations, limit: membership.plan.monthlyPortfolioLimit },
-    document_generations: { label: 'document analyses', used: membership.usage.documentGenerations, limit: membership.plan.monthlyDocumentLimit },
-    image_generations: { label: 'AI images', used: membership.usage.imageGenerations, limit: membership.plan.monthlyImageLimit },
-    resume_generations: { label: 'resume builds', used: membership.usage.resumeGenerations, limit: membership.plan.monthlyResumeLimit },
-    app_generations: { label: 'app builds', used: membership.usage.appGenerations, limit: membership.plan.monthlyAppLimit },
+    chat_messages: { label: 'AI chat messages', used: membership.usage.chatMessages, limit: membership.plan.monthlyChatLimit, included: membership.plan.allowAiChat },
+    portfolio_generations: { label: 'portfolio builds', used: membership.usage.portfolioGenerations, limit: membership.plan.monthlyPortfolioLimit, included: membership.plan.allowPortfolioBuilder },
+    document_generations: { label: 'document analyses', used: membership.usage.documentGenerations, limit: membership.plan.monthlyDocumentLimit, included: membership.plan.allowDocumentAnalysis },
+    image_generations: { label: 'AI images', used: membership.usage.imageGenerations, limit: membership.plan.monthlyImageLimit, included: membership.plan.allowImageGeneration },
+    resume_generations: { label: 'resume builds', used: membership.usage.resumeGenerations, limit: membership.plan.monthlyResumeLimit, included: true },
+    app_generations: { label: 'app builds', used: membership.usage.appGenerations, limit: membership.plan.monthlyAppLimit, included: membership.plan.allowAppBuilder },
   }
-  return entries[metric]
+  const metrics: MembershipMetric[] = option === 'new-chat'
+    ? ['chat_messages', 'document_generations', 'image_generations']
+    : option === 'images'
+      ? ['image_generations', 'chat_messages']
+      : [metric]
+  return metrics.map((usageMetric) => ({ ...entries[usageMetric], planCode: membership.planCode }))
 }
 
 function PortfolioGenerationScreen({ elapsedSeconds }: { elapsedSeconds: number }) {
@@ -627,9 +632,10 @@ export function AgentWorkspace({ authBaseUrl }: { authBaseUrl?: string }) {
     .map((part) => part[0])
     .join('')
     .toUpperCase()
-  const usageSummary = membershipData?.membership
-    ? { ...getUsageForAgent(membershipData.membership, selectedDashboardOption), planCode: membershipData.membership.planCode }
+  const usageSummaries = membershipData?.membership
+    ? getUsageForAgent(membershipData.membership, selectedDashboardOption)
     : null
+  const usageSummary = usageSummaries?.[0] ?? null
 
   if (loading) return <PortfolioGenerationScreen elapsedSeconds={generationSeconds} />
 
@@ -744,7 +750,7 @@ export function AgentWorkspace({ authBaseUrl }: { authBaseUrl?: string }) {
             isAdmin={accountProfileData?.profile.isAdmin ?? false}
             membership={membershipData?.membership}
             onManageMembership={() => selectDashboardOption('membership')}
-            usageSummary={membershipData?.membership ? { ...getUsageForAgent(membershipData.membership, 'resume-builder'), planCode: membershipData.membership.planCode } : null}
+            usageSummary={membershipData?.membership ? getUsageForAgent(membershipData.membership, 'resume-builder')[0] : null}
             portfolios={portfolioHistoryData?.portfolios ?? []}
             isLoadingHistory={isLoadingHistory}
             historyError={Boolean(portfolioHistoryError)}
@@ -761,7 +767,7 @@ export function AgentWorkspace({ authBaseUrl }: { authBaseUrl?: string }) {
             membership={membershipData?.membership}
             onManageMembership={() => selectDashboardOption('membership')}
             onMembershipRefresh={() => void refreshMembership().catch(() => undefined)}
-            usageSummary={selectedDashboardOption === 'new-chat' || selectedDashboardOption === 'images' ? usageSummary : null}
+            usageSummaries={selectedDashboardOption === 'new-chat' || selectedDashboardOption === 'images' ? usageSummaries : null}
             dashboardRequest={chatbotDashboardRequest}
           />
         ) : portfolio ? (
