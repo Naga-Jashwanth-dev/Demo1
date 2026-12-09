@@ -1,7 +1,6 @@
 'use client'
 
 import Image from 'next/image'
-import { MembershipUsageBanner, type UsageSummary } from '@/components/membership-usage-banner'
 import {
   ArrowUpRight,
   BadgeCheck,
@@ -29,7 +28,7 @@ const homeOptions: Array<{
   { id: 'membership', title: 'Membership', description: 'Review your plan and manage workspace usage.', icon: BadgeCheck },
 ]
 
-export function DashboardHome({ onSelectOption, usageByOption }: { onSelectOption: (option: DashboardOption) => void; usageByOption?: Partial<Record<DashboardOption, UsageSummary[]>> }) {
+export function DashboardHome({ onSelectOption }: { onSelectOption: (option: DashboardOption) => void }) {
   return (
     <section className="dashboard-home" aria-labelledby="dashboard-home-title">
       <div className="dashboard-home-heading">
@@ -50,9 +49,6 @@ export function DashboardHome({ onSelectOption, usageByOption }: { onSelectOptio
           </button>
         ))}
       </div>
-      {usageByOption?.['new-chat']?.[0] ? <div className="dashboard-home-usage" aria-label="AI Chatbot plan usage">
-        <MembershipUsageBanner usage={usageByOption['new-chat'][0]} onManage={() => onSelectOption('membership')} />
-      </div> : null}
     </section>
   )
 }

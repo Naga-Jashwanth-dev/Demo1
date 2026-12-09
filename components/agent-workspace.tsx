@@ -8,7 +8,7 @@ import { ChatbotAgent, type ChatbotDashboardRequest } from '@/components/chatbot
 import { DashboardSidebar, type DashboardOption } from '@/components/dashboard-sidebar'
 import { DashboardOptionPanel } from '@/components/dashboard-option-panel'
 import { DashboardHome } from '@/components/dashboard-home'
-import { MembershipUsageBanner, type UsageSummary } from '@/components/membership-usage-banner'
+import { MembershipUsageBanner } from '@/components/membership-usage-banner'
 import { MembershipDashboard } from '@/components/membership-dashboard'
 import { AdministratorRoster } from '@/components/administrator-roster'
 import { LegalPolicyLinks } from '@/components/legal-policy-page'
@@ -636,14 +636,6 @@ export function AgentWorkspace({ authBaseUrl }: { authBaseUrl?: string }) {
     ? getUsageForAgent(membershipData.membership, selectedDashboardOption)
     : null
   const usageSummary = usageSummaries?.[0] ?? null
-  const homeUsageByOption: Partial<Record<DashboardOption, UsageSummary[]>> | undefined = membershipData?.membership ? {
-    'new-chat': getUsageForAgent(membershipData.membership, 'new-chat'),
-    'resume-builder': getUsageForAgent(membershipData.membership, 'resume-builder'),
-    portfolio: getUsageForAgent(membershipData.membership, 'portfolio'),
-    'app-builder': getUsageForAgent(membershipData.membership, 'app-builder'),
-    images: getUsageForAgent(membershipData.membership, 'images'),
-  } : undefined
-
   if (loading) return <PortfolioGenerationScreen elapsedSeconds={generationSeconds} />
 
   return (
@@ -766,7 +758,7 @@ export function AgentWorkspace({ authBaseUrl }: { authBaseUrl?: string }) {
             onToggleVisibility={(id, published) => void updatePortfolioVisibility(id, published)}
           />
         ) : selectedDashboardOption === 'home' ? (
-          <DashboardHome onSelectOption={selectDashboardOption} usageByOption={homeUsageByOption} />
+          <DashboardHome onSelectOption={selectDashboardOption} />
         ) : activeAgent === 'chatbot' ? (
           <ChatbotAgent
             isSignedIn={Boolean(candidate)}
