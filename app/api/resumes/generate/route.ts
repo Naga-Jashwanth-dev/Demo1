@@ -1,4 +1,5 @@
 import { gateway, generateText, Output } from 'ai'
+import { getGroqModel } from '@/lib/ai/groq'
 import { eq } from 'drizzle-orm'
 import { NextResponse } from 'next/server'
 import { z } from 'zod'
@@ -70,7 +71,7 @@ export async function POST(request: Request) {
       }
     }
 
-    const generationModels = [gateway('openai/gpt-5-mini'), gateway('openai/gpt-4.1-mini')]
+    const generationModels = [getGroqModel(), gateway('openai/gpt-4.1-mini')]
     const generationPrompt = [
       `Candidate account name: ${ownerName || 'Not provided'}`,
       `Candidate account email: ${ownerEmail || 'Not provided'}`,
