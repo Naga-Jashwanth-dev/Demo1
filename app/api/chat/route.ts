@@ -1,4 +1,4 @@
-import { isStepCount, ToolLoopAgent } from 'ai'
+import { gateway, isStepCount, ToolLoopAgent } from 'ai'
 import { and, asc, desc, eq, inArray } from 'drizzle-orm'
 import { NextResponse } from 'next/server'
 import { z } from 'zod'
@@ -119,12 +119,10 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: 'Write a message or attach a file.' }, { status: 400 })
   }
 
+  const allowAdvancedModels = membershipContext.isAdmin || Boolean(memberPlan?.allowAdvancedModels)
   const models = hasImage
-    ? getChatGroqVisionModels()
-    : getChatGroqModels(membershipContext.isAdmin || Boolean(memberPlan?.allowAdvancedModels))
-  if (models.length === 0) {
-    return NextResponse.json({ error: 'AI CHATBOT is not configured. Please try again later.' }, { status: 503 })
-  }
+    ? [...getChatGroqVisionModels(), gateway('openai/gpt-4.1-mini')]
+    : [...getChatGroqModels(allowAdvancedModels), gateway(allowAdvancedModels ? 'openai/gpt-5.1-thinking' : 'openai/gpt-5-mini')]
 
   let conversationId = parsed.data.conversationId ?? null
   if (conversationId) {
