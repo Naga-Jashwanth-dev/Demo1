@@ -4,7 +4,7 @@ import { z } from 'zod'
 import { getCurrentAccount } from '@/lib/auth/admin'
 import { canAccessAdmin } from '@/lib/auth/admin-policy'
 import { db } from '@/lib/db'
-import { appUsers, chatConversations, chatMessages } from '@/lib/db/schema'
+import { authUsers, chatConversations, chatMessages } from '@/lib/db/schema'
 
 export const dynamic = 'force-dynamic'
 
@@ -25,12 +25,12 @@ export async function GET(_request: Request, { params }: { params: Promise<{ con
         title: chatConversations.title,
         createdAt: chatConversations.createdAt,
         updatedAt: chatConversations.updatedAt,
-        ownerName: appUsers.name,
-        ownerEmail: appUsers.email,
+        ownerName: authUsers.name,
+        ownerEmail: authUsers.email,
         userId: chatConversations.userId,
       })
       .from(chatConversations)
-      .leftJoin(appUsers, eq(chatConversations.userId, appUsers.id))
+      .leftJoin(authUsers, eq(chatConversations.userId, authUsers.id))
       .where(eq(chatConversations.id, conversationId))
       .limit(1)
     if (!conversation) return NextResponse.json({ error: 'This conversation is not available.' }, { status: 404 })

@@ -3,7 +3,7 @@ import { NextResponse } from 'next/server'
 import { getCurrentAccount } from '@/lib/auth/admin'
 import { canAccessAdmin } from '@/lib/auth/admin-policy'
 import { db } from '@/lib/db'
-import { appUsers, chatConversations, chatMessages } from '@/lib/db/schema'
+import { authUsers, chatConversations, chatMessages } from '@/lib/db/schema'
 
 export const dynamic = 'force-dynamic'
 
@@ -20,12 +20,12 @@ export async function GET() {
         createdAt: chatConversations.createdAt,
         updatedAt: chatConversations.updatedAt,
         userId: chatConversations.userId,
-        ownerName: appUsers.name,
-        ownerEmail: appUsers.email,
+        ownerName: authUsers.name,
+        ownerEmail: authUsers.email,
         messageCount: count(chatMessages.id),
       })
       .from(chatConversations)
-      .leftJoin(appUsers, eq(chatConversations.userId, appUsers.id))
+      .leftJoin(authUsers, eq(chatConversations.userId, authUsers.id))
       .leftJoin(chatMessages, and(
         eq(chatMessages.conversationId, chatConversations.id),
         eq(chatMessages.userId, chatConversations.userId),
@@ -36,8 +36,8 @@ export async function GET() {
         chatConversations.createdAt,
         chatConversations.updatedAt,
         chatConversations.userId,
-        appUsers.name,
-        appUsers.email,
+        authUsers.name,
+        authUsers.email,
       )
       .orderBy(desc(chatConversations.updatedAt))
 

@@ -7,21 +7,6 @@ type Highlight = { title: string; evidence: string; kind?: 'highlight' | 'resume
 
 const neonAuthSchema = pgSchema('neon_auth')
 
-export const appUsers = pgTable('app_users', {
-  id: uuid('id').primaryKey(),
-  clerkUserId: text('clerk_user_id').unique(),
-  name: text('name').notNull(),
-  email: text('email').notNull(),
-  emailVerified: boolean('email_verified').notNull().default(false),
-  image: text('image'),
-  role: text('role').notNull().default('user'),
-  banned: boolean('banned').notNull().default(false),
-  banReason: text('ban_reason'),
-  banExpires: timestamp('ban_expires', { withTimezone: true }),
-  createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
-  updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
-})
-
 export const authUsers = neonAuthSchema.table('user', {
   id: uuid('id').primaryKey(),
   name: text('name').notNull(),
@@ -211,8 +196,8 @@ export const membershipUsage = pgTable('membership_usage', {
 
 export const resumes = pgTable('resumes', {
   id: uuid('id').defaultRandom().primaryKey(),
-  ownerUserId: uuid('owner_user_id').notNull().references(() => appUsers.id, { onDelete: 'cascade' }),
-  createdByUserId: uuid('created_by_user_id').notNull().references(() => appUsers.id, { onDelete: 'cascade' }),
+  ownerUserId: uuid('owner_user_id').notNull().references(() => authUsers.id, { onDelete: 'cascade' }),
+  createdByUserId: uuid('created_by_user_id').notNull().references(() => authUsers.id, { onDelete: 'cascade' }),
   title: text('title').notNull().default('Untitled resume'),
   content: jsonb('content').$type<ResumeContent>().notNull(),
   jobDescription: text('job_description'),
