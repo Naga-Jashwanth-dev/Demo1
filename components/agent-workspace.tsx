@@ -178,7 +178,7 @@ function getUsageForAgent(membership: NonNullable<MembershipResponse['membership
     app_generations: { label: 'app builds', used: membership.usage.appGenerations, limit: membership.plan.monthlyAppLimit, included: membership.plan.allowAppBuilder },
   }
   const metrics: MembershipMetric[] = option === 'new-chat'
-    ? ['chat_messages', 'document_generations', 'image_generations']
+    ? ['chat_messages']
     : option === 'images'
       ? ['image_generations', 'chat_messages']
       : [metric]
