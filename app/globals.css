@@ -1923,10 +1923,9 @@
 .resume-builder-button:disabled { cursor:not-allowed; opacity:.52; }
 .resume-builder-button-secondary { color:#d6d9df; border-color:#454954; background:#292c33; }
 .resume-builder-button-secondary:hover:not(:disabled) { color:#fff; border-color:#657080; background:#343943; }
-.resume-builder-button:focus-visible,.resume-builder-saved-item:focus-visible { outline:2px solid #62d9ff; outline-offset:2px; }
-.resume-builder-editor-preview { display:grid; grid-template-columns:minmax(0,1.05fr) minmax(300px,.95fr); gap:14px; align-items:start; }
-.resume-builder-editor { display:flex; flex-direction:column; gap:12px; }
+.resume-builder-suggest-button { align-self:flex-start; min-height:34px; padding:7px 10px; font-size:10px; }
 .resume-builder-field-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px; }
+
 .resume-builder-field-wide { grid-column:1/-1; }
 .resume-builder-actions { justify-content:flex-start; flex-wrap:wrap; margin-top:4px; }
 .resume-builder-preview-column { display:flex; flex-direction:column; gap:12px; }

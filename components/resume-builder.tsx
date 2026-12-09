@@ -42,7 +42,7 @@ export function ResumeBuilder({ userId, isAdmin, usageSummary, onManageMembershi
   const resumeFileInputRef = useRef<HTMLInputElement>(null)
   const [template, setTemplate] = useState<'modern' | 'classic' | 'fresher'>('modern')
   const [activeStep, setActiveStep] = useState(1)
-  const [busy, setBusy] = useState<'generate' | 'save' | 'delete' | 'pdf' | 'docx' | null>(null)
+  const [busy, setBusy] = useState<'generate' | 'save' | 'delete' | 'pdf' | 'docx' | 'objective' | 'summary' | null>(null)
   const [error, setError] = useState('')
   const [notice, setNotice] = useState('')
 
@@ -79,6 +79,28 @@ export function ResumeBuilder({ userId, isAdmin, usageSummary, onManageMembershi
 
   function updateContent<K extends keyof ResumeContent>(key: K, value: ResumeContent[K]) {
     setContent((current) => ({ ...current, [key]: value }))
+  }
+
+  async function suggestResumeField(field: 'objective' | 'summary') {
+    setBusy(field)
+    setError('')
+    setNotice('')
+    try {
+      const response = await fetch('/api/resumes/suggestions', {
+        method: 'POST',
+        credentials: 'same-origin',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ field, content, jobDescription }),
+      })
+      const result = await response.json().catch(() => null) as { suggestion?: string; error?: string } | null
+      if (!response.ok || !result?.suggestion) throw new Error(result?.error || 'A suggestion could not be generated.')
+      updateContent(field, result.suggestion)
+      setNotice(`${field === 'objective' ? 'Career objective' : 'Professional summary'} suggestion added. Review and edit it before saving.`)
+    } catch (caught) {
+      setError(caught instanceof Error ? caught.message : 'A suggestion could not be generated.')
+    } finally {
+      setBusy(null)
+    }
   }
 
   async function generateResume(event: FormEvent<HTMLFormElement>) {
@@ -308,8 +330,8 @@ export function ResumeBuilder({ userId, isAdmin, usageSummary, onManageMembershi
                 <div className="resume-builder-accordion-content resume-builder-field-grid">
                   <label className="resume-builder-field"><span>Target job title</span><input value={content.headline} onChange={(event) => updateContent('headline', event.target.value)} maxLength={180} /></label>
                   <label className="resume-builder-field"><span>Years of experience</span><input value={content.yearsExperience} onChange={(event) => updateContent('yearsExperience', event.target.value)} maxLength={80} /></label>
-                  <label className="resume-builder-field resume-builder-field-wide"><span>Career objective</span><textarea value={content.objective} onChange={(event) => updateContent('objective', event.target.value)} maxLength={1600} rows={3} /></label>
-                  <label className="resume-builder-field resume-builder-field-wide"><span>Professional summary</span><textarea value={content.summary} onChange={(event) => updateContent('summary', event.target.value)} maxLength={2400} rows={4} /></label>
+                  <label className="resume-builder-field resume-builder-field-wide"><span>Career objective</span><textarea value={content.objective} onChange={(event) => updateContent('objective', event.target.value)} maxLength={1600} rows={3} /><button className="resume-builder-button resume-builder-button-secondary resume-builder-suggest-button" type="button" onClick={() => void suggestResumeField('objective')} disabled={busy !== null}>{busy === 'objective' ? <LoaderCircle aria-hidden="true" className="is-spinning" /> : <Sparkles aria-hidden="true" />}{busy === 'objective' ? 'Writing objective…' : 'Suggest career objective'}</button></label>
+                  <label className="resume-builder-field resume-builder-field-wide"><span>Professional summary</span><textarea value={content.summary} onChange={(event) => updateContent('summary', event.target.value)} maxLength={2400} rows={4} /><button className="resume-builder-button resume-builder-button-secondary resume-builder-suggest-button" type="button" onClick={() => void suggestResumeField('summary')} disabled={busy !== null}>{busy === 'summary' ? <LoaderCircle aria-hidden="true" className="is-spinning" /> : <Sparkles aria-hidden="true" />}{busy === 'summary' ? 'Writing summary…' : 'Suggest professional summary'}</button></label>
                 </div>
               </details>
               <details className="resume-builder-accordion">
