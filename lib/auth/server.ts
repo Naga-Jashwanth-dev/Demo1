@@ -24,3 +24,5 @@ export function getAuth() {
 
   return authInstance
 }
+
+export const auth = getAuth
