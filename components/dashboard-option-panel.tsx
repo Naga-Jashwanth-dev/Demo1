@@ -1,11 +1,28 @@
 'use client'
 
 import { useState } from 'react'
-import { CalendarDays, Check, Copy, Library, Puzzle } from 'lucide-react'
+import useSWR from 'swr'
+import { CalendarDays, Check, Copy, FileText, Library, Puzzle } from 'lucide-react'
 import { ResumeBuilder } from '@/components/resume-builder'
 import { AppBuilderPanel } from '@/components/app-builder-panel'
 import type { MembershipSummary } from '@/lib/membership-types'
 import type { UsageSummary } from '@/components/membership-usage-banner'
+
+type SavedResume = {
+  id: string
+  title: string
+  updatedAt: string
+  ownerUserId: string
+  ownerName: string | null
+  ownerEmail: string | null
+}
+
+async function fetchSavedResumes(url: string): Promise<{ resumes: SavedResume[] }> {
+  const response = await fetch(url, { credentials: 'same-origin', cache: 'no-store' })
+  const payload = await response.json().catch(() => null)
+  if (!response.ok) throw new Error(payload?.error || 'Saved resumes could not be loaded.')
+  return payload as { resumes: SavedResume[] }
+}
 
 type PortfolioHistoryItem = {
   id: string
@@ -32,6 +49,7 @@ export function DashboardOptionPanel({
   isAdmin,
   membership,
   onManageMembership,
+  onOpenResumeBuilder,
   usageSummary,
 }: {
   option: DashboardPanelOption
@@ -39,6 +57,7 @@ export function DashboardOptionPanel({
   isAdmin?: boolean
   membership?: MembershipSummary | null
   onManageMembership?: () => void
+  onOpenResumeBuilder?: () => void
   usageSummary?: UsageSummary | null
   portfolios: PortfolioHistoryItem[]
   isLoadingHistory: boolean
@@ -49,6 +68,12 @@ export function DashboardOptionPanel({
 }) {
   const [copiedPortfolioId, setCopiedPortfolioId] = useState<string | null>(null)
   const [copyLinkError, setCopyLinkError] = useState('')
+  const { data: resumeData, error: resumeError, isLoading: isLoadingResumes } = useSWR<{ resumes: SavedResume[] }>(
+    option === 'library' && userId ? '/api/resumes' : null,
+    fetchSavedResumes,
+    { revalidateOnFocus: true, revalidateOnMount: true },
+  )
+  const savedResumes = resumeData?.resumes ?? []
 
   async function copyPortfolioLink(portfolio: PortfolioHistoryItem) {
     if (!portfolio.publicUrl) return
@@ -71,11 +96,14 @@ export function DashboardOptionPanel({
         <div className="dashboard-option-icon"><Library aria-hidden="true" size={22} /></div>
         <p className="agent-eyebrow">YOUR WORKSPACE</p>
         <h1 id="dashboard-option-title">Library</h1>
-        <p className="dashboard-option-description">Your saved portfolios and shareable pages live here.</p>
-        {isLoadingHistory ? <p className="dashboard-option-status" role="status">Loading your library…</p>
-          : historyError ? <p className="dashboard-option-status is-error" role="alert">Your library could not be loaded.</p>
-            : portfolios.length ? (
-              <ul className="dashboard-library-list">
+        <p className="dashboard-option-description">Your saved portfolios and resumes live here.</p>
+        {isLoadingHistory || isLoadingResumes ? <p className="dashboard-option-status" role="status">Loading your library…</p>
+          : historyError || resumeError ? <p className="dashboard-option-status is-error" role="alert">Your library could not be loaded. Refresh the page to try again.</p>
+            : (
+              <>
+              {portfolios.length > 0 && <>
+                <h2 className="dashboard-library-heading">Portfolios</h2>
+                <ul className="dashboard-library-list">
                 {portfolios.map((portfolio) => (
                   <li key={portfolio.id}>
                     <div className="dashboard-library-copy">
@@ -103,8 +131,29 @@ export function DashboardOptionPanel({
                     </div>
                   </li>
                 ))}
-              </ul>
-            ) : <p className="dashboard-option-status">Portfolios you save while signed in will appear here.</p>}
+                </ul>
+              </>}
+              {savedResumes.length > 0 && <>
+                <h2 className="dashboard-library-heading">Resumes</h2>
+                <ul className="dashboard-library-list">
+                  {savedResumes.map((resume) => (
+                    <li key={resume.id}>
+                      <div className="dashboard-library-copy">
+                        <strong>{resume.title}</strong>
+                        {isAdmin && (resume.ownerName || resume.ownerEmail) && <span>{resume.ownerName || resume.ownerEmail}</span>}
+                        <small>Updated {new Intl.DateTimeFormat('en', { dateStyle: 'medium' }).format(new Date(resume.updatedAt))} · Private</small>
+                      </div>
+                      <div className="dashboard-library-actions">
+                        <FileText aria-hidden="true" size={18} />
+                        <button className="dashboard-library-visibility" type="button" onClick={onOpenResumeBuilder}>Open resume builder</button>
+                      </div>
+                    </li>
+                  ))}
+                </ul>
+              </>}
+              {portfolios.length === 0 && savedResumes.length === 0 && <p className="dashboard-option-status">Saved portfolios and resumes will appear here.</p>}
+              </>
+            )}
         {copyLinkError && <p className="dashboard-option-status is-error" role="alert">{copyLinkError}</p>}
         {visibilityError && <p className="dashboard-option-status is-error" role="alert">{visibilityError}</p>}
       </section>
