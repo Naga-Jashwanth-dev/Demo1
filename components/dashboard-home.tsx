@@ -1,6 +1,7 @@
 'use client'
 
 import Image from 'next/image'
+import { MembershipUsageBanner, type UsageSummary } from '@/components/membership-usage-banner'
 import {
   ArrowUpRight,
   BadgeCheck,
@@ -28,7 +29,7 @@ const homeOptions: Array<{
   { id: 'membership', title: 'Membership', description: 'Review your plan and manage workspace usage.', icon: BadgeCheck },
 ]
 
-export function DashboardHome({ onSelectOption }: { onSelectOption: (option: DashboardOption) => void }) {
+export function DashboardHome({ onSelectOption, usageByOption }: { onSelectOption: (option: DashboardOption) => void; usageByOption?: Partial<Record<DashboardOption, UsageSummary[]>> }) {
   return (
     <section className="dashboard-home" aria-labelledby="dashboard-home-title">
       <div className="dashboard-home-heading">
@@ -39,14 +40,19 @@ export function DashboardHome({ onSelectOption }: { onSelectOption: (option: Das
       </div>
       <div className="dashboard-home-grid" aria-label="Workspace options">
         {homeOptions.map(({ id, title, description, icon: Icon }) => (
-          <button className="dashboard-home-card" key={id} type="button" onClick={() => onSelectOption(id)}>
-            <span className="dashboard-home-card-icon"><Icon aria-hidden="true" size={21} strokeWidth={1.8} /></span>
-            <span className="dashboard-home-card-copy">
-              <strong>{title}</strong>
-              <span>{description}</span>
-            </span>
-            <ArrowUpRight className="dashboard-home-card-arrow" aria-hidden="true" size={17} />
-          </button>
+          <div className="dashboard-home-item" key={id}>
+            <button className="dashboard-home-card" type="button" onClick={() => onSelectOption(id)}>
+              <span className="dashboard-home-card-icon"><Icon aria-hidden="true" size={21} strokeWidth={1.8} /></span>
+              <span className="dashboard-home-card-copy">
+                <strong>{title}</strong>
+                <span>{description}</span>
+              </span>
+              <ArrowUpRight className="dashboard-home-card-arrow" aria-hidden="true" size={17} />
+            </button>
+            {usageByOption?.[id]?.length ? <div className="dashboard-home-usage" aria-label={`${title} plan usage`}>
+              {usageByOption[id].map((usage) => <MembershipUsageBanner key={usage.label} usage={usage} onManage={() => onSelectOption('membership')} />)}
+            </div> : null}
+          </div>
         ))}
       </div>
     </section>
