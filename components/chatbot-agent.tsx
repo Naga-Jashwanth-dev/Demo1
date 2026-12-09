@@ -8,7 +8,7 @@ import { ChatbotMarkdown } from '@/components/chatbot-markdown'
 import { parsePendingActionsMarker, type PendingChatAction } from '@/lib/chat-action-approval'
 import { readAgentResponse } from '@/lib/chat-response'
 import { getDocumentGenerationFormat } from '@/lib/chat-document-intent'
-import { detectSpeechLocale } from '@/lib/speech-language'
+import { detectSpeechLocale, getVoicesForLocale } from '@/lib/speech-language'
 import type { MembershipSummary } from '@/lib/membership-types'
 import { MembershipUsageBanner, type UsageSummary } from '@/components/membership-usage-banner'
 
@@ -146,6 +146,7 @@ export function ChatbotAgent({
   const cameraStreamRef = useRef<MediaStream | null>(null)
   const speakingReplyIdRef = useRef<string | null>(null)
   const speechAudioRef = useRef<HTMLAudioElement | null>(null)
+  const speechNativeUtteranceRef = useRef<SpeechSynthesisUtterance | null>(null)
   const speechAbortRef = useRef<AbortController | null>(null)
   const speechObjectUrlRef = useRef<string | null>(null)
   const textareaRef = useRef<HTMLTextAreaElement>(null)
@@ -159,6 +160,8 @@ export function ChatbotAgent({
   useEffect(() => () => {
     speechAbortRef.current?.abort()
     speechAudioRef.current?.pause()
+    speechNativeUtteranceRef.current = null
+    window.speechSynthesis?.cancel()
     if (speechObjectUrlRef.current) URL.revokeObjectURL(speechObjectUrlRef.current)
     if (recordingTimeoutRef.current !== null) window.clearTimeout(recordingTimeoutRef.current)
     if (mediaRecorderRef.current?.state === 'recording') {
@@ -640,6 +643,8 @@ export function ChatbotAgent({
     speechAbortRef.current = null
     speechAudioRef.current?.pause()
     speechAudioRef.current = null
+    speechNativeUtteranceRef.current = null
+    window.speechSynthesis?.cancel()
     if (speechObjectUrlRef.current) URL.revokeObjectURL(speechObjectUrlRef.current)
     speechObjectUrlRef.current = null
     speakingReplyIdRef.current = null
@@ -675,6 +680,28 @@ export function ChatbotAgent({
       })
       if (!response.ok) {
         const payload = await response.json().catch(() => null)
+        if (response.status === 503 && payload?.error === 'Spoken replies are not configured yet.') {
+          if (!('speechSynthesis' in window) || !('SpeechSynthesisUtterance' in window)) {
+            throw new Error('This browser does not support spoken replies. Try a browser with speech synthesis enabled.')
+          }
+
+          const utterance = new SpeechSynthesisUtterance(spokenContent)
+          utterance.lang = speechLocale
+          const [matchingVoice] = getVoicesForLocale(window.speechSynthesis.getVoices(), speechLocale)
+          if (matchingVoice) utterance.voice = matchingVoice
+          speechNativeUtteranceRef.current = utterance
+          utterance.onend = () => {
+            if (speechNativeUtteranceRef.current === utterance && speakingReplyIdRef.current === reply.id) stopSpokenReply()
+          }
+          utterance.onerror = (event) => {
+            if (speechNativeUtteranceRef.current === utterance && speakingReplyIdRef.current === reply.id) {
+              stopSpokenReply()
+              if (event.error !== 'canceled') setError('The spoken reply could not be played. Check your audio settings and try again.')
+            }
+          }
+          window.speechSynthesis.speak(utterance)
+          return
+        }
         throw new Error(payload?.error || 'The spoken reply could not be generated. Please try again.')
       }
 
