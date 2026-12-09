@@ -5,6 +5,7 @@ import { getCurrentAccount } from '@/lib/auth/admin'
 import { canAccessAdmin } from '@/lib/auth/admin-policy'
 import { db } from '@/lib/db'
 import { authUsers, generatedApps } from '@/lib/db/schema'
+import { APP_BUILDER_SYSTEM_PROMPT, buildAppGenerationMessage, getAppGenerationBlocker } from '@/lib/app-builder-generation'
 import { isSameOriginRequest } from '@/lib/membership-billing'
 import { makeGeneratedProjectPublic, PublicGeneratedAppAccessError } from '@/lib/public-generated-app'
 import { v0 } from 'v0'
@@ -75,9 +76,10 @@ export async function PATCH(request: Request) {
         const result = await v0.messages.get({ chatId: app.v0ChatId, messageId: app.v0MessageId })
         if (result.error) throw result.error
         const message = result.data
-        if (message.finishReason === 'error' || message.filesStatus === 'failed') {
+        const failureReason = getAppGenerationBlocker(message)
+        if (failureReason) {
           await db.update(generatedApps).set({ status: 'failed', updatedAt: new Date() }).where(eq(generatedApps.id, app.id))
-        } else if (message.finishReason && message.filesStatus === 'ready') {
+        } else if (message.finishReason === 'stop' && message.filesStatus === 'ready') {
           const deployment = await v0.chats.deploy({ chatId: app.v0ChatId })
           if (deployment.error) throw deployment.error
           await db.update(generatedApps).set({ deploymentId: deployment.data.deploymentId, status: 'deploying', updatedAt: new Date() }).where(eq(generatedApps.id, app.id))
@@ -115,8 +117,9 @@ export async function PATCH(request: Request) {
 
     if (parsed.data.action === 'retry') {
       const result = await v0.chats.createAsync({
-        message: `Build a polished, production-ready app that directly fulfills this request. Prioritize a complete, usable first version with responsive design, accessibility, and secure defaults. Avoid unnecessary features or overengineering. User request: ${app.prompt}`,
+        message: buildAppGenerationMessage(app.prompt),
         title: app.title,
+        systemPrompt: APP_BUILDER_SYSTEM_PROMPT,
         modelConfiguration: { modelId: 'v0-max-fast', imageGenerations: false },
         privacy: 'unlisted',
       })
