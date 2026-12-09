@@ -231,6 +231,8 @@
   .dashboard-home-heading h1 { margin:0; font-size:clamp(30px,5vw,46px); line-height:1.12; letter-spacing:-.045em; }
   .dashboard-home-heading > p:last-child { margin:14px 0 0; color:var(--muted-ink); font-size:14px; line-height:1.6; }
   .dashboard-home-grid { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:14px; }
+  .dashboard-home-item { display:flex; min-width:0; flex-direction:column; gap:8px; }
+  .dashboard-home-usage { display:grid; gap:8px; }
   .dashboard-home-card { width:100%; min-width:0; min-height:112px; display:flex; align-items:center; gap:13px; padding:18px; border:1px solid var(--line); border-radius:16px; color:var(--ink); background:color-mix(in srgb,var(--paper) 94%,#fff 6%); box-shadow:0 8px 24px rgb(0 0 0 / 12%); text-align:left; cursor:pointer; transition:border-color .18s ease, transform .18s ease, background-color .18s ease, box-shadow .18s ease; }
   .dashboard-home-card:hover { border-color:#1dbbf3; background:color-mix(in srgb,var(--paper) 91%,#1dbbf3 9%); box-shadow:0 12px 28px rgb(0 0 0 / 18%); transform:translateY(-2px); }
   .dashboard-home-card:focus-visible { outline:2px solid #1dbbf3; outline-offset:3px; }
