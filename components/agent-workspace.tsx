@@ -151,6 +151,7 @@ const prompts = [
 
 const defaultPortfolioColor = '#b85e42'
 const portfolioColorPattern = /^#[\da-fA-F]{6}$/
+const portfolioColorPromptPattern = /\b(?:colou?r|red|orange|yellow|green|blue|purple|pink|brown|black|white|gray|grey|cyan|magenta|teal|turquoise|navy|indigo|violet|maroon|olive|lime|aqua|silver|gold|beige|coral|crimson|lavender|mint|sage|plum|forest|ocean|terracotta)\b|#[\da-fA-F]{6}/i
 const portfolioColorPresets = [
   { name: 'Terracotta', color: '#b85e42' },
   { name: 'Ocean', color: '#2f6f78' },
@@ -817,7 +818,7 @@ export function AgentWorkspace({ authBaseUrl }: { authBaseUrl?: string }) {
 
             <form className="agent-composer" onSubmit={createPortfolio}>
               <textarea ref={inputRef} value={note} onChange={(event) => setNote(event.target.value)} placeholder="What would you like your portfolio to highlight? (optional)" aria-label="Portfolio instructions" rows={2} disabled={loading || !candidate} />
-              <div className="agent-theme-picker">
+              {portfolioColorPromptPattern.test(note) && <div className="agent-theme-picker">
                 <div className="agent-theme-picker-copy">
                   <strong>Portfolio accent</strong>
                   <span>Color requests in your prompt are applied automatically. You can also choose an accent here.</span>
@@ -872,7 +873,7 @@ export function AgentWorkspace({ authBaseUrl }: { authBaseUrl?: string }) {
                     />
                   </label>
                 </div>
-              </div>
+              </div>}
               {(resume || portrait) && <div className="agent-attachments">{resume && <div className="agent-file-pill"><FileText size={15} /><span>{resume.name}</span><button type="button" aria-label="Remove resume" onClick={() => { setResume(null); if (resumeRef.current) resumeRef.current.value = '' }}><X size={14} /></button></div>}{portrait && <div className="agent-file-pill"><ImagePlus size={15} /><span>{portrait.name}</span><button type="button" aria-label="Remove portrait" onClick={() => { setPortrait(null); setUploadedPortrait(null); if (portraitRef.current) portraitRef.current.value = '' }}><X size={14} /></button></div>}</div>}
               <div className="agent-composer-toolbar">
                 <div className="agent-upload-actions">

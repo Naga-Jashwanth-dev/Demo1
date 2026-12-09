@@ -55,10 +55,14 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: 'This audio format is not supported. Record again using your browser.' }, { status: 415 })
   }
 
+  const audioBytes = new Uint8Array(await audio.arrayBuffer())
+  const audioUrl = URL.createObjectURL(new Blob([audioBytes], { type: mediaType }))
+
   try {
     const result = await transcribe({
       model: gateway.transcriptionModel('openai/gpt-4o-mini-transcribe'),
-      audio: Buffer.from(await audio.arrayBuffer()),
+      audio: new URL(audioUrl),
+      download: async () => ({ data: audioBytes, mediaType }),
       abortSignal: AbortSignal.timeout(25_000),
     })
 
@@ -67,5 +71,7 @@ export async function POST(request: Request) {
     })
   } catch {
     return NextResponse.json({ error: 'Voice transcription could not finish. Check your connection and try again.' }, { status: 502 })
+  } finally {
+    URL.revokeObjectURL(audioUrl)
   }
 }
