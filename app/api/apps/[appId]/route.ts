@@ -3,6 +3,7 @@ import { NextResponse } from 'next/server'
 import { getCurrentAccount } from '@/lib/auth/admin'
 import { db } from '@/lib/db'
 import { generatedApps } from '@/lib/db/schema'
+import { makeGeneratedProjectPublic, PublicGeneratedAppAccessError } from '@/lib/public-generated-app'
 import { v0 } from 'v0'
 
 export const runtime = 'nodejs'
@@ -94,9 +95,10 @@ export async function GET(_request: Request, { params }: { params: Promise<{ app
       })
 
       if (response.ok) {
-        const deployment = await response.json() as { readyState?: string; url?: string }
+        const deployment = await response.json() as { readyState?: string; url?: string; projectId?: string; teamId?: string }
         const publicUrl = toPublicUrl(deployment.url)
         if (deployment.readyState === 'READY' && publicUrl) {
+          await makeGeneratedProjectPublic(deployment, vercelToken)
           await db.update(generatedApps).set({ deploymentUrl: publicUrl, status: 'ready', updatedAt: new Date() })
             .where(and(eq(generatedApps.id, latest.id), eq(generatedApps.userId, userId)))
         } else if (deployment.readyState === 'ERROR' || deployment.readyState === 'CANCELED' || deployment.readyState === 'BLOCKED' || (deployment.readyState === 'READY' && !publicUrl)) {
@@ -123,8 +125,13 @@ export async function GET(_request: Request, { params }: { params: Promise<{ app
     return NextResponse.json({ app: result })
   } catch (error) {
     console.error('Generated app status could not be refreshed:', error)
-    await db.update(generatedApps).set({ status: 'failed', updatedAt: new Date() })
-      .where(and(eq(generatedApps.id, app.id), eq(generatedApps.userId, userId), inArray(generatedApps.status, ['generating', 'deploying']), isNull(generatedApps.deploymentId)))
+    if (error instanceof PublicGeneratedAppAccessError && error.status < 500) {
+      await db.update(generatedApps).set({ status: 'failed', updatedAt: new Date() })
+        .where(and(eq(generatedApps.id, app.id), eq(generatedApps.userId, userId), inArray(generatedApps.status, ['generating', 'deploying'])))
+    } else {
+      await db.update(generatedApps).set({ status: 'failed', updatedAt: new Date() })
+        .where(and(eq(generatedApps.id, app.id), eq(generatedApps.userId, userId), inArray(generatedApps.status, ['generating', 'deploying']), isNull(generatedApps.deploymentId)))
+    }
     return NextResponse.json({ error: 'The build status could not be refreshed. Try again shortly.' }, { status: 502 })
   }
 }

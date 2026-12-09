@@ -106,7 +106,7 @@ export function AppBuilderPanel({ isSignedIn, membership, onManageMembership }: 
       <p className="agent-eyebrow">FROM IDEA TO LIVE APP</p>
       <h1 id="dashboard-option-title">APP BUILDER AGENT</h1>
       <p className="dashboard-option-description">Describe a website, application, or AI agent. INFINITY CODERS AI builds and deploys it, then gives you a public share link.</p>
-      {membership && onManageMembership && <MembershipUsageBanner usage={{ planCode: membership.planCode, label: 'app builds', used: membership.usage.appGenerations, limit: membership.plan.monthlyAppLimit }} onManage={onManageMembership} />}
+      {membership && onManageMembership && <MembershipUsageBanner usage={{ planCode: membership.planCode, label: 'app builds', used: membership.usage.appGenerations, limit: membership.plan.monthlyAppLimit, included: membership.plan.allowAppBuilder }} onManage={onManageMembership} />}
 
       {!isSignedIn && <p className="app-builder-signin" role="status">Sign in to build apps and keep their shareable links in your library. <a href="/login">Sign in or create an account</a></p>}
       <form className="app-builder-form" onSubmit={createApp}>
@@ -135,7 +135,7 @@ export function AppBuilderPanel({ isSignedIn, membership, onManageMembership }: 
         </div>
         {currentApp.status === 'ready' && currentApp.deploymentUrl && <div className="app-builder-live-link">
           <a href={`/apps/${currentApp.id}`} target="_blank" rel="noopener noreferrer"><ExternalLink aria-hidden="true" size={15} />Open public app</a>
-          <span>Vercel deployment protection settings still apply to the destination.</span>
+          <span>This deployment link is public; any sign-in built into the app itself still applies.</span>
           <button type="button" onClick={() => void copyUrl(new URL(`/apps/${currentApp.id}`, window.location.origin).toString())} aria-label={copied ? 'Public app link copied' : 'Copy public app link'}>{copied ? <Check aria-hidden="true" size={16} /> : <Copy aria-hidden="true" size={16} />}{copied ? 'Copied' : 'Copy public link'}</button>
         </div>}
         {currentApp.status === 'failed' && <p className="app-builder-failure">The build or deployment didn&apos;t finish successfully. Review the request and start a new build.</p>}

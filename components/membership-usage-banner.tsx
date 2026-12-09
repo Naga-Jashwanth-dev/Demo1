@@ -7,16 +7,19 @@ export type UsageSummary = {
   label: string
   used: number
   limit: number
+  included?: boolean
 }
 
-export function MembershipUsageBanner({ usage, onManage }: { usage: UsageSummary; onManage: () => void }) {
+export function MembershipUsageBanner({ usage, onManage, showManage = true }: { usage: UsageSummary; onManage: () => void; showManage?: boolean }) {
+  const included = usage.included !== false && usage.limit > 0
+
   return (
-    <aside className="agent-membership-usage" aria-label="Current membership usage">
+    <aside className="agent-membership-usage" aria-label={`${usage.planCode} ${usage.label} usage`}>
       <BadgeCheck aria-hidden="true" />
-      <span><strong>{usage.planCode}</strong> · {usage.limit > 0
+      <span><strong>{usage.planCode}</strong> · {included
         ? `${usage.used} of ${usage.limit} ${usage.label} used this month`
         : `${usage.label} are not included with this plan`}</span>
-      <button type="button" onClick={onManage}>Manage</button>
+      {showManage && <button type="button" onClick={onManage}>Manage</button>}
     </aside>
   )
 }
