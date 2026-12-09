@@ -12,6 +12,7 @@ import {
   WandSparkles,
 } from 'lucide-react'
 import type { DashboardOption } from '@/components/dashboard-sidebar'
+import { AdministratorRoster } from '@/components/administrator-roster'
 
 const homeOptions: Array<{
   id: Exclude<DashboardOption, 'home' | 'scheduled' | 'plugins' | 'explore'>
@@ -49,6 +50,7 @@ export function DashboardHome({ onSelectOption }: { onSelectOption: (option: Das
           </button>
         ))}
       </div>
+      <AdministratorRoster />
     </section>
   )
 }
