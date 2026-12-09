@@ -1,11 +1,11 @@
 import { count, desc, eq } from 'drizzle-orm'
+import { clerkClient } from '@clerk/nextjs/server'
 import { NextResponse } from 'next/server'
 import { z } from 'zod'
 import { getCurrentAccount } from '@/lib/auth/admin'
 import { canAccessAdmin } from '@/lib/auth/admin-policy'
-import { getAuth } from '@/lib/auth/server'
 import { db } from '@/lib/db'
-import { authUsers, portfolios, resumes, userProfiles } from '@/lib/db/schema'
+import { appUsers, portfolios, resumes, userProfiles } from '@/lib/db/schema'
 
 export const runtime = 'nodejs'
 export const dynamic = 'force-dynamic'
@@ -14,12 +14,6 @@ const accountStatusSchema = z.object({
   accountId: z.string().uuid(),
   banned: z.boolean(),
 }).strict()
-
-type AdminActionResult = { error?: { message?: string } | null }
-type NeonAdminMethods = {
-  banUser: (options: { userId: string; reason: string }) => Promise<AdminActionResult>
-  unbanUser: (options: { userId: string }) => Promise<AdminActionResult>
-}
 
 export async function PATCH(request: Request) {
   const current = await getCurrentAccount()
@@ -40,12 +34,20 @@ export async function PATCH(request: Request) {
   }
 
   try {
-    const adminApi = getAuth().admin as NeonAdminMethods
-    const result = parsed.data.banned
-      ? await adminApi.banUser({ userId: parsed.data.accountId, reason: 'Suspended by an administrator.' })
-      : await adminApi.unbanUser({ userId: parsed.data.accountId })
+    const [target] = await db.select({ id: appUsers.id, clerkUserId: appUsers.clerkUserId })
+      .from(appUsers).where(eq(appUsers.id, parsed.data.accountId)).limit(1)
+    if (!target) return NextResponse.json({ error: 'The account could not be found.' }, { status: 404 })
 
-    if (result.error) return NextResponse.json({ error: result.error.message ?? 'The account status could not be updated.' }, { status: 400 })
+    if (parsed.data.banned) {
+      await db.update(appUsers).set({ banned: true, banReason: 'Suspended by an administrator.', updatedAt: new Date() })
+        .where(eq(appUsers.id, target.id))
+      if (target.clerkUserId) await (await clerkClient()).users.banUser(target.clerkUserId)
+    } else {
+      if (target.clerkUserId) await (await clerkClient()).users.unbanUser(target.clerkUserId)
+      await db.update(appUsers).set({ banned: false, banReason: null, banExpires: null, updatedAt: new Date() })
+        .where(eq(appUsers.id, target.id))
+    }
+
     return NextResponse.json({ accountId: parsed.data.accountId, banned: parsed.data.banned })
   } catch (error) {
     console.error('Admin account status could not be updated:', error)
@@ -62,18 +64,18 @@ export async function GET() {
     const [accounts, portfolioRows, resumeCount] = await Promise.all([
       db
         .select({
-          id: authUsers.id,
-          name: authUsers.name,
-          email: authUsers.email,
-          role: authUsers.role,
-          banned: authUsers.banned,
-          banExpires: authUsers.banExpires,
-          createdAt: authUsers.createdAt,
+          id: appUsers.id,
+          name: appUsers.name,
+          email: appUsers.email,
+          role: appUsers.role,
+          banned: appUsers.banned,
+          banExpires: appUsers.banExpires,
+          createdAt: appUsers.createdAt,
           phoneNumber: userProfiles.phoneNumber,
         })
-        .from(authUsers)
-        .leftJoin(userProfiles, eq(authUsers.id, userProfiles.userId))
-        .orderBy(desc(authUsers.createdAt)),
+        .from(appUsers)
+        .leftJoin(userProfiles, eq(appUsers.id, userProfiles.userId))
+        .orderBy(desc(appUsers.createdAt)),
       db
         .select({
           id: portfolios.id,
@@ -84,11 +86,11 @@ export async function GET() {
           published: portfolios.published,
           createdAt: portfolios.createdAt,
           ownerUserId: portfolios.ownerUserId,
-          ownerName: authUsers.name,
-          ownerEmail: authUsers.email,
+          ownerName: appUsers.name,
+          ownerEmail: appUsers.email,
         })
         .from(portfolios)
-        .leftJoin(authUsers, eq(portfolios.ownerUserId, authUsers.id))
+        .leftJoin(appUsers, eq(portfolios.ownerUserId, appUsers.id))
         .orderBy(desc(portfolios.createdAt)),
       db.select({ value: count() }).from(resumes),
     ])

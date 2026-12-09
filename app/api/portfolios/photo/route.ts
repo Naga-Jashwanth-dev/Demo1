@@ -1,6 +1,6 @@
 import { put } from '@vercel/blob'
 import { NextResponse } from 'next/server'
-import { getAuth } from '@/lib/auth/server'
+import { getCurrentAccount } from '@/lib/auth/admin'
 import { createPortfolioPortraitPath } from '@/lib/portfolio-photo-path'
 import { isSameOriginRequest } from '@/lib/membership-billing'
 import { getFeatureUpgradeMessage, getMembershipContext } from '@/lib/membership'
@@ -16,9 +16,9 @@ export async function POST(request: Request) {
   }
 
   try {
-    const sessionResult = await getAuth().getSession()
-    const user = sessionResult.data?.user
-    if (sessionResult.error || !user?.id) {
+    const current = await getCurrentAccount()
+    const user = current.account
+    if (!current.authenticated || !user?.id) {
       return NextResponse.json({ error: 'Sign in before uploading a portfolio portrait.' }, { status: 401 })
     }
 

@@ -8,7 +8,7 @@ import { canAccessAdmin } from '@/lib/auth/admin-policy'
 import { isSameOriginRequest } from '@/lib/membership-billing'
 import { db } from '@/lib/db'
 import { getFeatureUpgradeMessage, getMembershipContext, getUsageLimitMessage } from '@/lib/membership'
-import { authUsers } from '@/lib/db/schema'
+import { appUsers } from '@/lib/db/schema'
 import { extractResumeText } from '@/lib/resume-parser'
 import { getResumeFileExtension } from '@/lib/resume-file-types'
 import { calculateKeywordCoverage, resumeContentSchema } from '@/lib/resume-builder'
@@ -38,7 +38,7 @@ export async function POST(request: Request) {
     if (isAdmin && requestedOwnerId) {
       const parsedOwnerId = z.string().uuid().safeParse(requestedOwnerId)
       if (!parsedOwnerId.success) return NextResponse.json({ error: 'Choose a valid account before generating a resume.' }, { status: 400 })
-      const [owner] = await db.select({ id: authUsers.id, name: authUsers.name, email: authUsers.email }).from(authUsers).where(eq(authUsers.id, parsedOwnerId.data)).limit(1)
+      const [owner] = await db.select({ id: appUsers.id, name: appUsers.name, email: appUsers.email }).from(appUsers).where(eq(appUsers.id, parsedOwnerId.data)).limit(1)
       if (!owner) return NextResponse.json({ error: 'Choose a valid account before generating a resume.' }, { status: 400 })
       ownerName = owner.name
       ownerEmail = owner.email
