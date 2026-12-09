@@ -52,8 +52,14 @@ export async function GET() {
 
 export async function POST(request: Request) {
   const current = await getCurrentAccount()
-  if (!current.authenticated || !current.account?.id) {
+  if (!current.authenticated) {
+    if (current.sessionUnavailable) {
+      return NextResponse.json({ error: 'Your session could not be verified. Please try again.', code: 'SESSION_UNAVAILABLE' }, { status: 503 })
+    }
     return NextResponse.json({ error: 'Sign in to use AI CHATBOT.' }, { status: 401 })
+  }
+  if (!current.account?.id) {
+    return NextResponse.json({ error: 'You are signed in, but your account could not be found. Please contact support.', code: 'ACCOUNT_UNAVAILABLE' }, { status: 503 })
   }
 
   let body: unknown
