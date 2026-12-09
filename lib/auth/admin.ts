@@ -9,7 +9,8 @@ export async function getCurrentAccount() {
   const sessionUser = result.data?.user
 
   if (result.error || !sessionUser?.id) {
-    return { authenticated: false as const, account: null }
+    const sessionUnavailable = Boolean(result.error && result.error.status !== 401 && result.error.status !== 403)
+    return { authenticated: false as const, account: null, sessionUnavailable }
   }
 
   const [account] = await db
