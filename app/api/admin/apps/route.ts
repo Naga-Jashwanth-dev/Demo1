@@ -4,7 +4,7 @@ import { z } from 'zod'
 import { getCurrentAccount } from '@/lib/auth/admin'
 import { canAccessAdmin } from '@/lib/auth/admin-policy'
 import { db } from '@/lib/db'
-import { authUsers, generatedApps } from '@/lib/db/schema'
+import { appUsers, generatedApps } from '@/lib/db/schema'
 import { APP_BUILDER_SYSTEM_PROMPT, buildAppGenerationMessage, getAppGenerationBlocker } from '@/lib/app-builder-generation'
 import { isSameOriginRequest } from '@/lib/membership-billing'
 import { makeGeneratedProjectPublic, PublicGeneratedAppAccessError } from '@/lib/public-generated-app'
@@ -40,10 +40,10 @@ export async function GET() {
       status: generatedApps.status,
       createdAt: generatedApps.createdAt,
       updatedAt: generatedApps.updatedAt,
-      ownerName: authUsers.name,
-      ownerEmail: authUsers.email,
+      ownerName: appUsers.name,
+      ownerEmail: appUsers.email,
     }).from(generatedApps)
-      .leftJoin(authUsers, eq(generatedApps.userId, authUsers.id))
+      .leftJoin(appUsers, eq(generatedApps.userId, appUsers.id))
       .orderBy(desc(generatedApps.createdAt))
       .limit(200)
     return NextResponse.json({ apps })

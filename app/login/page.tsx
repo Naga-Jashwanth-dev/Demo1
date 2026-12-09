@@ -7,5 +7,5 @@ export const metadata: Metadata = {
 }
 
 export default function Page() {
-  return <LoginPage authBaseUrl="/api/auth" />
+  return <LoginPage />
 }

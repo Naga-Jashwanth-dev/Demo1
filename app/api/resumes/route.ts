@@ -6,7 +6,7 @@ import { getCurrentAccount } from '@/lib/auth/admin'
 import { isSameOriginRequest } from '@/lib/membership-billing'
 import { getFeatureUpgradeMessage, getMembershipContext, getUsageLimitMessage, releaseMonthlyUsage, reserveMonthlyUsage, synchronizeSavedResumeUsage } from '@/lib/membership'
 import { db } from '@/lib/db'
-import { authUsers, resumes } from '@/lib/db/schema'
+import { appUsers, resumes } from '@/lib/db/schema'
 import { calculateKeywordCoverage, resumeContentSchema } from '@/lib/resume-builder'
 
 export const runtime = 'nodejs'
@@ -39,15 +39,15 @@ export async function GET() {
         atsScore: resumes.atsScore,
         createdAt: resumes.createdAt,
         updatedAt: resumes.updatedAt,
-        ownerName: authUsers.name,
-        ownerEmail: authUsers.email,
+        ownerName: appUsers.name,
+        ownerEmail: appUsers.email,
       })
         .from(resumes)
-        .leftJoin(authUsers, eq(resumes.ownerUserId, authUsers.id))
+        .leftJoin(appUsers, eq(resumes.ownerUserId, appUsers.id))
         .where(isAdmin ? undefined : eq(resumes.ownerUserId, current.account.id))
         .orderBy(desc(resumes.updatedAt)),
       isAdmin
-        ? db.select({ id: authUsers.id, name: authUsers.name, email: authUsers.email }).from(authUsers).orderBy(authUsers.name)
+        ? db.select({ id: appUsers.id, name: appUsers.name, email: appUsers.email }).from(appUsers).orderBy(appUsers.name)
         : Promise.resolve([]),
     ])
 

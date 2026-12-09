@@ -1,7 +1,7 @@
 import { and, eq } from 'drizzle-orm'
 import { NextResponse } from 'next/server'
 import { z } from 'zod'
-import { getAuth } from '@/lib/auth/server'
+import { getCurrentAccount } from '@/lib/auth/admin'
 import { db } from '@/lib/db'
 import { recordAgentActivity } from '@/lib/agent-activity'
 import { getPublicPortfolioUrl } from '@/lib/portfolio-origin'
@@ -16,9 +16,9 @@ const visibilitySchema = z.object({ published: z.boolean() }).strict()
 type RouteContext = { params: Promise<{ id: string }> }
 
 export async function PATCH(request: Request, { params }: RouteContext) {
-  const sessionResult = await getAuth().getSession()
-  const ownerUserId = sessionResult.data?.user?.id
-  if (sessionResult.error || !ownerUserId) {
+  const current = await getCurrentAccount()
+  const ownerUserId = current.account?.id
+  if (!current.authenticated || !ownerUserId) {
     return NextResponse.json({ error: 'Sign in to update your portfolio.' }, { status: 401 })
   }
 

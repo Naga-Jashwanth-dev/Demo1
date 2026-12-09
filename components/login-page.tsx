@@ -3,7 +3,7 @@ import Link from 'next/link'
 import { LoginAccessPanel } from '@/components/login-access-panel'
 import { LegalPolicyLinks } from '@/components/legal-policy-page'
 
-export function LoginPage({ authBaseUrl }: { authBaseUrl?: string }) {
+export function LoginPage({ initialMode = 'login' }: { initialMode?: 'login' | 'admin' | 'register' }) {
   return (
     <main className="login-shell">
       <header className="login-header">
@@ -29,7 +29,7 @@ export function LoginPage({ authBaseUrl }: { authBaseUrl?: string }) {
         </div>
 
         <div className="login-card">
-          <LoginAccessPanel authBaseUrl={authBaseUrl} />
+          <LoginAccessPanel initialMode={initialMode} />
         </div>
       </section>
 
