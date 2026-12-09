@@ -180,7 +180,7 @@ function getUsageForAgent(membership: NonNullable<MembershipResponse['membership
   const metrics: MembershipMetric[] = option === 'new-chat'
     ? ['chat_messages']
     : option === 'images'
-      ? ['image_generations', 'chat_messages']
+      ? ['image_generations']
       : [metric]
   return metrics.map((usageMetric) => ({ ...entries[usageMetric], planCode: membership.planCode }))
 }
