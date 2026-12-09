@@ -180,6 +180,15 @@ INSERT INTO membership_plans (
 ON CONFLICT (code) DO NOTHING;
 
 UPDATE public.membership_plans
+SET allow_ai_chat = true,
+    allow_document_analysis = true,
+    allow_file_uploads = true,
+    allow_advanced_models = true,
+    allow_agent_tools = true,
+    updated_at = now()
+WHERE code IN ('FREE', 'GO', 'PRO', 'PREMIUM');
+
+UPDATE public.membership_plans
 SET monthly_app_limit = CASE code WHEN 'FREE' THEN 1 WHEN 'GO' THEN 3 WHEN 'PRO' THEN 10 WHEN 'PREMIUM' THEN 25 END,
     allow_app_builder = true,
     updated_at = now()
