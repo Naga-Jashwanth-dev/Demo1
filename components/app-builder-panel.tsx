@@ -12,6 +12,7 @@ type GeneratedApp = {
   prompt: string
   deploymentUrl: string | null
   status: 'generating' | 'deploying' | 'ready' | 'failed'
+  failureReason?: string | null
   createdAt: string
 }
 
@@ -114,6 +115,7 @@ export function AppBuilderPanel({ isSignedIn, membership, onManageMembership }: 
         <input id="app-builder-title" className="app-builder-title-input" value={title} onChange={(event) => setTitle(event.target.value)} maxLength={100} placeholder="e.g. Studio booking site" disabled={submitting || !isSignedIn} />
         <label className="app-builder-label" htmlFor="app-builder-prompt">What should INFINITY CODERS AI build?</label>
         <textarea id="app-builder-prompt" className="app-builder-prompt-input" value={prompt} onChange={(event) => setPrompt(event.target.value)} minLength={20} maxLength={12000} required rows={5} placeholder="Describe the audience, purpose, key features, and visual direction…" disabled={submitting || !isSignedIn} />
+        <p className="app-builder-hint">For an online store, describe a demo storefront unless you already have a live commerce provider connected.</p>
         <div className="app-builder-form-footer">
           <span>{prompt.length}/12,000 characters</span>
           <button type="submit" className="app-builder-submit" disabled={!isSignedIn || !hasAppBuilderQuota || submitting || prompt.trim().length < 20}>
@@ -138,7 +140,7 @@ export function AppBuilderPanel({ isSignedIn, membership, onManageMembership }: 
           <span>This deployment link is public; any sign-in built into the app itself still applies.</span>
           <button type="button" onClick={() => void copyUrl(new URL(`/apps/${currentApp.id}`, window.location.origin).toString())} aria-label={copied ? 'Public app link copied' : 'Copy public app link'}>{copied ? <Check aria-hidden="true" size={16} /> : <Copy aria-hidden="true" size={16} />}{copied ? 'Copied' : 'Copy public link'}</button>
         </div>}
-        {currentApp.status === 'failed' && <p className="app-builder-failure">The build or deployment didn&apos;t finish successfully. Review the request and start a new build.</p>}
+        {currentApp.status === 'failed' && <p className="app-builder-failure" role="status">{currentApp.failureReason || 'The build or deployment didn’t finish successfully. Refine the request and start a new build.'}</p>}
       </div>}
 
       {apps.length > 0 && <section className="app-builder-history" aria-labelledby="app-builder-history-title">

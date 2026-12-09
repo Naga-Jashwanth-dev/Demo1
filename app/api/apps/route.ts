@@ -6,6 +6,7 @@ import { isSameOriginRequest } from '@/lib/membership-billing'
 import { getFeatureUpgradeMessage, getMembershipContext, getUsageLimitMessage, releaseMonthlyUsage, reserveMonthlyUsage, synchronizeGeneratedAppUsage } from '@/lib/membership'
 import { db } from '@/lib/db'
 import { generatedApps } from '@/lib/db/schema'
+import { APP_BUILDER_SYSTEM_PROMPT, buildAppGenerationMessage } from '@/lib/app-builder-generation'
 import { v0 } from 'v0'
 
 export const runtime = 'nodejs'
@@ -88,8 +89,9 @@ export async function POST(request: Request) {
 
     const title = parsed.data.title || parsed.data.prompt.split(/[.!?\n]/, 1)[0]?.slice(0, 90) || 'New app'
     const result = await v0.chats.createAsync({
-      message: `Build a polished, production-ready app that directly fulfills this request. Prioritize a complete, usable first version with responsive design, accessibility, and secure defaults. Avoid unnecessary features or overengineering. User request: ${parsed.data.prompt}`,
+      message: buildAppGenerationMessage(parsed.data.prompt),
       title,
+      systemPrompt: APP_BUILDER_SYSTEM_PROMPT,
       modelConfiguration: { modelId: 'v0-max-fast', imageGenerations: false },
       privacy: 'unlisted',
     })

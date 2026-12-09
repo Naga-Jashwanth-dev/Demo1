@@ -3,6 +3,7 @@ import { NextResponse } from 'next/server'
 import { getCurrentAccount } from '@/lib/auth/admin'
 import { db } from '@/lib/db'
 import { generatedApps } from '@/lib/db/schema'
+import { getAppGenerationBlocker } from '@/lib/app-builder-generation'
 import { makeGeneratedProjectPublic, PublicGeneratedAppAccessError } from '@/lib/public-generated-app'
 import { v0 } from 'v0'
 
@@ -48,16 +49,18 @@ export async function GET(_request: Request, { params }: { params: Promise<{ app
 
   if (!app) return NextResponse.json({ error: 'This generated app was not found.' }, { status: 404 })
 
+  let failureReason: string | null = null
   try {
-    if (app.status === 'generating' && app.v0MessageId && process.env.V0_API_KEY?.trim()) {
+    if ((app.status === 'generating' || app.status === 'failed') && app.v0MessageId && process.env.V0_API_KEY?.trim()) {
       const messageResult = await v0.messages.get({ chatId: app.v0ChatId, messageId: app.v0MessageId })
       if (messageResult.error) throw messageResult.error
       const message = messageResult.data
-      if (message.finishReason === 'error' || message.filesStatus === 'failed') {
+      failureReason = getAppGenerationBlocker(message)
+      if (app.status === 'generating' && failureReason) {
         await db.update(generatedApps).set({ status: 'failed', updatedAt: new Date() })
           .where(and(eq(generatedApps.id, app.id), eq(generatedApps.userId, userId), eq(generatedApps.status, 'generating')))
       }
-      if (message.finishReason && message.filesStatus === 'ready') {
+      if (app.status === 'generating' && !failureReason && message.finishReason === 'stop' && message.filesStatus === 'ready') {
         const [claim] = await db.update(generatedApps)
           .set({ status: 'deploying', updatedAt: new Date() })
           .where(and(eq(generatedApps.id, app.id), eq(generatedApps.userId, userId), eq(generatedApps.status, 'generating')))
@@ -122,7 +125,7 @@ export async function GET(_request: Request, { params }: { params: Promise<{ app
       .where(and(eq(generatedApps.id, app.id), eq(generatedApps.userId, userId)))
       .limit(1)
 
-    return NextResponse.json({ app: result })
+    return NextResponse.json({ app: { ...result, failureReason } })
   } catch (error) {
     console.error('Generated app status could not be refreshed:', error)
     if (error instanceof PublicGeneratedAppAccessError && error.status < 500) {
