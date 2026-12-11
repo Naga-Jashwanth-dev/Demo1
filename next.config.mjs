@@ -4,6 +4,16 @@ const nextConfig = {
   images: {
     unoptimized: true,
   },
+  async redirects() {
+    return [
+      {
+        source: '/:path*',
+        has: [{ type: 'host', value: 'infinitycoders-ai.cv' }],
+        destination: 'https://www.infinitycoders-ai.cv/:path*',
+        permanent: true,
+      },
+    ]
+  },
   async headers() {
     return [
       {
