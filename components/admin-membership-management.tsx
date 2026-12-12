@@ -162,7 +162,7 @@ function MembershipAccountRow({ record, plans, pending, onSave }: { record: Admi
         <span className={`admin-status-pill ${record.status === 'active' ? 'is-active' : 'is-suspended'}`}><i aria-hidden="true" />{record.status}</span>
         <small className="admin-membership-assignment-note">{record.razorpayManaged
           ? record.cancelAtPeriodEnd ? 'Razorpay subscription · cancellation scheduled' : 'Razorpay-managed subscription'
-          : record.hasAssignment ? `Assigned ${record.planCode}` : 'Default GO access'}</small>
+          : record.hasAssignment ? `Assigned ${record.planCode}` : 'Default FREE access'}</small>
       </td>
       <td>
         <div className="admin-membership-usage-summary">
