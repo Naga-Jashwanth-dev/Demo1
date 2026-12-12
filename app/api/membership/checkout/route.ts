@@ -162,9 +162,11 @@ export async function POST(request: Request) {
     const statusCode = error instanceof Error
       ? Number(/^Razorpay request failed \((\d{3})\)\.$/.exec(error.message)?.[1])
       : 0
-    const message = statusCode === 401 || statusCode === 403
+    const baseMessage = statusCode === 401 || statusCode === 403
       ? 'Razorpay rejected the API credentials. Check that the Key ID and Secret are a matching active pair.'
       : 'Razorpay checkout is temporarily unavailable. Please try again.'
+    const detail = error instanceof Error ? error.message : String(error)
+    const message = process.env.NODE_ENV === 'production' ? baseMessage : `${baseMessage} [debug: ${detail}]`
     return NextResponse.json({ error: message }, { status: 502 })
   }
 }
