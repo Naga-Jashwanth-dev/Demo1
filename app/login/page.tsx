@@ -6,6 +6,7 @@ export const metadata: Metadata = {
   description: 'Sign in or create an account for the INFINITY CODERS AI candidate portfolio studio.',
 }
 
-export default function Page() {
-  return <LoginPage authBaseUrl="/api/auth" />
+export default async function Page({ searchParams }: { searchParams: Promise<{ notice?: string }> }) {
+  const { notice } = await searchParams
+  return <LoginPage authBaseUrl="/api/auth" adminSectionNotice={notice === 'admin-section'} />
 }

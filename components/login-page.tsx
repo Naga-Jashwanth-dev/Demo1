@@ -1,9 +1,10 @@
 import Image from 'next/image'
 import Link from 'next/link'
+import { AdminSectionSignOut } from '@/components/admin-section-sign-out'
 import { LoginAccessPanel } from '@/components/login-access-panel'
 import { LegalPolicyLinks } from '@/components/legal-policy-page'
 
-export function LoginPage({ authBaseUrl }: { authBaseUrl?: string }) {
+export function LoginPage({ authBaseUrl, adminSectionNotice = false }: { authBaseUrl?: string; adminSectionNotice?: boolean }) {
   return (
     <main className="login-shell">
       <header className="login-header">
@@ -29,6 +30,7 @@ export function LoginPage({ authBaseUrl }: { authBaseUrl?: string }) {
         </div>
 
         <div className="login-card">
+          {adminSectionNotice && authBaseUrl && <AdminSectionSignOut authBaseUrl={authBaseUrl} />}
           <LoginAccessPanel authBaseUrl={authBaseUrl} />
         </div>
       </section>
