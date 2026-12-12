@@ -1,15 +1,23 @@
 import 'server-only'
-import { del, get, put } from '@vercel/blob'
+import { del, get, head, put } from '@vercel/blob'
 
 const profileBlobStoreId = process.env.PROFILE_BLOB_STORE_ID?.trim()
 
-export async function putPublicProfileBlob(pathname: string, file: File) {
+function profileBlobStoreOptions() {
+  return profileBlobStoreId ? { storeId: profileBlobStoreId } : {}
+}
+
+export async function putPublicProfileBlob(pathname: string, file: Blob, contentType = file.type) {
   return put(pathname, file, {
     access: 'public',
     addRandomSuffix: false,
-    contentType: file.type,
-    ...(profileBlobStoreId ? { storeId: profileBlobStoreId } : {}),
+    contentType,
+    ...profileBlobStoreOptions(),
   })
+}
+
+export async function headPublicProfileBlob(pathnameOrUrl: string) {
+  return head(pathnameOrUrl, profileBlobStoreOptions())
 }
 
 export async function putPrivateProfileBlob(pathname: string, file: File) {

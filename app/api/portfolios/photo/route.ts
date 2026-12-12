@@ -1,9 +1,9 @@
-import { put } from '@vercel/blob'
 import { NextResponse } from 'next/server'
 import { getAuth } from '@/lib/auth/server'
 import { createPortfolioPortraitPath } from '@/lib/portfolio-photo-path'
 import { isSameOriginRequest } from '@/lib/membership-billing'
 import { getFeatureUpgradeMessage, getMembershipContext } from '@/lib/membership'
+import { putPublicProfileBlob } from '@/lib/profile-blob-storage'
 import { getPortfolioPortraitMimeType, portfolioPortraitMaxBytes } from '@/lib/portfolio-upload-limits'
 
 export const runtime = 'nodejs'
@@ -50,15 +50,10 @@ export async function POST(request: Request) {
     }
 
     const pathname = createPortfolioPortraitPath(user.id, portraitMimeType)
-    let blob: Awaited<ReturnType<typeof put>> | undefined
+    let blob: Awaited<ReturnType<typeof putPublicProfileBlob>> | undefined
     for (let attempt = 0; attempt < 3; attempt += 1) {
       try {
-        blob = await put(pathname, portrait, {
-          access: 'public',
-          addRandomSuffix: false,
-          allowOverwrite: true,
-          contentType: portraitMimeType,
-        })
+        blob = await putPublicProfileBlob(pathname, portrait, portraitMimeType)
         break
       } catch (error) {
         if (attempt === 2) throw error
@@ -69,7 +64,10 @@ export async function POST(request: Request) {
     if (!blob) throw new Error('Portfolio portrait upload did not return a stored file.')
     return NextResponse.json({ portraitPath: blob.pathname }, { status: 201 })
   } catch (error) {
-    console.error('Portfolio portrait upload failed:', error instanceof Error ? error.name : 'UnknownError')
+    console.error('Portfolio portrait upload failed:', {
+      name: error instanceof Error ? error.name : 'UnknownError',
+      message: error instanceof Error ? error.message.slice(0, 300) : 'Unknown error',
+    })
     return NextResponse.json({ error: 'The portrait could not be uploaded. Please check your connection and try again.' }, { status: 500 })
   }
 }

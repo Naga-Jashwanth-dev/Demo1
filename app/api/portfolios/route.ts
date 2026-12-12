@@ -1,4 +1,3 @@
-import { head } from '@vercel/blob'
 import { generateText, NoObjectGeneratedError, Output } from 'ai'
 import { getChatGroqModels } from '@/lib/ai/groq'
 import { randomBytes } from 'node:crypto'
@@ -15,6 +14,7 @@ import { getFeatureUpgradeMessage, getMembershipContext, getUsageLimitMessage, r
 import { portfolios } from '@/lib/db/schema'
 import { getAuth } from '@/lib/auth/server'
 import { getPublicPortfolioUrl } from '@/lib/portfolio-origin'
+import { headPublicProfileBlob } from '@/lib/profile-blob-storage'
 
 export const runtime = 'nodejs'
 export const dynamic = 'force-dynamic'
@@ -144,7 +144,7 @@ export async function POST(request: Request) {
 
     let portraitBlob
     try {
-      portraitBlob = await head(portraitPath)
+      portraitBlob = await headPublicProfileBlob(portraitPath)
     } catch {
       return NextResponse.json({ error: 'Your portrait upload could not be found. Upload it again and retry.' }, { status: 400 })
     }
