@@ -5,7 +5,7 @@ import { useRouter } from 'next/navigation'
 import { Eye, EyeOff } from 'lucide-react'
 import { createAppAuthClient } from '@/lib/auth/client'
 import { getPasswordResetRedirectUrl } from '@/lib/auth/password-reset-url'
-import { ADMIN_EMAIL, canAccessAdmin } from '@/lib/auth/admin-policy'
+import { ADMIN_EMAIL } from '@/lib/auth/admin-policy'
 import { Button } from '@/components/ui/button'
 
 type EmailPasswordAuthFormProps = {
@@ -60,6 +60,21 @@ export function EmailPasswordAuthForm({
     }
 
     return null
+  }
+
+  async function confirmAdminAccess() {
+    try {
+      const response = await fetch('/api/account/profile', {
+        method: 'GET',
+        credentials: 'same-origin',
+        cache: 'no-store',
+      })
+      if (!response.ok) return false
+      const payload = (await response.json().catch(() => null)) as { profile?: { isAdmin?: boolean } } | null
+      return payload?.profile?.isAdmin === true
+    } catch {
+      return false
+    }
   }
 
   async function saveRegisteredProfile() {
@@ -176,10 +191,9 @@ export function EmailPasswordAuthForm({
       }
 
       if (requireAdmin) {
-        const session = await auth.getSession()
-        const isAdmin = canAccessAdmin(session.data?.user as { email?: string; role?: string | string[] } | undefined)
+        const isAdmin = await confirmAdminAccess()
 
-        if (session.error || !isAdmin) {
+        if (!isAdmin) {
           await auth.signOut()
           setError('This account does not have administrator access.')
           return
