@@ -119,6 +119,11 @@ export function EmailPasswordAuthForm({
       return
     }
 
+    if (!requireAdmin && email.trim().toLowerCase() === ADMIN_EMAIL) {
+      setError('Administrator accounts sign in only from the Admin tab.')
+      return
+    }
+
     submittingRef.current = true
     setIsSubmitting(true)
 
