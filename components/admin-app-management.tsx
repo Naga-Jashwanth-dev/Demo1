@@ -2,7 +2,7 @@
 
 import { useMemo, useState } from 'react'
 import useSWR from 'swr'
-import { ArrowUpRight, ExternalLink, LoaderCircle, RotateCcw, Search, ShieldCheck, SquareX, Trash2, UploadCloud, RefreshCw } from 'lucide-react'
+import { ArrowUpRight, ExternalLink, LoaderCircle, RotateCcw, Search, ShieldCheck, SquareX, Trash2, RefreshCw } from 'lucide-react'
 
 type AdminApp = {
   id: string
@@ -59,11 +59,11 @@ export function AdminAppManagement({ embedded = false, searchQuery = '' }: { emb
     })
   }, [apps, embedded, search, searchQuery, statusFilter])
 
-  async function operate(app: AdminApp, action: 'refresh' | 'retry' | 'cancel' | 'redeploy' | 'remove-deployment' | 'delete') {
+  async function operate(app: AdminApp, action: 'refresh' | 'retry' | 'cancel' | 'remove-deployment' | 'delete') {
     const confirmations: Partial<Record<typeof action, string>> = {
-      cancel: `Cancel the active build for “${app.title}”? This removes its v0 chat or deployment.`,
-      'remove-deployment': `Remove the live Vercel deployment for “${app.title}”? The saved build record will remain.`,
-      delete: `Permanently delete “${app.title}”, including its linked v0 chat and Vercel deployment?`,
+      cancel: `Cancel the active build for “${app.title}”? This removes its v0 chat or any older deployment.`,
+      'remove-deployment': `Remove the older Vercel deployment for “${app.title}”? The saved build record will remain.`,
+      delete: `Permanently delete “${app.title}”, including its linked v0 chat and any older Vercel deployment?`,
     }
     if (confirmations[action] && !window.confirm(confirmations[action]!)) return
 
@@ -80,7 +80,7 @@ export function AdminAppManagement({ embedded = false, searchQuery = '' }: { emb
       const payload = await response.json().catch(() => null) as ApiPayload | null
       if (!response.ok) throw new Error(payload?.error || 'The app operation failed.')
       await mutate()
-      const labels = { refresh: 'Status refreshed', retry: 'Build restarted', cancel: 'Build canceled', redeploy: 'Deployment started', 'remove-deployment': 'Deployment removed', delete: 'App project deleted' }
+      const labels = { refresh: 'Status refreshed', retry: 'Build restarted', cancel: 'Build canceled', 'remove-deployment': 'Older deployment removed', delete: 'App record deleted' }
       setMessage({ text: `${app.title}: ${labels[action]}.`, error: false })
     } catch (caught) {
       setMessage({ text: caught instanceof Error ? caught.message : 'The app operation failed.', error: true })
@@ -99,7 +99,7 @@ export function AdminAppManagement({ embedded = false, searchQuery = '' }: { emb
         <div className="admin-apps-title-group">
           <p className="admin-kicker">APP BUILDER RECORDS</p>
           <h2 id="admin-apps-title">App builders</h2>
-          <p>Review generated apps, their creators, build status, and live deployments.</p>
+          <p>Review generated apps, their creators, build status, and share links.</p>
         </div>
         <div className="admin-apps-totals" aria-label="App totals">
           <span><strong>{apps.length}</strong> projects</span>
@@ -138,7 +138,6 @@ export function AdminAppManagement({ embedded = false, searchQuery = '' }: { emb
                     <button type="button" className="admin-quiet-button" onClick={() => void operate(app, 'cancel')} disabled={isPending}><SquareX aria-hidden="true" /> Cancel</button>
                   </>}
                   {app.status === 'failed' && <button type="button" className="admin-quiet-button" onClick={() => void operate(app, 'retry')} disabled={isPending}><RotateCcw aria-hidden="true" /> Retry build</button>}
-                  {app.status === 'ready' && <button type="button" className="admin-quiet-button" onClick={() => void operate(app, 'redeploy')} disabled={isPending}><UploadCloud aria-hidden="true" /> Redeploy</button>}
                   {app.deploymentId && <button type="button" className="admin-quiet-button" onClick={() => void operate(app, 'remove-deployment')} disabled={isPending}><ExternalLink aria-hidden="true" /> Remove deployment</button>}
                   <button type="button" className="admin-delete-button" onClick={() => void operate(app, 'delete')} disabled={isPending}><Trash2 aria-hidden="true" /> Delete</button>
                   {isPending && <LoaderCircle aria-label="Operation in progress" className="agent-spin" size={16} />}

@@ -1,5 +1,9 @@
 export const productionPortfolioOrigin = 'https://www.infinitycoders-ai.cv'
 
+export function getGeneratedAppShareUrl(appId: string) {
+  return new URL(`/apps/${encodeURIComponent(appId)}`, productionPortfolioOrigin).toString()
+}
+
 export function getPublicPortfolioUrl(
   slug: string,
   requestUrl: string,

@@ -684,6 +684,10 @@
 .portfolio-footer-credit ul { display:flex; flex-wrap:wrap; gap:8px 16px; margin:0; padding:0; list-style:none; font-size:10px; letter-spacing:0; }
 .portfolio-footer-credit li { line-height:1.5; }
 
+.generated-app-share-page { display:flex; min-height:100vh; flex-direction:column; background:var(--paper); }
+.generated-app-share-page iframe { display:block; width:100%; min-height:100vh; flex:1; border:0; background:var(--paper); }
+.generated-app-share-notice { margin:auto; padding:24px; color:var(--ink); font-size:14px; line-height:1.6; text-align:center; }
+
 .app-builder-panel { padding-bottom:48px; }
 .app-builder-form { display:flex; flex-direction:column; gap:10px; margin-top:26px; padding:18px; border:1px solid var(--line); border-radius:14px; background:color-mix(in srgb,var(--paper) 92%,#7c8799); }
 .app-builder-signin { margin:20px 0 0; padding:12px 14px; border:1px solid var(--line); border-radius:10px; color:var(--muted-ink); font-size:12px; line-height:1.6; }

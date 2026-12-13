@@ -5,6 +5,7 @@ import { db } from '@/lib/db'
 import { generatedApps } from '@/lib/db/schema'
 import { getAppGenerationBlocker } from '@/lib/app-builder-generation'
 import { makeGeneratedProjectPublic, PublicGeneratedAppAccessError } from '@/lib/public-generated-app'
+import { getGeneratedAppShareUrl } from '@/lib/portfolio-origin'
 import { v0 } from 'v0'
 
 export const runtime = 'nodejs'
@@ -61,19 +62,9 @@ export async function GET(_request: Request, { params }: { params: Promise<{ app
           .where(and(eq(generatedApps.id, app.id), eq(generatedApps.userId, userId), eq(generatedApps.status, 'generating')))
       }
       if (app.status === 'generating' && !failureReason && message.finishReason === 'stop' && message.filesStatus === 'ready') {
-        const [claim] = await db.update(generatedApps)
-          .set({ status: 'deploying', updatedAt: new Date() })
+        await db.update(generatedApps)
+          .set({ status: 'ready', deploymentUrl: getGeneratedAppShareUrl(app.id), updatedAt: new Date() })
           .where(and(eq(generatedApps.id, app.id), eq(generatedApps.userId, userId), eq(generatedApps.status, 'generating')))
-          .returning({ id: generatedApps.id })
-
-        if (claim) {
-          const deploymentResult = await v0.chats.deploy({ chatId: app.v0ChatId })
-          if (deploymentResult.error) throw deploymentResult.error
-          const deployment = deploymentResult.data
-          await db.update(generatedApps)
-            .set({ deploymentId: deployment.deploymentId, updatedAt: new Date() })
-            .where(and(eq(generatedApps.id, app.id), eq(generatedApps.userId, userId)))
-        }
       }
     }
 
