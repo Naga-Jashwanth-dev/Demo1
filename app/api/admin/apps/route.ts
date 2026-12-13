@@ -1,4 +1,4 @@
-import { desc, eq } from 'drizzle-orm'
+import { and, desc, eq } from 'drizzle-orm'
 import { NextResponse } from 'next/server'
 import { z } from 'zod'
 import { getCurrentAccount } from '@/lib/auth/admin'
@@ -8,6 +8,7 @@ import { authUsers, generatedApps } from '@/lib/db/schema'
 import { APP_BUILDER_SYSTEM_PROMPT, buildAppGenerationMessage, getAppGenerationBlocker } from '@/lib/app-builder-generation'
 import { isSameOriginRequest } from '@/lib/membership-billing'
 import { makeGeneratedProjectPublic, PublicGeneratedAppAccessError } from '@/lib/public-generated-app'
+import { getGeneratedAppShareUrl } from '@/lib/portfolio-origin'
 import { v0 } from 'v0'
 
 export const runtime = 'nodejs'
@@ -15,7 +16,7 @@ export const dynamic = 'force-dynamic'
 
 const actionSchema = z.object({
   appId: z.string().uuid(),
-  action: z.enum(['refresh', 'retry', 'cancel', 'redeploy', 'remove-deployment']),
+  action: z.enum(['refresh', 'retry', 'cancel', 'remove-deployment']),
 }).strict()
 
 async function requireAdmin() {
@@ -80,9 +81,11 @@ export async function PATCH(request: Request) {
         if (failureReason) {
           await db.update(generatedApps).set({ status: 'failed', updatedAt: new Date() }).where(eq(generatedApps.id, app.id))
         } else if (message.finishReason === 'stop' && message.filesStatus === 'ready') {
-          const deployment = await v0.chats.deploy({ chatId: app.v0ChatId })
-          if (deployment.error) throw deployment.error
-          await db.update(generatedApps).set({ deploymentId: deployment.data.deploymentId, status: 'deploying', updatedAt: new Date() }).where(eq(generatedApps.id, app.id))
+          await db.update(generatedApps).set({
+            deploymentUrl: getGeneratedAppShareUrl(app.id),
+            status: 'ready',
+            updatedAt: new Date(),
+          }).where(and(eq(generatedApps.id, app.id), eq(generatedApps.status, 'generating')))
         }
       } else if (app.status === 'deploying' && app.deploymentId) {
         const token = process.env.VERCEL_PERSONAL_ACCESS_TOKEN?.trim() || process.env.VERCEL_TOKEN?.trim()
@@ -152,18 +155,6 @@ export async function PATCH(request: Request) {
       }
       const [updated] = await db.update(generatedApps).set({ status: 'failed', updatedAt: new Date() })
         .where(eq(generatedApps.id, app.id)).returning({ id: generatedApps.id, status: generatedApps.status })
-      return NextResponse.json({ app: updated })
-    }
-
-    if (parsed.data.action === 'redeploy') {
-      const result = await v0.chats.deploy({ chatId: app.v0ChatId })
-      if (result.error) throw result.error
-      const [updated] = await db.update(generatedApps).set({
-        deploymentId: result.data.deploymentId,
-        deploymentUrl: null,
-        status: 'deploying',
-        updatedAt: new Date(),
-      }).where(eq(generatedApps.id, app.id)).returning({ id: generatedApps.id, status: generatedApps.status })
       return NextResponse.json({ app: updated })
     }
 

@@ -1,8 +1,18 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { getPublicGeneratedAppDestination, makeGeneratedProjectPublic, PublicGeneratedAppAccessError } from '../lib/public-generated-app.ts'
+import { getGeneratedAppPreviewOrigin, getPublicGeneratedAppDestination, makeGeneratedProjectPublic, PublicGeneratedAppAccessError } from '../lib/public-generated-app.ts'
 
-test('allows a canonical Vercel deployment URL for public sharing', () => {
+test('uses the production Vercel deployment host as an isolated preview origin', () => {
+  assert.equal(
+    getGeneratedAppPreviewOrigin({ VERCEL_ENV: 'production', VERCEL_URL: 'demo1-abc123-team.vercel.app' }),
+    'https://demo1-abc123-team.vercel.app',
+  )
+  assert.equal(getGeneratedAppPreviewOrigin({ VERCEL_ENV: 'preview', VERCEL_URL: 'demo1-preview.vercel.app' }), null)
+  assert.equal(getGeneratedAppPreviewOrigin({ VERCEL_ENV: 'production', VERCEL_URL: 'https://evil.example' }), null)
+  assert.equal(getGeneratedAppPreviewOrigin({ VERCEL_ENV: 'production' }), null)
+})
+
+test('allows a canonical Vercel deployment URL for legacy public sharing', () => {
   assert.equal(
     getPublicGeneratedAppDestination('https://studio-abc123.vercel.app'),
     'https://studio-abc123.vercel.app/',

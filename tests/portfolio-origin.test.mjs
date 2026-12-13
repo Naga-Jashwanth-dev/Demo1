@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { getPublicPortfolioOrigin, getPublicPortfolioUrl } from '../lib/portfolio-origin.ts'
+import { getGeneratedAppShareUrl, getPublicPortfolioOrigin, getPublicPortfolioUrl } from '../lib/portfolio-origin.ts'
 
 test('uses the branded agent domain for requests on either custom domain', () => {
   assert.equal(
@@ -49,6 +49,13 @@ test('generates production portfolio links on the branded HTTPS domain', () => {
       VERCEL_PROJECT_PRODUCTION_URL: 'demo1.vercel.app',
     }),
     'https://www.infinitycoders-ai.cv/candidate-123',
+  )
+})
+
+test('creates generated app share links on the existing public app domain', () => {
+  assert.equal(
+    getGeneratedAppShareUrl('b6639d2a-7d23-49bb-9e02-054c2834a2c9'),
+    'https://www.infinitycoders-ai.cv/apps/b6639d2a-7d23-49bb-9e02-054c2834a2c9',
   )
 })
 

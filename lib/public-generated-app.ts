@@ -1,3 +1,26 @@
+export function getGeneratedAppPreviewOrigin(environment: Record<string, string | undefined> = process.env) {
+  if (environment.VERCEL_ENV !== 'production') return null
+  const value = environment.VERCEL_URL?.trim()
+  if (!value) return null
+
+  try {
+    const url = new URL(value.includes('://') ? value : `https://${value}`)
+    if (
+      url.protocol !== 'https:'
+      || url.username
+      || url.password
+      || url.port
+      || url.pathname !== '/'
+      || url.search
+      || url.hash
+      || !url.hostname.toLowerCase().endsWith('.vercel.app')
+    ) return null
+    return url.origin
+  } catch {
+    return null
+  }
+}
+
 export class PublicGeneratedAppAccessError extends Error {
   readonly status: number
 

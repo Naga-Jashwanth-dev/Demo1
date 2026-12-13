@@ -93,10 +93,10 @@ export function AppBuilderPanel({ isSignedIn, membership, onManageMembership }: 
   const hasAppBuilderQuota = !membership || (membership.plan.allowAppBuilder && membership.plan.monthlyAppLimit > membership.usage.appGenerations)
   const statusText = currentApp?.status === 'generating'
     ? 'INFINITY CODERS AI is Building your App'
-    : currentApp?.status === 'deploying'
-      ? 'Infinity Coders AI deployment is Building'
+      : currentApp?.status === 'deploying'
+      ? 'Finishing an older deployment'
       : currentApp?.status === 'ready'
-        ? 'Your app is live'
+        ? 'Your share link is ready'
         : currentApp?.status === 'failed'
           ? 'This build needs another try'
           : ''
@@ -106,7 +106,7 @@ export function AppBuilderPanel({ isSignedIn, membership, onManageMembership }: 
       <div className="dashboard-option-icon"><WandSparkles aria-hidden="true" size={22} /></div>
       <p className="agent-eyebrow">FROM IDEA TO LIVE APP</p>
       <h1 id="dashboard-option-title">APP BUILDER AGENT</h1>
-      <p className="dashboard-option-description">Describe a website, application, or AI agent. INFINITY CODERS AI builds and deploys it, then gives you a public share link.</p>
+      <p className="dashboard-option-description">Describe a website, application, or AI agent. INFINITY CODERS AI builds it and gives you a public share link on this site—without creating a separate Vercel project for each app.</p>
       {membership && onManageMembership && <MembershipUsageBanner usage={{ planCode: membership.planCode, label: 'app builds', used: membership.usage.appGenerations, limit: membership.plan.monthlyAppLimit, included: membership.plan.allowAppBuilder }} onManage={onManageMembership} />}
 
       {!isSignedIn && <p className="app-builder-signin" role="status">Sign in to build apps and keep their shareable links in your library. <a href="/login">Sign in or create an account</a></p>}
@@ -120,7 +120,7 @@ export function AppBuilderPanel({ isSignedIn, membership, onManageMembership }: 
           <span>{prompt.length}/12,000 characters</span>
           <button type="submit" className="app-builder-submit" disabled={!isSignedIn || !hasAppBuilderQuota || submitting || prompt.trim().length < 20}>
             {submitting ? <LoaderCircle aria-hidden="true" className="agent-spin" size={16} /> : <WandSparkles aria-hidden="true" size={16} />}
-            {submitting ? 'Starting build…' : 'Build and deploy'}
+            {submitting ? 'Starting build…' : 'Build app'}
           </button>
         </div>
       </form>
@@ -137,7 +137,7 @@ export function AppBuilderPanel({ isSignedIn, membership, onManageMembership }: 
         </div>
         {currentApp.status === 'ready' && currentApp.deploymentUrl && <div className="app-builder-live-link">
           <a href={currentApp.deploymentUrl} target="_blank" rel="noopener noreferrer"><ExternalLink aria-hidden="true" size={15} />Open public app</a>
-          <span>This deployment link is public; any sign-in built into the app itself still applies.</span>
+          <span>This public link opens on www.infinitycoders-ai.cv. Anyone with the link can view the app; its preview runs isolated from the main site.</span>
           <button type="button" onClick={() => void copyUrl(currentApp.deploymentUrl!)} aria-label={copied ? 'Public app link copied' : 'Copy public app link'}>{copied ? <Check aria-hidden="true" size={16} /> : <Copy aria-hidden="true" size={16} />}{copied ? 'Copied' : 'Copy public link'}</button>
         </div>}
         {currentApp.status === 'failed' && <p className="app-builder-failure" role="status">{currentApp.failureReason || 'The build or deployment didn’t finish successfully. Refine the request and start a new build.'}</p>}

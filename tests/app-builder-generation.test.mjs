@@ -12,11 +12,11 @@ test('guides unspecified ecommerce requests toward a truthful storefront prototy
   assert.match(APP_BUILDER_SYSTEM_PROMPT, /Do not pause to request external tools/i)
 })
 
-test('reports exactly which server credentials app generation needs', () => {
-  assert.match(getAppGenerationConfigurationError({}), /V0_API_KEY and VERCEL_PERSONAL_ACCESS_TOKEN/)
-  assert.match(getAppGenerationConfigurationError({ V0_API_KEY: 'configured' }), /VERCEL_PERSONAL_ACCESS_TOKEN/)
-  assert.equal(getAppGenerationConfigurationError({ V0_API_KEY: 'configured', VERCEL_TOKEN: 'configured' }), null)
-  assert.equal(getAppGenerationConfigurationError({ V0_API_KEY: 'configured', VERCEL_PERSONAL_ACCESS_TOKEN: 'configured' }), null)
+test('requires only the v0 API key and does not require Vercel deployment credentials', () => {
+  assert.match(getAppGenerationConfigurationError({}), /V0_API_KEY/)
+  assert.equal(getAppGenerationConfigurationError({ V0_API_KEY: 'configured' }), null)
+  assert.match(APP_BUILDER_SYSTEM_PROMPT, /Never deploy the generated app/i)
+  assert.match(APP_BUILDER_SYSTEM_PROMPT, /existing domain/i)
 })
 
 test('does not treat v0 integration setup actions as a deployable completion', () => {
