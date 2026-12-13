@@ -136,9 +136,9 @@ export function AppBuilderPanel({ isSignedIn, membership, onManageMembership }: 
           {isWorking && <span className="app-builder-live-indicator">Working</span>}
         </div>
         {currentApp.status === 'ready' && currentApp.deploymentUrl && <div className="app-builder-live-link">
-          <a href={`/apps/${currentApp.id}`} target="_blank" rel="noopener noreferrer"><ExternalLink aria-hidden="true" size={15} />Open public app</a>
+          <a href={currentApp.deploymentUrl} target="_blank" rel="noopener noreferrer"><ExternalLink aria-hidden="true" size={15} />Open public app</a>
           <span>This deployment link is public; any sign-in built into the app itself still applies.</span>
-          <button type="button" onClick={() => void copyUrl(new URL(`/apps/${currentApp.id}`, window.location.origin).toString())} aria-label={copied ? 'Public app link copied' : 'Copy public app link'}>{copied ? <Check aria-hidden="true" size={16} /> : <Copy aria-hidden="true" size={16} />}{copied ? 'Copied' : 'Copy public link'}</button>
+          <button type="button" onClick={() => void copyUrl(currentApp.deploymentUrl!)} aria-label={copied ? 'Public app link copied' : 'Copy public app link'}>{copied ? <Check aria-hidden="true" size={16} /> : <Copy aria-hidden="true" size={16} />}{copied ? 'Copied' : 'Copy public link'}</button>
         </div>}
         {currentApp.status === 'failed' && <p className="app-builder-failure" role="status">{currentApp.failureReason || 'The build or deployment didn’t finish successfully. Refine the request and start a new build.'}</p>}
       </div>}
@@ -149,7 +149,7 @@ export function AppBuilderPanel({ isSignedIn, membership, onManageMembership }: 
           <button type="button" onClick={() => { setSelectedId(app.id); void refreshSelected() }} aria-current={selectedId === app.id ? 'true' : undefined}>
             <span>{app.title}</span><small>{app.status === 'ready' ? 'Live' : app.status === 'failed' ? 'Needs attention' : 'In progress'}</small>
           </button>
-          {app.status === 'ready' && app.deploymentUrl && <a href={`/apps/${app.id}`} target="_blank" rel="noopener noreferrer" aria-label={`Open public app: ${app.title}`}><ArrowUpRight aria-hidden="true" size={16} /></a>}
+          {app.status === 'ready' && app.deploymentUrl && <a href={app.deploymentUrl} target="_blank" rel="noopener noreferrer" aria-label={`Open public app: ${app.title}`}><ArrowUpRight aria-hidden="true" size={16} /></a>}
         </li>)}</ul>
       </section>}
       {!apps.length && !error && <p className="dashboard-option-status">Your generated websites and apps will appear here with their public links.</p>}

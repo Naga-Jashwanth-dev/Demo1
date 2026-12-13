@@ -6,7 +6,7 @@ import { isSameOriginRequest } from '@/lib/membership-billing'
 import { getFeatureUpgradeMessage, getMembershipContext, getUsageLimitMessage, releaseMonthlyUsage, reserveMonthlyUsage, synchronizeGeneratedAppUsage } from '@/lib/membership'
 import { db } from '@/lib/db'
 import { generatedApps } from '@/lib/db/schema'
-import { APP_BUILDER_SYSTEM_PROMPT, buildAppGenerationMessage } from '@/lib/app-builder-generation'
+import { APP_BUILDER_SYSTEM_PROMPT, buildAppGenerationMessage, getAppGenerationConfigurationError } from '@/lib/app-builder-generation'
 import { v0 } from 'v0'
 
 export const runtime = 'nodejs'
@@ -53,9 +53,9 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: 'Request origin is not allowed.' }, { status: 403 })
   }
 
-  const vercelToken = process.env.VERCEL_PERSONAL_ACCESS_TOKEN?.trim() || process.env.VERCEL_TOKEN?.trim()
-  if (!process.env.V0_API_KEY?.trim() || !vercelToken) {
-    return NextResponse.json({ error: 'App generation is not configured yet. Ask the administrator to check the v0 and Vercel connections.' }, { status: 503 })
+  const configurationError = getAppGenerationConfigurationError(process.env)
+  if (configurationError) {
+    return NextResponse.json({ error: configurationError }, { status: 503 })
   }
 
   const parsed = createAppSchema.safeParse(await request.json().catch(() => null))
