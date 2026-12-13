@@ -18,6 +18,18 @@ export function buildAppGenerationMessage(prompt: string) {
   return `Build the requested app. Here is the user's product request:\n\n${prompt}`
 }
 
+export function getAppGenerationConfigurationError(env: Record<string, string | undefined>) {
+  const missing: string[] = []
+  if (!env.V0_API_KEY?.trim()) missing.push('V0_API_KEY')
+  if (!env.VERCEL_PERSONAL_ACCESS_TOKEN?.trim() && !env.VERCEL_TOKEN?.trim()) {
+    missing.push('VERCEL_PERSONAL_ACCESS_TOKEN (or VERCEL_TOKEN)')
+  }
+
+  return missing.length
+    ? `App generation is not configured. Add ${missing.join(' and ')} to the server environment, then try again.`
+    : null
+}
+
 export function getAppGenerationBlocker(message: GeneratedMessage): string | null {
   if (message.finishReason === 'error' || message.filesStatus === 'failed') {
     return 'The app generator could not finish saving its files. Please refine the request and start a new build.'
