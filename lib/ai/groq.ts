@@ -20,6 +20,14 @@ export function getGroqModel(allowAdvancedModels = false) {
   return provider(groqModelId)
 }
 
+export function getGroqModelWithKey(apiKeyName: 'GROQ_API_KEY_2', allowAdvancedModels = false) {
+  const apiKey = process.env[apiKeyName]?.trim()
+  if (!apiKey) throw new Error(`${apiKeyName} is not configured.`)
+
+  const modelId = allowAdvancedModels ? 'openai/gpt-oss-120b' : 'openai/gpt-oss-20b'
+  return createGroq({ apiKey })(modelId)
+}
+
 function getChatProviders() {
   const chatKeys = Array.from(new Set(
     ['GROQ_API_KEY_2', 'GROQ_API_KEY', 'GROQ_API_KEY_3', 'GROQ_API_KEY_4', 'GROQ_API_KEY_5']

@@ -1,5 +1,5 @@
 import { gateway, generateText, Output } from 'ai'
-import { getGroqModel } from '@/lib/ai/groq'
+import { getGroqModelWithKey } from '@/lib/ai/groq'
 import { eq } from 'drizzle-orm'
 import { NextResponse } from 'next/server'
 import { z } from 'zod'
@@ -71,7 +71,7 @@ export async function POST(request: Request) {
       }
     }
 
-    const generationModels = [getGroqModel(), gateway('openai/gpt-4.1-mini')]
+    const generationModels = [getGroqModelWithKey('GROQ_API_KEY_2'), gateway('openai/gpt-4.1-mini')]
     const generationPrompt = [
       `Candidate account name: ${ownerName || 'Not provided'}`,
       `Candidate account email: ${ownerEmail || 'Not provided'}`,
@@ -99,7 +99,7 @@ export async function POST(request: Request) {
       } catch (error) {
         generationError = error
         if (index < generationModels.length - 1) {
-          console.warn('Resume generation model failed; trying the Gateway fallback model.', {
+          console.warn('Resume generation with GROQ_API_KEY_2 failed; trying the Gateway fallback model.', {
             name: error instanceof Error ? error.name : 'UnknownError',
           })
         }
