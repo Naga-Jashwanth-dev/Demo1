@@ -17,7 +17,7 @@ export function AdministratorRoster({ showHelp = true }: { showHelp?: boolean })
         {ADMINISTRATOR_CONTACTS.map(({ name, email }) => (
           <li key={email}>
             <ShieldCheck aria-hidden="true" />
-            <a href={`https://mail.google.com/mail/?view=cm&fs=1&to=${encodeURIComponent(email)}`} target="_blank" rel="noopener noreferrer" aria-label={`Email ${name} at ${email}`}>
+            <a href={`mailto:${email}`} aria-label={`Email ${name} at ${email}`}>
               {name}
             </a>
           </li>
