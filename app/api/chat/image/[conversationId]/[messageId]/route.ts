@@ -50,7 +50,7 @@ export async function GET(_request: Request, { params }: { params: Promise<{ con
     imageUrl.protocol !== 'https:'
     || !imageUrl.hostname.endsWith('.blob.vercel-storage.com')
     || !imageUrl.pathname.startsWith(`/ai-chat-images/${userId}/`)
-    || !/\.(?:png|jpg)$/i.test(imageUrl.pathname)
+    || !/\.(?:png|jpg|webp)$/i.test(imageUrl.pathname)
   ) {
     return new NextResponse('Image not found.', { status: 404 })
   }
@@ -60,7 +60,7 @@ export async function GET(_request: Request, { params }: { params: Promise<{ con
     if (!imageResponse.ok) return new NextResponse('Image could not be downloaded.', { status: 502 })
 
     const contentType = imageResponse.headers.get('content-type')?.split(';')[0].trim().toLowerCase()
-    if (contentType !== 'image/png' && contentType !== 'image/jpeg') {
+    if (contentType !== 'image/png' && contentType !== 'image/jpeg' && contentType !== 'image/webp') {
       return new NextResponse('Image format is not supported.', { status: 502 })
     }
 
@@ -74,7 +74,7 @@ export async function GET(_request: Request, { params }: { params: Promise<{ con
       return new NextResponse('Image is too large or empty.', { status: 502 })
     }
 
-    const extension = contentType === 'image/jpeg' ? 'jpg' : 'png'
+    const extension = contentType === 'image/jpeg' ? 'jpg' : contentType === 'image/webp' ? 'webp' : 'png'
     return new NextResponse(image, {
       headers: {
         'Content-Type': contentType,
