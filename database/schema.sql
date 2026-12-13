@@ -176,7 +176,7 @@ INSERT INTO membership_plans (
   ('FREE', 'FREE', 'Free membership with essential AI chat and portfolio access.', 0, 0, 'INR', 100, 1, 8, 0, 1, 1, true, true, true, true, true, true, false, false, true),
   ('GO', 'GO', 'Core AI chat and portfolio tools for getting started.', 29, 348, 'INR', 100, 5, 15, 0, 5, 3, true, true, true, true, true, true, false, false, true),
   ('PRO', 'PRO', 'Advanced AI models, file uploads, and document analysis.', 119, 1428, 'INR', 1000, 12, 40, 100, 12, 10, true, true, true, true, true, true, true, true, true),
-  ('PREMIUM', 'PREMIUM', 'Expanded limits and full access to the Infinity Coders AI workspace.', 399, 4788, 'INR', 5000, 100, 500, 500, 100, 25, true, true, true, true, true, true, true, true, false)
+  ('PREMIUM', 'PREMIUM', 'Expanded limits and full access to the Infinity Coders AI workspace.', 399, 4788, 'INR', 5000, 100, 500, 500, 100, 25, true, true, true, true, true, true, true, true, true)
 ON CONFLICT (code) DO NOTHING;
 
 UPDATE public.membership_plans
@@ -185,6 +185,7 @@ SET allow_ai_chat = true,
     allow_file_uploads = true,
     allow_advanced_models = true,
     allow_agent_tools = true,
+    is_active = true,
     updated_at = now()
 WHERE code IN ('FREE', 'GO', 'PRO', 'PREMIUM');
 

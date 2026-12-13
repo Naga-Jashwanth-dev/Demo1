@@ -4,7 +4,7 @@ import { AdminSectionSignOut } from '@/components/admin-section-sign-out'
 import { LoginAccessPanel } from '@/components/login-access-panel'
 import { LegalPolicyLinks } from '@/components/legal-policy-page'
 
-export function LoginPage({ authBaseUrl, adminSectionNotice = false }: { authBaseUrl?: string; adminSectionNotice?: boolean }) {
+export function LoginPage({ authBaseUrl, adminSectionNotice = false, initialAdminSection = false }: { authBaseUrl?: string; adminSectionNotice?: boolean; initialAdminSection?: boolean }) {
   return (
     <main className="login-shell">
       <header className="login-header">
@@ -31,7 +31,7 @@ export function LoginPage({ authBaseUrl, adminSectionNotice = false }: { authBas
 
         <div className="login-card">
           {adminSectionNotice && authBaseUrl && <AdminSectionSignOut authBaseUrl={authBaseUrl} />}
-          <LoginAccessPanel authBaseUrl={authBaseUrl} />
+          <LoginAccessPanel authBaseUrl={authBaseUrl} initialMode={initialAdminSection ? 'admin' : 'login'} />
         </div>
       </section>
 
