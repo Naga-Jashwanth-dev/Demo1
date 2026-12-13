@@ -11,6 +11,5 @@ type AdminIdentity = {
 } | null | undefined
 
 export function canAccessAdmin(identity: AdminIdentity) {
-  const hasAdminRole = identity?.role === 'admin' || (Array.isArray(identity?.role) && identity.role.includes('admin'))
-  return hasAdminRole && identity?.email?.trim().toLowerCase() === ADMIN_EMAIL
+  return identity?.email?.trim().toLowerCase() === ADMIN_EMAIL
 }
