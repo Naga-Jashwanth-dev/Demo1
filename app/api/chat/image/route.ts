@@ -19,6 +19,65 @@ const imageRequestSchema = z.object({
   prompt: z.string().trim().min(1).max(5_000),
 }).strict()
 
+function validateGeneratedImage(bytes: Uint8Array, mediaType: string) {
+  const imageBytes = Buffer.from(bytes)
+  const signatures: Record<string, Buffer> = {
+    'image/png': Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]),
+    'image/jpeg': Buffer.from([0xff, 0xd8, 0xff]),
+    'image/webp': Buffer.from('RIFF'),
+  }
+  const signature = signatures[mediaType]
+  const hasSignature = mediaType === 'image/webp'
+    ? imageBytes.subarray(8, 12).toString() === 'WEBP'
+    : Boolean(signature && imageBytes.subarray(0, signature.length).equals(signature))
+  if (!signature || imageBytes.byteLength === 0 || imageBytes.byteLength > 10 * 1024 * 1024 || !hasSignature) {
+    throw new Error('The image provider returned an empty, oversized, or invalid image.')
+  }
+  return imageBytes
+}
+
+async function generateProfessionalImage(prompt: string) {
+  const qualityPrompt = `Create a polished, professional image that closely follows this creative brief. Make the composition intentional, the lighting and materials convincing, and the details crisp. Avoid adding captions, watermarks, or unrelated elements unless the brief asks for them.\n\nCreative brief: ${prompt}`
+  try {
+    const { image } = await generateImage({
+      model: 'openai/gpt-image-2',
+      prompt: qualityPrompt,
+      size: '1024x1024',
+      abortSignal: AbortSignal.timeout(35_000),
+    })
+    return { imageBytes: validateGeneratedImage(image.uint8Array, image.mediaType), mediaType: image.mediaType }
+  } catch (primaryError) {
+    const accountId = process.env.CLOUDFLARE_ACCOUNT_ID?.trim()
+    const apiToken = process.env.CLOUDFLARE_API_TOKEN?.trim()
+    if (!accountId || !apiToken) throw primaryError
+
+    console.warn('Primary image provider failed; trying the configured backup provider.', {
+      name: primaryError instanceof Error ? primaryError.name : 'UnknownError',
+    })
+    const fallbackResponse = await fetch(
+      `https://api.cloudflare.com/client/v4/accounts/${encodeURIComponent(accountId)}/ai/run/@cf/black-forest-labs/flux-1-schnell`,
+      {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${apiToken}`, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ prompt: qualityPrompt }),
+        signal: AbortSignal.timeout(20_000),
+      },
+    )
+    const responseText = await fallbackResponse.text()
+    if (!fallbackResponse.ok || responseText.length > 14_000_000) {
+      throw new Error(`Backup image provider failed with status ${fallbackResponse.status}.`)
+    }
+    const result = JSON.parse(responseText) as { success?: boolean; result?: { image?: unknown } }
+    const encodedImage = result.success === true ? result.result?.image : undefined
+    if (typeof encodedImage !== 'string' || encodedImage.length > 14_000_000) {
+      throw new Error('Backup image provider returned an invalid or oversized image.')
+    }
+    const imageBytes = Buffer.from(encodedImage, 'base64')
+    const mediaType = imageBytes[0] === 0x89 && imageBytes[1] === 0x50 ? 'image/png' : 'image/jpeg'
+    return { imageBytes: validateGeneratedImage(imageBytes, mediaType), mediaType }
+  }
+}
+
 export async function POST(request: Request) {
   const current = await getCurrentAccount()
   if (!current.authenticated || !current.account?.id) {
@@ -47,6 +106,8 @@ export async function POST(request: Request) {
     if (!conversation) return NextResponse.json({ error: 'This conversation is not available.' }, { status: 404 })
   }
 
+  let imageUsageReserved = false
+  let chatUsageReserved = false
   if (!membershipContext.isAdmin) {
     const planCode = memberPlan?.code ?? 'FREE'
     const imageLimit = memberPlan?.monthlyImageLimit ?? 0
@@ -54,36 +115,20 @@ export async function POST(request: Request) {
     if (!imageReservation.allowed) {
       return NextResponse.json({ error: getUsageLimitMessage(planCode, 'image generations', imageLimit) }, { status: 429 })
     }
+    imageUsageReserved = true
     const chatLimit = memberPlan?.monthlyChatLimit ?? 0
     const chatReservation = await reserveMonthlyUsage(userId, 'chat_messages', chatLimit)
     if (!chatReservation.allowed) {
       await releaseMonthlyUsage(userId, 'image_generations')
       return NextResponse.json({ error: getUsageLimitMessage(planCode, 'AI chat messages', chatLimit) }, { status: 429 })
     }
+    chatUsageReserved = true
   }
 
   let uploadedImageUrl: string | undefined
   try {
-    const { image } = await generateImage({
-      model: 'openai/gpt-image-2.5-sunburst',
-      prompt: `Create a polished, professional image that closely follows this creative brief. Make the composition intentional, the lighting and materials convincing, and the details crisp. Avoid adding captions, watermarks, or unrelated elements unless the brief asks for them.\n\nCreative brief: ${prompt}`,
-      size: '1024x1024',
-      abortSignal: AbortSignal.timeout(50_000),
-    })
-
-    const mediaType = image.mediaType
-    if (mediaType !== 'image/png' && mediaType !== 'image/jpeg') {
-      throw new Error('The image model returned an unsupported image format.')
-    }
-    const imageBytes = Buffer.from(image.uint8Array)
-    const isPng = mediaType === 'image/png'
-    const isValidImage = isPng
-      ? imageBytes.subarray(0, 8).equals(Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]))
-      : imageBytes[0] === 0xff && imageBytes[1] === 0xd8
-    if (!imageBytes.length || imageBytes.byteLength > 10 * 1024 * 1024 || !isValidImage) {
-      throw new Error('The image model returned an empty, oversized, or invalid image.')
-    }
-    const extension = isPng ? 'png' : 'jpg'
+    const { imageBytes, mediaType } = await generateProfessionalImage(prompt)
+    const extension = mediaType === 'image/png' ? 'png' : mediaType === 'image/webp' ? 'webp' : 'jpg'
     const blob = await put(`ai-chat-images/${userId}/${crypto.randomUUID()}.${extension}`, imageBytes, {
       access: 'public',
       contentType: mediaType,
@@ -127,7 +172,7 @@ export async function POST(request: Request) {
       return { conversationId, userMessageId: savedUserMessage.id, messageId: assistantMessageId }
     })
 
-    await Promise.all([
+    await Promise.allSettled([
       recordAgentActivity({
         userId,
         conversationId: saved.conversationId,
@@ -157,6 +202,8 @@ export async function POST(request: Request) {
     return NextResponse.json({ ...saved, content })
   } catch (error) {
     if (uploadedImageUrl) await del(uploadedImageUrl).catch(() => undefined)
+    if (imageUsageReserved) await releaseMonthlyUsage(userId, 'image_generations').catch(() => undefined)
+    if (chatUsageReserved) await releaseMonthlyUsage(userId, 'chat_messages').catch(() => undefined)
     console.error('Chat image generation failed:', {
       name: error instanceof Error ? error.name : 'UnknownError',
       message: error instanceof Error ? error.message : 'Unknown error',
