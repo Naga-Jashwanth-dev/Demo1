@@ -14,6 +14,7 @@ import { AdministratorRoster } from '@/components/administrator-roster'
 import { LegalPolicyLinks } from '@/components/legal-policy-page'
 import type { MembershipMetric, MembershipResponse } from '@/lib/membership-types'
 import { isSupportedPortfolioPortraitFile, portfolioPortraitMaxBytes, portfolioPortraitSourceMaxBytes, portfolioResumeMaxBytes } from '@/lib/portfolio-upload-limits'
+import { copyTextToClipboard } from '@/lib/copy-to-clipboard'
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
 import useSWR from 'swr'
 import {
@@ -258,6 +259,7 @@ export function AgentWorkspace({ authBaseUrl }: { authBaseUrl?: string }) {
   const [downloadError, setDownloadError] = useState('')
   const [downloadingPortfolio, setDownloadingPortfolio] = useState(false)
   const [copied, setCopied] = useState(false)
+  const [copyLinkError, setCopyLinkError] = useState('')
   const [mobileMenu, setMobileMenu] = useState(false)
   const [selectedDashboardOption, setSelectedDashboardOption] = useState<DashboardOption>('home')
   const [dashboardPanel, setDashboardPanel] = useState<'scheduled' | 'library' | 'plugins' | 'resume-builder' | 'app-builder' | 'membership' | null>(null)
@@ -439,7 +441,12 @@ export function AgentWorkspace({ authBaseUrl }: { authBaseUrl?: string }) {
 
   async function copyLink() {
     if (!portfolio?.published || !portfolio.publicUrl) return
-    await navigator.clipboard.writeText(portfolio.publicUrl)
+    setCopyLinkError('')
+    const copiedSuccessfully = await copyTextToClipboard(portfolio.publicUrl)
+    if (!copiedSuccessfully) {
+      setCopyLinkError('The portfolio link could not be copied. Select the URL to copy it manually.')
+      return
+    }
     setCopied(true)
     window.setTimeout(() => setCopied(false), 1800)
   }
@@ -783,6 +790,7 @@ export function AgentWorkspace({ authBaseUrl }: { authBaseUrl?: string }) {
               <div className="agent-link-copy"><span>YOUR PUBLIC PORTFOLIO</span><a href={portfolio.publicUrl} target="_blank" rel="noreferrer">{portfolio.publicUrl}</a></div>
               <button className="agent-copy-button" type="button" onClick={copyLink}>{copied ? <Check size={16} /> : <Link2 size={16} />}{copied ? 'Copied' : 'Copy link'}</button>
             </div>}
+            {copyLinkError && <p className="agent-error" role="alert">{copyLinkError}</p>}
             {portfolio.published && !portfolio.publicUrl && <div className="agent-link-card" role="status">
               <div className="agent-link-icon"><Globe2 size={18} /></div>
               <div className="agent-link-copy"><span>PUBLIC LINK UNAVAILABLE</span><p>Localhost links only work on this device. Deploy the app and open it on its HTTPS public URL to get a shareable portfolio link.</p></div>

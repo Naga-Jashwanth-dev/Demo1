@@ -4,6 +4,7 @@ import { useState } from 'react'
 import useSWR from 'swr'
 import { CalendarDays, Check, Copy, FileText, Library, Puzzle } from 'lucide-react'
 import { ResumeBuilder } from '@/components/resume-builder'
+import { copyTextToClipboard } from '@/lib/copy-to-clipboard'
 import { AppBuilderPanel } from '@/components/app-builder-panel'
 import type { MembershipSummary } from '@/lib/membership-types'
 import type { UsageSummary } from '@/components/membership-usage-banner'
@@ -79,7 +80,8 @@ export function DashboardOptionPanel({
     if (!portfolio.publicUrl) return
     setCopyLinkError('')
     try {
-      await navigator.clipboard.writeText(portfolio.publicUrl)
+      const copiedSuccessfully = await copyTextToClipboard(portfolio.publicUrl)
+      if (!copiedSuccessfully) throw new Error('Clipboard unavailable')
       setCopiedPortfolioId(portfolio.id)
       window.setTimeout(() => setCopiedPortfolioId((current) => current === portfolio.id ? null : current), 1800)
     } catch {
