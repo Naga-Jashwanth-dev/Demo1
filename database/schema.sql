@@ -9,6 +9,23 @@ CREATE TABLE IF NOT EXISTS user_profiles (
 
 ALTER TABLE public.user_profiles ADD COLUMN IF NOT EXISTS gender text;
 
+CREATE TABLE IF NOT EXISTS generated_apps (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  user_id uuid NOT NULL,
+  title text NOT NULL,
+  prompt text NOT NULL,
+  v0_chat_id text NOT NULL,
+  v0_message_id text,
+  deployment_id text,
+  deployment_url text,
+  status text NOT NULL DEFAULT 'generating',
+  created_at timestamptz NOT NULL DEFAULT now(),
+  updated_at timestamptz NOT NULL DEFAULT now()
+);
+
+CREATE INDEX IF NOT EXISTS generated_apps_user_created_idx
+  ON generated_apps (user_id, created_at);
+
 CREATE TABLE IF NOT EXISTS chat_conversations (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   user_id uuid NOT NULL,
@@ -181,11 +198,14 @@ ON CONFLICT (code) DO NOTHING;
 
 UPDATE public.membership_plans
 SET allow_ai_chat = true,
+    allow_app_builder = true,
+    allow_portfolio_builder = true,
     allow_document_analysis = true,
+    allow_image_generation = true,
     allow_file_uploads = true,
-    allow_advanced_models = true,
-    allow_agent_tools = true,
-    is_active = true,
+    allow_advanced_models = CASE WHEN code IN ('FREE', 'GO') THEN false ELSE true END,
+    allow_agent_tools = CASE WHEN code IN ('FREE', 'GO') THEN false ELSE true END,
+    is_active = code <> 'PREMIUM',
     updated_at = now()
 WHERE code IN ('FREE', 'GO', 'PRO', 'PREMIUM');
 
