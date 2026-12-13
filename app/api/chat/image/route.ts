@@ -1,4 +1,5 @@
 import { del, put } from '@vercel/blob'
+import { generateImage } from 'ai'
 import { Buffer } from 'node:buffer'
 import { and, eq } from 'drizzle-orm'
 import { NextResponse } from 'next/server'
@@ -46,12 +47,6 @@ export async function POST(request: Request) {
     if (!conversation) return NextResponse.json({ error: 'This conversation is not available.' }, { status: 404 })
   }
 
-  const cloudflareAccountId = process.env.CLOUDFLARE_ACCOUNT_ID?.trim()
-  const cloudflareApiToken = process.env.CLOUDFLARE_API_TOKEN?.trim()
-  if (!cloudflareAccountId || !cloudflareApiToken) {
-    return NextResponse.json({ error: 'Image generation is not configured. Check the Cloudflare Workers AI environment variables.' }, { status: 503 })
-  }
-
   if (!membershipContext.isAdmin) {
     const planCode = memberPlan?.code ?? 'FREE'
     const imageLimit = memberPlan?.monthlyImageLimit ?? 0
@@ -69,37 +64,26 @@ export async function POST(request: Request) {
 
   let uploadedImageUrl: string | undefined
   try {
-    const generationResponse = await fetch(
-      `https://api.cloudflare.com/client/v4/accounts/${encodeURIComponent(cloudflareAccountId)}/ai/run/@cf/black-forest-labs/flux-1-schnell`,
-      {
-        method: 'POST',
-        headers: {
-          Authorization: `Bearer ${cloudflareApiToken}`,
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({ prompt }),
-        signal: AbortSignal.timeout(50_000),
-      },
-    )
-    const responseBody = await generationResponse.text()
-    if (!generationResponse.ok || responseBody.length > 14_000_000) {
-      throw new Error(`Cloudflare Workers AI request failed with status ${generationResponse.status}.`)
-    }
+    const { image } = await generateImage({
+      model: 'openai/gpt-image-2.5-sunburst',
+      prompt: `Create a polished, professional image that closely follows this creative brief. Make the composition intentional, the lighting and materials convincing, and the details crisp. Avoid adding captions, watermarks, or unrelated elements unless the brief asks for them.\n\nCreative brief: ${prompt}`,
+      size: '1024x1024',
+      abortSignal: AbortSignal.timeout(50_000),
+    })
 
-    const result = JSON.parse(responseBody) as { success?: boolean; result?: { image?: unknown } }
-    const encodedImage = result.success === true ? result.result?.image : undefined
-    if (typeof encodedImage !== 'string' || encodedImage.length > 14_000_000) {
-      throw new Error('Cloudflare Workers AI returned an invalid or oversized image.')
+    const mediaType = image.mediaType
+    if (mediaType !== 'image/png' && mediaType !== 'image/jpeg') {
+      throw new Error('The image model returned an unsupported image format.')
     }
-    const imageMatch = /^(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?$/.exec(encodedImage)
-    if (!imageMatch) throw new Error('Cloudflare Workers AI returned an unsupported image format.')
-
-    const mediaType = 'image/jpeg'
-    const imageBytes = Buffer.from(encodedImage, 'base64')
-    if (!imageBytes.length || imageBytes.byteLength > 10 * 1024 * 1024 || imageBytes[0] !== 0xff || imageBytes[1] !== 0xd8) {
-      throw new Error('Cloudflare Workers AI returned an empty or oversized image.')
+    const imageBytes = Buffer.from(image.uint8Array)
+    const isPng = mediaType === 'image/png'
+    const isValidImage = isPng
+      ? imageBytes.subarray(0, 8).equals(Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]))
+      : imageBytes[0] === 0xff && imageBytes[1] === 0xd8
+    if (!imageBytes.length || imageBytes.byteLength > 10 * 1024 * 1024 || !isValidImage) {
+      throw new Error('The image model returned an empty, oversized, or invalid image.')
     }
-    const extension = 'jpg'
+    const extension = isPng ? 'png' : 'jpg'
     const blob = await put(`ai-chat-images/${userId}/${crypto.randomUUID()}.${extension}`, imageBytes, {
       access: 'public',
       contentType: mediaType,
