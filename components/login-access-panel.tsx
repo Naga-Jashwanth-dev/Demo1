@@ -8,12 +8,13 @@ import { TermsAndConditionsDialog } from '@/components/terms-and-conditions-dial
 
 type LoginAccessPanelProps = {
   authBaseUrl?: string
+  initialMode?: AccessMode
 }
 
 type AccessMode = 'login' | 'admin' | 'register'
 
-export function LoginAccessPanel({ authBaseUrl }: LoginAccessPanelProps) {
-  const [mode, setMode] = useState<AccessMode>('login')
+export function LoginAccessPanel({ authBaseUrl, initialMode = 'login' }: LoginAccessPanelProps) {
+  const [mode, setMode] = useState<AccessMode>(initialMode)
   const [isForgotPassword, setIsForgotPassword] = useState(false)
   const [termsAccepted, setTermsAccepted] = useState(false)
   const [isTermsDialogOpen, setIsTermsDialogOpen] = useState(false)
