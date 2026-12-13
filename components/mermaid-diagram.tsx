@@ -15,22 +15,14 @@ function quoteFlowchartNodeLabels(source: string) {
   })
 }
 
-function getSvgWidth(svg: string) {
-  const width = svg.match(/viewBox="[-\d.]+\s+[-\d.]+\s+([\d.]+)\s+[-\d.]+"/)?.[1]
-  const parsedWidth = Number(width)
-  return Number.isFinite(parsedWidth) && parsedWidth > 0 ? Math.ceil(parsedWidth) : null
-}
-
 export function MermaidDiagram({ source }: MermaidDiagramProps) {
   const reactId = useId()
   const [svg, setSvg] = useState('')
-  const [svgWidth, setSvgWidth] = useState<number | null>(null)
   const [hasError, setHasError] = useState(false)
 
   useEffect(() => {
     let isCurrent = true
     setSvg('')
-    setSvgWidth(null)
     setHasError(false)
 
     void import('mermaid')
@@ -63,10 +55,7 @@ export function MermaidDiagram({ source }: MermaidDiagramProps) {
         return mermaid.render(renderId, renderableSource)
       })
       .then(({ svg: renderedSvg }) => {
-        if (isCurrent) {
-          setSvgWidth(getSvgWidth(renderedSvg))
-          setSvg(renderedSvg)
-        }
+        if (isCurrent) setSvg(renderedSvg)
       })
       .catch(() => {
         if (isCurrent) setHasError(true)
@@ -90,7 +79,7 @@ export function MermaidDiagram({ source }: MermaidDiagramProps) {
 
   return (
     <div className="chatbot-diagram" role="img" aria-label="Rendered diagram">
-      <div style={svgWidth ? { width: `${svgWidth}px`, minWidth: '100%' } : undefined} dangerouslySetInnerHTML={{ __html: svg }} />
+      <div dangerouslySetInnerHTML={{ __html: svg }} />
     </div>
   )
 }

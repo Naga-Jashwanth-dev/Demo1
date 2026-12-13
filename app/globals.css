@@ -1622,9 +1622,9 @@
 .chatbot-image-action-status { min-height:1em; color:#aebeff; font-size:10px; }
 .chatbot-reply-markdown .katex { font-size:1.03em; }
 .chatbot-reply-markdown .katex-display { max-width:100%; overflow-x:auto; overflow-y:hidden; margin:0; padding:5px 0 8px; }
-.chatbot-diagram { max-width:100%; overflow-x:auto; padding:16px; border:1px solid #ffffff24; border-radius:12px; background:#09090b; scrollbar-width:thin; scrollbar-color:#64748b #09090b; }
-.chatbot-diagram > div { min-width:100%; }
-.chatbot-diagram svg { display:block; width:100%; max-width:none; height:auto; margin:0; }
+.chatbot-diagram { width:100%; max-width:100%; overflow:hidden; padding:16px; border:1px solid #ffffff24; border-radius:12px; background:#09090b; }
+.chatbot-diagram > div { width:100%; min-width:0; }
+.chatbot-diagram svg { display:block; width:100%; max-width:100%; height:auto; margin:0; }
 .chatbot-diagram svg .nodeLabel,.chatbot-diagram svg .edgeLabel { color:#f8fafc !important; font-size:18px !important; font-weight:600 !important; }
 .chatbot-diagram svg text { fill:#f8fafc !important; font-size:18px !important; font-weight:600 !important; }
 .chatbot-diagram-loading { color:#aeb6c8; font-size:12px; }
