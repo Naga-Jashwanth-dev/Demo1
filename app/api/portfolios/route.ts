@@ -1,5 +1,5 @@
 import { generateText, NoObjectGeneratedError, Output } from 'ai'
-import { getChatGroqModels } from '@/lib/ai/groq'
+import { getPortfolioModels } from '@/lib/ai/groq'
 import { randomBytes } from 'node:crypto'
 import { isOwnedPortfolioPortraitPath } from '@/lib/portfolio-photo-path'
 import { portfolioPortraitMaxBytes, portfolioPortraitMimeTypes, portfolioResumeMaxBytes } from '@/lib/portfolio-upload-limits'
@@ -42,7 +42,7 @@ function isStructuredOutputShapeError(error: unknown) {
 }
 
 async function generatePortfolioOutput(prompt: string, allowAdvancedModels: boolean) {
-  const models = getChatGroqModels(allowAdvancedModels)
+  const models = getPortfolioModels(allowAdvancedModels)
   let lastError: unknown
 
   for (const model of models) {

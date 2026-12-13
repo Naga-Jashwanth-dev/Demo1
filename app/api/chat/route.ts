@@ -135,11 +135,18 @@ export async function POST(request: Request) {
   }
 
   const conversationMessages = conversationId
-    ? await db
-        .select({ id: chatMessages.id, role: chatMessages.role, content: chatMessages.content, attachmentName: chatMessages.attachmentName })
-        .from(chatMessages)
-        .where(and(eq(chatMessages.conversationId, conversationId), eq(chatMessages.userId, current.account.id)))
-        .orderBy(asc(chatMessages.createdAt))
+    ? parsed.data.editMessageId
+      ? await db
+          .select({ id: chatMessages.id, role: chatMessages.role, content: chatMessages.content, attachmentName: chatMessages.attachmentName })
+          .from(chatMessages)
+          .where(and(eq(chatMessages.conversationId, conversationId), eq(chatMessages.userId, current.account.id)))
+          .orderBy(asc(chatMessages.createdAt))
+      : (await db
+          .select({ id: chatMessages.id, role: chatMessages.role, content: chatMessages.content, attachmentName: chatMessages.attachmentName })
+          .from(chatMessages)
+          .where(and(eq(chatMessages.conversationId, conversationId), eq(chatMessages.userId, current.account.id)))
+          .orderBy(desc(chatMessages.createdAt))
+          .limit(10)).reverse()
     : []
 
   const editIndex = parsed.data.editMessageId
