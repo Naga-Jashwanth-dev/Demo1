@@ -22,6 +22,13 @@ type SavedResume = {
 }
 type ResumeResponse = { resumes: SavedResume[]; accounts: ResumeAccount[] }
 type GeneratedResume = { title: string; content: ResumeContent; atsScore: number | null; jobDescription: string | null }
+const commaSeparatedFields = ['skills', 'programmingLanguages', 'frameworks', 'tools', 'softSkills', 'languages', 'awards', 'achievements', 'internships', 'volunteerExperience'] as const
+type CommaSeparatedField = typeof commaSeparatedFields[number]
+type CommaSeparatedInputs = Record<CommaSeparatedField, string>
+
+function toCommaSeparatedInputs(content: ResumeContent): CommaSeparatedInputs {
+  return Object.fromEntries(commaSeparatedFields.map((key) => [key, content[key].join(', ')])) as CommaSeparatedInputs
+}
 
 async function fetchResumes(url: string): Promise<ResumeResponse> {
   const response = await fetch(url, { credentials: 'same-origin', cache: 'no-store' })
@@ -36,6 +43,7 @@ export function ResumeBuilder({ userId, isAdmin, usageSummary, onManageMembershi
   const [selectedId, setSelectedId] = useState('')
   const [title, setTitle] = useState('Untitled resume')
   const [content, setContent] = useState<ResumeContent>(emptyResumeContent)
+  const [commaSeparatedInputs, setCommaSeparatedInputs] = useState<CommaSeparatedInputs>(() => toCommaSeparatedInputs(emptyResumeContent))
   const [jobDescription, setJobDescription] = useState('')
   const [sourceNotes, setSourceNotes] = useState('')
   const [resumeFile, setResumeFile] = useState<File | null>(null)
@@ -58,7 +66,9 @@ export function ResumeBuilder({ userId, isAdmin, usageSummary, onManageMembershi
   function loadResume(resume: SavedResume) {
     setSelectedId(resume.id)
     setTitle(resume.title)
-    setContent(resumeContentSchema.parse(resume.content))
+    const parsedContent = resumeContentSchema.parse(resume.content)
+    setContent(parsedContent)
+    setCommaSeparatedInputs(toCommaSeparatedInputs(parsedContent))
     setJobDescription(resume.jobDescription ?? '')
     setError('')
     setNotice('')
@@ -68,7 +78,9 @@ export function ResumeBuilder({ userId, isAdmin, usageSummary, onManageMembershi
     const account = isAdmin ? data?.accounts.find((item) => item.id === targetOwnerId) : undefined
     setSelectedId('')
     setTitle('Untitled resume')
-    setContent({ ...emptyResumeContent, fullName: account?.name ?? '', email: account?.email ?? '' })
+    const newContent = { ...emptyResumeContent, fullName: account?.name ?? '', email: account?.email ?? '' }
+    setContent(newContent)
+    setCommaSeparatedInputs(toCommaSeparatedInputs(newContent))
     setJobDescription('')
     setSourceNotes('')
     setResumeFile(null)
@@ -79,6 +91,11 @@ export function ResumeBuilder({ userId, isAdmin, usageSummary, onManageMembershi
 
   function updateContent<K extends keyof ResumeContent>(key: K, value: ResumeContent[K]) {
     setContent((current) => ({ ...current, [key]: value }))
+  }
+
+  function updateCommaSeparatedField(key: CommaSeparatedField, value: string) {
+    setCommaSeparatedInputs((current) => ({ ...current, [key]: value }))
+    updateContent(key, value.split(',').map((item) => item.trim()).filter(Boolean))
   }
 
   async function suggestResumeField(field: 'objective' | 'summary') {
@@ -123,6 +140,7 @@ export function ResumeBuilder({ userId, isAdmin, usageSummary, onManageMembershi
       const result = await response.json().catch(() => null) as GeneratedResume & { error?: string } | null
       if (!response.ok || !result?.content) throw new Error(result?.error || 'Resume generation failed. Try again.')
       setContent(result.content)
+      setCommaSeparatedInputs(toCommaSeparatedInputs(result.content))
       setTitle(result.title || 'Professional resume')
       setSelectedId('')
       setNotice(result.atsScore === null ? 'Draft generated. Save this resume to keep it in your account.' : `Draft generated. Keyword coverage: ${result.atsScore}%. Save this resume to keep it in your account.`)
@@ -369,7 +387,7 @@ export function ResumeBuilder({ userId, isAdmin, usageSummary, onManageMembershi
               <details className="resume-builder-accordion">
                 <summary>Skills <span>Build a focused skills profile</span></summary>
                 <div className="resume-builder-accordion-content resume-builder-field-grid">
-                  {([['skills', 'Technical skills'], ['programmingLanguages', 'Programming languages'], ['frameworks', 'Frameworks'], ['tools', 'Tools'], ['softSkills', 'Soft skills']] as const).map(([key, label]) => <label className="resume-builder-field" key={key}><span>{label}<small>Separate with commas</small></span><textarea value={content[key].join(', ')} onChange={(event) => updateContent(key, event.target.value.split(',').map((value) => value.trim()).filter(Boolean))} maxLength={4000} rows={2} /></label>)}
+                  {([['skills', 'Technical skills'], ['programmingLanguages', 'Programming languages'], ['frameworks', 'Frameworks'], ['tools', 'Tools'], ['softSkills', 'Soft skills']] as const).map(([key, label]) => <label className="resume-builder-field" key={key}><span>{label}<small>Separate with commas</small></span><textarea value={commaSeparatedInputs[key]} onChange={(event) => updateCommaSeparatedField(key, event.target.value)} maxLength={4000} rows={2} /></label>)}
                 </div>
               </details>
               <details className="resume-builder-accordion">
@@ -392,7 +410,7 @@ export function ResumeBuilder({ userId, isAdmin, usageSummary, onManageMembershi
               <details className="resume-builder-accordion">
                 <summary>Additional information <span>Languages, awards and more</span></summary>
                 <div className="resume-builder-accordion-content resume-builder-field-grid">
-                  {([['languages', 'Languages'], ['awards', 'Awards'], ['achievements', 'Achievements'], ['internships', 'Internships'], ['volunteerExperience', 'Volunteer experience']] as const).map(([key, label]) => <label className="resume-builder-field" key={key}><span>{label}<small>Separate entries with commas</small></span><textarea value={content[key].join(', ')} onChange={(event) => updateContent(key, event.target.value.split(',').map((value) => value.trim()).filter(Boolean))} maxLength={4000} rows={2} /></label>)}
+                  {([['languages', 'Languages'], ['awards', 'Awards'], ['achievements', 'Achievements'], ['internships', 'Internships'], ['volunteerExperience', 'Volunteer experience']] as const).map(([key, label]) => <label className="resume-builder-field" key={key}><span>{label}<small>Separate entries with commas</small></span><textarea value={commaSeparatedInputs[key]} onChange={(event) => updateCommaSeparatedField(key, event.target.value)} maxLength={4000} rows={2} /></label>)}
                 </div>
               </details>
 
