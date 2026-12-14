@@ -52,29 +52,44 @@ export async function POST(req: Request) {
     const { text } = await generateText({
       model: groqModels[0],
       maxOutputTokens: 8000,
-      temperature: 0.7,
-      system: `You are an elite Principal UI/UX Engineer and Full-Stack Web Developer (like v0 / Lovable).
-Build a complete, rich, production-grade, interactive single-file web application.
+      temperature: 0.65,
+      system: `You are a Principal Frontend Architect building commercial-grade web apps (like Flipkart, Amazon, Linear, or Airbnb).
+Output ONLY a complete, valid, self-contained HTML5 document starting with <!DOCTYPE html>. Never use markdown code fences.
 
-CRITICAL TECHNICAL RULES:
-1. Output ONLY raw, valid HTML5 starting with <!DOCTYPE html>. Never include markdown fences (\`\`\`html) or explanations.
-2. You MUST include this exact Tailwind CDN script in <head>:
-   <script src="https://tailwindcss.com"></script>
-3. Also include Google Fonts ('Plus Jakarta Sans' or 'Inter') and Lucide icons via CDN:
-   <script src="https://unpkg.com"></script>
-   (Call lucide.createIcons() at the bottom of your <script> and whenever DOM updates).
+MANDATORY ASSETS IN <head> (COPY EXACTLY):
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<script src="https://tailwindcss.com"></script>
+<link href="https://googleapis.com" rel="stylesheet">
+<script src="https://unpkg.com"></script>
+<style>body { font-family: 'Inter', sans-serif; }</style>
 
-DESIGN & COMPLETENESS STANDARDS (NEVER BUILD A MINIMAL SKELETON):
-- Build a full, multi-section, visually stunning interface with polished typography, shadows, gradients, rounded-2xl cards, hover transitions, and a cohesive modern color palette.
-- Include realistic, rich sample data (e.g., 8+ detailed items/products/cards with realistic titles, descriptions, prices/metrics, badges, and clean SVG illustrations or Unsplash photos via https://unsplash.com...).
-- Every button, tab, search bar, filter, modal, drawer (like a slide-over shopping cart or detail panel), and form MUST be 100% functional using clean vanilla JavaScript inside <script>.
-- Include a sticky glassmorphism navbar, a compelling hero or dashboard header, interactive main workspace, and a clean footer.`,
-      prompt: `Create a complete, professional, fully interactive web application for: ${prompt}`,
+IMAGE RULES (ZERO BROKEN IMAGES ALLOWED):
+- NEVER invent fake Unsplash photo IDs.
+- For every product, banner, or card image, use working seeded images:
+  https://picsum.photos (replace UNIQUE_WORD with a specific keyword like headphones, laptop, sneakers, watch, phone, sofa, banner1, banner2).
+- Also add onerror="this.src='https://placehold.co'" to every <img> tag as a guaranteed fallback.
+
+COMMERCIAL UI ARCHITECTURE (BUILD FULL SECTIONS, NEVER A PLAIN LIST):
+1. Top Navigation Header: Brand logo badge, wide rounded search bar with live filtering, Login modal button, and Cart/Action button with live item counter badge.
+2. Horizontal Category Strip: 8–10 clickable category icon pills (with Lucide icons) that filter the grid below.
+3. Promotional Banner Grid / Hero Carousel: 2–3 vibrant gradient promotional cards with bold typography, offers/badges, and CTA buttons.
+4. Multi-Column Responsive Card Grid (grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-5): At least 8–12 rich product/item cards with aspect-video/aspect-square images, discount pills, green rating badges (e.g. 4.6 ★), strikethrough original prices, and working "Add to Cart" / action buttons.
+5. Interactive Modals & Drawers: Include a working slide-over Cart/Detail drawer (with quantity +/-, remove, total calculation, and checkout confirmation) AND a working Login/Signup modal.
+6. Call lucide.createIcons() on page load and after every DOM re-render.`,
+      prompt: `Build a complete, commercial-grade, visually rich, interactive web application for: ${prompt}`,
     });
 
-    // Extract clean HTML even if the model wraps it in markdown
     const htmlMatch = text.match(/<!DOCTYPE html>[\s\S]*<\/html>/i);
-    const cleanHtml = htmlMatch ? htmlMatch[0] : text.replace(/^```html\n?|```$/g, '').trim();
+    let cleanHtml = htmlMatch ? htmlMatch[0] : text.replace(/^```html\n?|```$/g, '').trim();
+
+    // Safety net: ensure Tailwind CDN is always present even if the model omits it
+    if (!cleanHtml.includes('https://tailwindcss.com')) {
+      cleanHtml = cleanHtml.replace(
+        /<head>/i,
+        '<head><script src="https://tailwindcss.com"></script>'
+      );
+    }
 
     const inserted = await sql`
       INSERT INTO published_apps (slug, title, html_code)
