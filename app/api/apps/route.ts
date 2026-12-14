@@ -64,17 +64,19 @@ MANDATORY ASSETS IN <head> (COPY EXACTLY):
 <script src="https://unpkg.com"></script>
 <style>body { font-family: 'Inter', sans-serif; }</style>
 
-IMAGE RULES (ZERO BROKEN IMAGES ALLOWED):
-- NEVER invent fake Unsplash photo IDs.
-- For every product, banner, or card image, use working seeded images:
-  https://picsum.photos (replace UNIQUE_WORD with a specific keyword like headphones, laptop, sneakers, watch, phone, sofa, banner1, banner2).
-- Also add onerror="this.src='https://placehold.co'" to every <img> tag as a guaranteed fallback.
+EXACT SUBJECT-MATCHED IMAGE RULES (NEVER USE RANDOM LANDSCAPES):
+- NEVER use picsum.photos or fake Unsplash IDs.
+- For EVERY product card, hero banner, or item image, generate an exact subject-matched studio photo URL using Pollinations:
+  https://pollinations.ai
+  (Example for "Wireless Headphones": https://pollinations.ai)
+  (Example for "Running Shoes": https://pollinations.ai)
+- Always include loading="lazy" and onerror="this.src='https://placehold.co'" on every <img> tag.
 
 COMMERCIAL UI ARCHITECTURE (BUILD FULL SECTIONS, NEVER A PLAIN LIST):
 1. Top Navigation Header: Brand logo badge, wide rounded search bar with live filtering, Login modal button, and Cart/Action button with live item counter badge.
 2. Horizontal Category Strip: 8–10 clickable category icon pills (with Lucide icons) that filter the grid below.
 3. Promotional Banner Grid / Hero Carousel: 2–3 vibrant gradient promotional cards with bold typography, offers/badges, and CTA buttons.
-4. Multi-Column Responsive Card Grid (grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-5): At least 8–12 rich product/item cards with aspect-video/aspect-square images, discount pills, green rating badges (e.g. 4.6 ★), strikethrough original prices, and working "Add to Cart" / action buttons.
+4. Multi-Column Responsive Card Grid (grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-5): At least 8–12 rich product/item cards with aspect-[4/3] object-cover images, discount pills, green rating badges (e.g. 4.6 ★), strikethrough original prices, and working "Add to Cart" / action buttons.
 5. Interactive Modals & Drawers: Include a working slide-over Cart/Detail drawer (with quantity +/-, remove, total calculation, and checkout confirmation) AND a working Login/Signup modal.
 6. Call lucide.createIcons() on page load and after every DOM re-render.`,
       prompt: `Build a complete, commercial-grade, visually rich, interactive web application for: ${prompt}`,
@@ -83,7 +85,6 @@ COMMERCIAL UI ARCHITECTURE (BUILD FULL SECTIONS, NEVER A PLAIN LIST):
     const htmlMatch = text.match(/<!DOCTYPE html>[\s\S]*<\/html>/i);
     let cleanHtml = htmlMatch ? htmlMatch[0] : text.replace(/^```html\n?|```$/g, '').trim();
 
-    // Safety net: ensure Tailwind CDN is always present even if the model omits it
     if (!cleanHtml.includes('https://tailwindcss.com')) {
       cleanHtml = cleanHtml.replace(
         /<head>/i,
