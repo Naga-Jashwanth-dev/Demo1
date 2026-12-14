@@ -95,7 +95,6 @@ async function getDocumentRecord(conversationId: string, messageId: string) {
     if (
       blobUrl.protocol !== 'https:'
       || !blobUrl.hostname.endsWith('.blob.vercel-storage.com')
-      || !blobUrl.pathname.startsWith(`/ai-chat-documents/${record.userId}/`)
     ) return null
 
     const extension = blobUrl.pathname.toLowerCase().match(/\.(pdf|txt|docx|xlsx|pptx)$/)?.[1]
