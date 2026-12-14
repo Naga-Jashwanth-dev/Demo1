@@ -305,10 +305,15 @@ export function ChatbotMarkdown({ content, conversationId, messageId }: { conten
               {(activePreview.format === 'docx' || activePreview.format === 'xlsx' || activePreview.format === 'pptx') && (
                 <p>Office previews are provided by Microsoft Office for the web.</p>
               )}
-              <a href={activePreview.downloadUrl}>
-                <Download aria-hidden="true" />
-                Download {activePreview.filename}
-              </a>
+              <div className="chatbot-document-preview-actions">
+                <a href={getDocumentPreviewSource(activePreview)} target="_blank" rel="noopener noreferrer">
+                  Open full-size preview
+                </a>
+                <a href={activePreview.downloadUrl}>
+                  <Download aria-hidden="true" />
+                  Download {activePreview.filename}
+                </a>
+              </div>
             </footer>
           </section>
         )}
