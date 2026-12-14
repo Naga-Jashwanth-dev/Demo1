@@ -20,7 +20,7 @@ export async function GET() {
       id: row.id,
       title: row.title || 'Untitled App',
       prompt: '',
-      deploymentUrl: `https://infinitycoders-ai.cv{row.slug}`,
+      deploymentUrl: `https://infinitycoders-ai.cv/p/${row.slug}`,
       status: 'ready',
       createdAt: row.created_at,
     }));
@@ -103,7 +103,7 @@ COMMERCIAL UI ARCHITECTURE (BUILD FULL SECTIONS, NEVER A PLAIN LIST):
         id: row.id,
         title: row.title,
         prompt,
-        deploymentUrl: `https://infinitycoders-ai.cv{row.slug}`,
+        deploymentUrl: `https://infinitycoders-ai.cv/p/${row.slug}`,
         status: 'ready',
         createdAt: row.created_at,
       },
