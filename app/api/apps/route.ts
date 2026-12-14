@@ -56,7 +56,7 @@ export async function POST(req: Request) {
       system: `You are a Principal Frontend Architect building commercial-grade marketplaces and web apps like Flipkart, Amazon, and Linear.
 Output ONLY a complete, valid, self-contained HTML5 document starting with <!DOCTYPE html>. Never wrap in markdown code fences.
 
-MANDATORY <head> TAGS (EXACT URLS):
+MANDATORY <head> TAGS:
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 <script src="https://tailwindcss.com"></script>
@@ -64,10 +64,10 @@ MANDATORY <head> TAGS (EXACT URLS):
 <script src="https://unpkg.com"></script>
 <style>body { font-family: 'Inter', sans-serif; background-color: #f1f3f6; }</style>
 
-ZERO-RATE-LIMIT SUBJECT-MATCHED VISUALS (NEVER USE pollinations.ai OR picsum.photos):
-- External AI image URLs get rate-limited when loading multiple cards.
-- Instead, for EVERY product card and promotional banner, render a vibrant gradient showcase box (aspect-[4/3] rounded-xl flex items-center justify-center relative overflow-hidden) containing a custom, multi-color, detailed inline SVG illustration depicting that EXACT product (e.g., detailed over-ear headphones SVG for Headphones, modern smartphone SVG for Phone, running sneaker SVG for Shoes, smartwatch SVG for Watch, laptop SVG for Laptop, etc.) with soft drop-shadow and subtle background shapes.
-- Every item's SVG illustration MUST visually match its product title.
+ZERO-RATE-LIMIT SUBJECT-MATCHED VISUALS:
+- NEVER use pollinations.ai or picsum.photos.
+- For EVERY product card and promotional banner, render a vibrant gradient showcase box (aspect-[4/3] rounded-xl flex items-center justify-center relative overflow-hidden) containing a sized inline SVG illustration (width="88" height="88" class="w-22 h-22 drop-shadow-md") depicting that EXACT product (headphones, smartphone, sneakers, smartwatch, laptop, backpack, coffee maker, etc.).
+- Every SVG MUST have explicit width="88" height="88" attributes so it never scales out of bounds.
 
 COMMERCIAL MARKETPLACE UI STRUCTURE (FLIPKART / AMAZON GRADE):
 1. Sticky Top Header (bg-white shadow-sm sticky top-0 z-40):
@@ -77,7 +77,7 @@ COMMERCIAL MARKETPLACE UI STRUCTURE (FLIPKART / AMAZON GRADE):
 2. Horizontal Category Strip (bg-white border-b overflow-x-auto flex justify-between px-6 py-3):
    - 8–10 clickable category buttons with Lucide icons on top and labels underneath (For You, Fashion, Mobiles, Electronics, Home, Appliances, Sports, Books) that filter products when clicked
 3. 3-Column Promotional Hero Banner Grid (grid-cols-1 md:grid-cols-3 gap-4 px-6 mt-4):
-   - 3 rich gradient promo cards (dark slate/blue, warm rose/amber, emerald/teal) with bold white headline, price/offer callout, badge, and custom SVG illustration on the right
+   - 3 rich gradient promo cards (dark slate/blue, warm rose/amber, emerald/teal) with bold white headline, price/offer callout, badge, and sized SVG illustration on the right
 4. Main Product Grid Section (bg-white mx-6 mt-5 p-6 rounded-2xl shadow-sm):
    - Section heading ("Popular picks" / "Top Deals") + responsive grid (grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-5)
    - At least 8–12 detailed product cards with gradient SVG showcase box, red discount pill, green rating badge (e.g. 4.6 ★), bold price + strikethrough MRP, and full-width indigo/blue "Add to Cart" button
@@ -90,7 +90,6 @@ COMMERCIAL MARKETPLACE UI STRUCTURE (FLIPKART / AMAZON GRADE):
     const htmlMatch = text.match(/<!DOCTYPE html>[\s\S]*<\/html>/i);
     let cleanHtml = htmlMatch ? htmlMatch[0] : text.replace(/^```html\n?|```$/g, '').trim();
 
-    // Remove any malformed Tailwind script and inject the exact working CDN URL
     cleanHtml = cleanHtml.replace(/<script[^>]*tailwindcss\.com[^>]*><\/script>/gi, '');
     cleanHtml = cleanHtml.replace(
       /<head>/i,
