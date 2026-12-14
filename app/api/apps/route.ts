@@ -20,7 +20,7 @@ export async function GET() {
       id: row.id,
       title: row.title || 'Untitled App',
       prompt: '',
-      deploymentUrl: `https://infinitycoders-ai.cv{row.slug}`,
+      deploymentUrl: `https://infinitycoders-ai.cv/p/${row.slug}`,
       status: 'ready',
       createdAt: row.created_at,
     }));
@@ -53,7 +53,7 @@ export async function POST(req: Request) {
     const slug = `${appTitle.toLowerCase().replace(/[^a-z0-9]+/g, '-')}-${Math.random().toString(36).substring(2, 6)}`;
 
     const { text } = await generateText({
-      model: groq('llama-3.3-70b-versatile'),
+      model: groq('llama-3.1-8b-instant'),
       system: `You are an expert web app builder. Return ONLY a complete, valid, self-contained HTML5 document.
       - Include <script src="https://tailwindcss.com"></script> in <head> for styling.
       - Include all JavaScript inside <script> tags so the app is 100% interactive.
@@ -75,7 +75,7 @@ export async function POST(req: Request) {
         id: row.id,
         title: row.title,
         prompt,
-        deploymentUrl: `https://infinitycoders-ai.cv{row.slug}`,
+        deploymentUrl: `https://infinitycoders-ai.cv/p/${row.slug}`,
         status: 'ready',
         createdAt: row.created_at,
       },
