@@ -195,7 +195,7 @@ type GeneratedDocumentPreview = {
 function getGeneratedDocumentPreview(href: string, conversationId?: string | null, messageId?: string): GeneratedDocumentPreview | null {
   try {
     const url = new URL(href)
-    if (url.protocol !== 'https:' || !url.hostname.endsWith('.blob.vercel-storage.com') || !url.pathname.startsWith('/ai-chat-documents/')) return null
+    if (url.protocol !== 'https:' || !url.hostname.endsWith('.blob.vercel-storage.com')) return null
 
     const format = url.pathname.toLowerCase().match(/\.(pdf|txt|docx|xlsx|pptx)$/)?.[1] as GeneratedDocumentFormat | undefined
     if (!format) return null
