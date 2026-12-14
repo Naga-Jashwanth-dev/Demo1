@@ -3,7 +3,7 @@ import { LoginPage } from '@/components/login-page'
 
 export const metadata: Metadata = {
   title: 'Sign in or register | INFINITY CODERS AI',
-  description: 'Sign in or create an account for the INFINITY CODERS AI candidate portfolio studio.',
+  description: 'Sign in or create an account for the INFINITY CODERS AI.',
 }
 
 export default async function Page({ searchParams }: { searchParams: Promise<{ notice?: string; section?: string }> }) {
