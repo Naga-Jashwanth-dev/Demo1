@@ -1,90 +1,48 @@
 import { NextResponse } from 'next/server';
 import { generateText } from 'ai';
-import { neon } from '@neondatabase/serverless';
+import LZString from 'lz-string';
 import { getChatGroqModels } from '@/lib/ai/groq';
 
 export async function GET() {
-  try {
-    if (!process.env.DATABASE_URL) {
-      return NextResponse.json({ error: 'DATABASE_URL is missing in Vercel' }, { status: 500 });
-    }
-    const sql = neon(process.env.DATABASE_URL);
-    const rows = await sql`
-      SELECT id::text, slug, title, created_at
-      FROM published_apps
-      ORDER BY created_at DESC
-      LIMIT 20
-    `;
-
-    const apps = rows.map((row) => ({
-      id: row.id,
-      title: row.title || 'Untitled App',
-      prompt: '',
-      deploymentUrl: `https://infinitycoders-ai.cv{row.slug}`,
-      status: 'ready',
-      createdAt: row.created_at,
-    }));
-
-    return NextResponse.json({ apps });
-  } catch (error: any) {
-    console.error('GET /api/apps error:', error);
-    return NextResponse.json({ error: error?.message || 'Could not load apps' }, { status: 500 });
-  }
+  return NextResponse.json({ apps: [] });
 }
 
 export async function POST(req: Request) {
   try {
-    if (!process.env.DATABASE_URL) {
-      return NextResponse.json({ error: 'DATABASE_URL is missing in Vercel' }, { status: 500 });
-    }
-
     const { prompt, title } = await req.json();
     if (!prompt || prompt.trim().length < 20) {
       return NextResponse.json({ error: 'Please provide at least 20 characters.' }, { status: 400 });
     }
 
-    const sql = neon(process.env.DATABASE_URL);
     const groqModels = getChatGroqModels(true);
-
     const appTitle = (title || prompt.slice(0, 40)).trim();
-    const slug = `${appTitle.toLowerCase().replace(/[^a-z0-9]+/g, '-')}-${Math.random().toString(36).substring(2, 6)}`;
 
     const { text } = await generateText({
       model: groqModels[0],
       maxOutputTokens: 8000,
-      temperature: 0.65,
-      system: `You are a Principal Frontend Architect building commercial-grade marketplaces and web apps like Flipkart, Amazon, and Linear.
-Output ONLY a complete, valid, self-contained HTML5 document starting with <!DOCTYPE html>. Never wrap in markdown code fences.
+      temperature: 0.55,
+      system: `You are INFINITY CODERS AI, an elite Full-Stack Product Engineer (on the level of Claude Artifacts, ChatGPT Canvas, and Vercel v0).
+Generate a complete, polished, production-grade, self-contained HTML5 web application starting with <!DOCTYPE html>. Never use markdown fences.
 
-MANDATORY <head> TAGS:
+MANDATORY <head> ASSETS (EXACT URLS):
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 <script src="https://tailwindcss.com"></script>
 <link href="https://googleapis.com" rel="stylesheet">
 <script src="https://unpkg.com"></script>
-<style>body { font-family: 'Inter', sans-serif; background-color: #f1f3f6; }</style>
+<style>body { font-family: 'Inter', sans-serif; }</style>
 
-ZERO-RATE-LIMIT SUBJECT-MATCHED VISUALS:
-- NEVER use pollinations.ai or picsum.photos.
-- For EVERY product card and promotional banner, render a vibrant gradient showcase box (aspect-[4/3] rounded-xl flex items-center justify-center relative overflow-hidden) containing a sized inline SVG illustration (width="88" height="88" class="w-22 h-22 drop-shadow-md") depicting that EXACT product (headphones, smartphone, sneakers, smartwatch, laptop, backpack, coffee maker, etc.).
-- Every SVG MUST have explicit width="88" height="88" attributes so it never scales out of bounds.
-
-COMMERCIAL MARKETPLACE UI STRUCTURE (FLIPKART / AMAZON GRADE):
-1. Sticky Top Header (bg-white shadow-sm sticky top-0 z-40):
-   - Brand logo pill (bg-yellow-400 text-blue-950 font-extrabold px-3 py-1.5 rounded-lg) + secondary badge
-   - Wide rounded search bar (border-2 border-blue-500 rounded-xl flex-1) with live search filtering
-   - Login button (opens working Login modal) and Cart button with live red counter badge (opens slide-over Cart drawer)
-2. Horizontal Category Strip (bg-white border-b overflow-x-auto flex justify-between px-6 py-3):
-   - 8–10 clickable category buttons with Lucide icons on top and labels underneath (For You, Fashion, Mobiles, Electronics, Home, Appliances, Sports, Books) that filter products when clicked
-3. 3-Column Promotional Hero Banner Grid (grid-cols-1 md:grid-cols-3 gap-4 px-6 mt-4):
-   - 3 rich gradient promo cards (dark slate/blue, warm rose/amber, emerald/teal) with bold white headline, price/offer callout, badge, and sized SVG illustration on the right
-4. Main Product Grid Section (bg-white mx-6 mt-5 p-6 rounded-2xl shadow-sm):
-   - Section heading ("Popular picks" / "Top Deals") + responsive grid (grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-5)
-   - At least 8–12 detailed product cards with gradient SVG showcase box, red discount pill, green rating badge (e.g. 4.6 ★), bold price + strikethrough MRP, and full-width indigo/blue "Add to Cart" button
-5. Interactive Slide-Over Cart Drawer & Login Modal:
-   - Working add/remove/quantity +/- buttons, live subtotal, and order confirmation toast
-   - Call lucide.createIcons() on DOMContentLoaded and after every re-render.`,
-      prompt: `Create a complete, commercial-grade, visually polished interactive web application for: ${prompt}`,
+CLAUDE ARTIFACTS / CHATGPT CANVAS ARCHITECTURE (EVERY FEATURE MUST WORK):
+1. Complete Interactive Frontend UI:
+   - Modern glassmorphism or clean SaaS/marketplace aesthetic with responsive grids, smooth transitions, hover states, and clear visual hierarchy.
+   - Use crisp, explicitly sized inline SVG illustrations (width="64" height="64") inside gradient containers—never broken external image URLs.
+2. Real In-Browser Full-Stack Backend & Database Layer:
+   - Implement a clean \`window.AppBackend\` class backed by \`localStorage\` that handles full CRUD operations (GET, POST, PUT, DELETE) with realistic async state updates, seed data, search/filtering, sorting, forms, modals, and persistent user state across reloads.
+   - Include a sleek floating or top-bar **"Inspect Backend & Source"** button that opens a slide-over drawer showing live API request logs, current JSON database records, and a 1-click **"Download App"** button—giving users the exact Claude/ChatGPT Artifact experience.
+3. Zero Dead Buttons:
+   - Every navigation tab, filter pill, search bar, add/edit/delete button, cart/task stepper, and modal close button MUST have working JavaScript event listeners.
+   - Call \`lucide.createIcons()\` on load and after every DOM re-render.`,
+      prompt: `Build a complete, interactive full-stack web application (UI + simulated REST API + persistent storage) for: ${prompt}`,
     });
 
     const htmlMatch = text.match(/<!DOCTYPE html>[\s\S]*<\/html>/i);
@@ -96,21 +54,17 @@ COMMERCIAL MARKETPLACE UI STRUCTURE (FLIPKART / AMAZON GRADE):
       '<head>\n<script src="https://tailwindcss.com"></script>'
     );
 
-    const inserted = await sql`
-      INSERT INTO published_apps (slug, title, html_code)
-      VALUES (${slug}, ${appTitle}, ${cleanHtml})
-      RETURNING id::text, slug, title, created_at
-    `;
+    const compressed = LZString.compressToEncodedURIComponent(cleanHtml);
+    const id = `app-${Date.now()}`;
 
-    const row = inserted[0];
     return NextResponse.json({
       app: {
-        id: row.id,
-        title: row.title,
+        id,
+        title: appTitle,
         prompt,
-        deploymentUrl: `https://infinitycoders-ai.cv{row.slug}`,
+        deploymentUrl: `https://infinitycoders-ai.cv{compressed}`,
         status: 'ready',
-        createdAt: row.created_at,
+        createdAt: new Date().toISOString(),
       },
     });
   } catch (error: any) {
