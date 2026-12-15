@@ -315,9 +315,17 @@ export function ChatbotAgent({
         setMessages((current) => current.map((message) => message.id === optimisticUserMessageId ? { ...message, id: savedUserMessageId } : message))
       }
 
+      let latestStreamedAnswer = ''
+      let streamFrame = 0
       const answer = await readAgentResponse(response, (streamedAnswer) => {
-        setMessages((current) => current.map((message) => message.id === assistantId ? { ...message, content: streamedAnswer } : message))
+        latestStreamedAnswer = streamedAnswer
+        if (streamFrame) return
+        streamFrame = window.requestAnimationFrame(() => {
+          streamFrame = 0
+          setMessages((current) => current.map((message) => message.id === assistantId ? { ...message, content: latestStreamedAnswer } : message))
+        })
       })
+      if (streamFrame) window.cancelAnimationFrame(streamFrame)
       if (!answer.trim()) throw new Error('The assistant returned an empty reply. Please try again.')
       const actionMessage = parsePendingActionsMarker(answer)
       setMessages((current) => current.map((message) => message.id === assistantId
