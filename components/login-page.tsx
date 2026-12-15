@@ -1,10 +1,9 @@
 import Image from 'next/image'
 import Link from 'next/link'
-import { AdminSectionSignOut } from '@/components/admin-section-sign-out'
 import { LoginAccessPanel } from '@/components/login-access-panel'
 import { LegalPolicyLinks } from '@/components/legal-policy-page'
 
-export function LoginPage({ authBaseUrl, adminSectionNotice = false, initialAdminSection = false }: { authBaseUrl?: string; adminSectionNotice?: boolean; initialAdminSection?: boolean }) {
+export function LoginPage({ authBaseUrl, initialMode = 'login' }: { authBaseUrl?: string; initialMode?: 'login' | 'register' }) {
   return (
     <main className="login-shell">
       <header className="login-header">
@@ -30,8 +29,7 @@ export function LoginPage({ authBaseUrl, adminSectionNotice = false, initialAdmi
         </div>
 
         <div className="login-card">
-          {adminSectionNotice && authBaseUrl && <AdminSectionSignOut authBaseUrl={authBaseUrl} />}
-          <LoginAccessPanel authBaseUrl={authBaseUrl} initialMode={initialAdminSection ? 'admin' : 'login'} />
+          <LoginAccessPanel authBaseUrl={authBaseUrl} initialMode={initialMode} />
         </div>
       </section>
 

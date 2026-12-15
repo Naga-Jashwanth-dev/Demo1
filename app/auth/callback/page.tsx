@@ -6,6 +6,6 @@ export const dynamic = 'force-dynamic'
 
 export default async function AuthCallbackPage() {
   const current = await getCurrentAccount()
-  if (canAccessAdmin(current.account)) redirect('/login?notice=admin-section')
+  if (canAccessAdmin(current.account)) redirect('/admin')
   redirect('/')
 }

@@ -11,7 +11,6 @@ import { Button } from '@/components/ui/button'
 type EmailPasswordAuthFormProps = {
   authBaseUrl?: string
   mode: 'login' | 'register'
-  requireAdmin?: boolean
   requireTermsAcceptance?: boolean
   termsAccepted?: boolean
   onOpenTerms?: () => void
@@ -22,7 +21,6 @@ type EmailPasswordAuthFormProps = {
 export function EmailPasswordAuthForm({
   authBaseUrl,
   mode,
-  requireAdmin = false,
   requireTermsAcceptance = false,
   termsAccepted = false,
   onOpenTerms,
@@ -31,7 +29,7 @@ export function EmailPasswordAuthForm({
 }: EmailPasswordAuthFormProps) {
   const router = useRouter()
   const [name, setName] = useState('')
-  const [email, setEmail] = useState(requireAdmin ? ADMIN_EMAIL : '')
+  const [email, setEmail] = useState('')
   const [phoneNumber, setPhoneNumber] = useState('')
   const [gender, setGender] = useState<'male' | 'female' | ''>('')
   const [password, setPassword] = useState('')
@@ -114,13 +112,8 @@ export function EmailPasswordAuthForm({
       return
     }
 
-    if (requireAdmin && email.trim().toLowerCase() !== ADMIN_EMAIL) {
-      setError('This account does not have administrator access.')
-      return
-    }
-
-    if (!requireAdmin && email.trim().toLowerCase() === ADMIN_EMAIL) {
-      setError('Administrator accounts sign in only from the Admin tab.')
+    if (isRegistering && email.trim().toLowerCase() === ADMIN_EMAIL) {
+      setError('This email is reserved for the administrator account. Sign in instead.')
       return
     }
 
@@ -195,7 +188,8 @@ export function EmailPasswordAuthForm({
         }
       }
 
-      if (requireAdmin) {
+      const isAdminLogin = !isRegistering && email.trim().toLowerCase() === ADMIN_EMAIL
+      if (isAdminLogin) {
         const isAdmin = await confirmAdminAccess()
 
         if (!isAdmin) {
@@ -205,7 +199,7 @@ export function EmailPasswordAuthForm({
         }
       }
 
-      router.replace('/')
+      router.replace(isAdminLogin ? '/admin' : '/')
       router.refresh()
     } catch (caughtError) {
       const detail = caughtError instanceof Error
@@ -319,7 +313,6 @@ export function EmailPasswordAuthForm({
           autoComplete="email"
           value={email}
           onChange={(event) => setEmail(event.target.value)}
-          readOnly={requireAdmin}
           required
         />
       </div>
@@ -366,7 +359,7 @@ export function EmailPasswordAuthForm({
             setResetEmailSent(false)
           }}
         >
-          {requireAdmin ? 'Forgot admin password?' : 'Forgot password?'}
+          Forgot password?
         </button>
       )}
 

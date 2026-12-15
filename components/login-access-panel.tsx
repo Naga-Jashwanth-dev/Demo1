@@ -11,7 +11,7 @@ type LoginAccessPanelProps = {
   initialMode?: AccessMode
 }
 
-type AccessMode = 'login' | 'admin' | 'register'
+type AccessMode = 'login' | 'register'
 
 export function LoginAccessPanel({ authBaseUrl, initialMode = 'login' }: LoginAccessPanelProps) {
   const [mode, setMode] = useState<AccessMode>(initialMode)
@@ -19,7 +19,6 @@ export function LoginAccessPanel({ authBaseUrl, initialMode = 'login' }: LoginAc
   const [termsAccepted, setTermsAccepted] = useState(false)
   const [isTermsDialogOpen, setIsTermsDialogOpen] = useState(false)
   const isRegistering = mode === 'register'
-  const isAdminLogin = mode === 'admin'
 
   function selectMode(nextMode: AccessMode) {
     setMode(nextMode)
@@ -31,28 +30,23 @@ export function LoginAccessPanel({ authBaseUrl, initialMode = 'login' }: LoginAc
   return (
     <>
       <div className="login-mode-switch" role="group" aria-label="Account access">
-        <button type="button" aria-pressed={mode === 'login'} onClick={() => selectMode('login')}>
-          Log in
-        </button>
-        <button type="button" aria-pressed={isAdminLogin} onClick={() => selectMode('admin')}>
-          Admin
-        </button>
         <button type="button" aria-pressed={isRegistering} onClick={() => selectMode('register')}>
           Register
+        </button>
+        <button type="button" aria-pressed={mode === 'login'} onClick={() => selectMode('login')}>
+          Log in
         </button>
       </div>
 
       <div className="login-card-heading">
         <span className="login-card-kicker">INFINITY CODERS AI</span>
-        <h2>{isForgotPassword ? 'Forgot your password?' : isRegistering ? 'Create your account' : isAdminLogin ? 'Administrator sign in' : 'Sign in'}</h2>
+        <h2>{isForgotPassword ? 'Forgot your password?' : isRegistering ? 'Create your account' : 'Sign in'}</h2>
         <p>
           {isForgotPassword
             ? 'We’ll email you a secure link to choose a new password.'
             : isRegistering
               ? 'Start building your portfolio studio.'
-              : isAdminLogin
-                ? 'Administrator access is restricted to the designated account.'
-                : "Choose how you'd like to continue."}
+              : "Choose how you'd like to continue."}
         </p>
       </div>
 
@@ -60,8 +54,7 @@ export function LoginAccessPanel({ authBaseUrl, initialMode = 'login' }: LoginAc
         key={mode}
         authBaseUrl={authBaseUrl}
         mode={isRegistering ? 'register' : 'login'}
-        requireAdmin={isAdminLogin}
-        requireTermsAcceptance={mode === 'login' && !isAdminLogin && !isForgotPassword}
+        requireTermsAcceptance={mode === 'login' && !isForgotPassword}
         termsAccepted={termsAccepted}
         onTermsAcceptedChange={setTermsAccepted}
         onOpenTerms={() => setIsTermsDialogOpen(true)}
@@ -73,7 +66,7 @@ export function LoginAccessPanel({ authBaseUrl, initialMode = 'login' }: LoginAc
           Already have an account?{' '}
           <button type="button" onClick={() => selectMode('login')}>Log in</button>
         </p>
-      ) : !isForgotPassword && !isAdminLogin ? (
+      ) : !isForgotPassword ? (
         <>
           <div className="login-auth-divider" aria-hidden="true"><span>or continue with</span></div>
           <LoginProviderButtons authBaseUrl={authBaseUrl} termsAccepted={termsAccepted} />
