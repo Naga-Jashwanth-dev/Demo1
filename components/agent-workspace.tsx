@@ -728,7 +728,10 @@ export function AgentWorkspace({ authBaseUrl }: { authBaseUrl?: string }) {
                 </div>
               </>
             ) : !isCheckingSession ? (
-              <a className="agent-sign-in-link" href="/login">Sign in</a>
+              <>
+                <a className="agent-sign-in-link" href="/login">Sign in</a>
+                <a className="agent-register-link" href="/login?section=register">Register</a>
+              </>
             ) : null}
             {candidateRole === 'admin' && <a className="agent-admin-link" href="/admin">Admin console</a>}
             {candidate && (

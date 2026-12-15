@@ -867,7 +867,8 @@
   .agent-success-icon { color:#fff; background:#427c61; }
 }
 
-.agent-sign-in-link {
+.agent-sign-in-link,
+.agent-register-link {
   margin-left:16px;
   padding:7px 11px;
   border:1px solid #e2e5e9;
@@ -878,7 +879,8 @@
   text-decoration:none;
   transition:background .2s,border-color .2s;
 }
-.agent-sign-in-link:hover { background:#f4f6f8; border-color:#ccd1d8; }
+.agent-sign-in-link:hover,
+.agent-register-link:hover { background:#f4f6f8; border-color:#ccd1d8; }
 
 .login-shell {
   --login-bg:#f3f6fb;
@@ -931,7 +933,7 @@
 }
 .login-mode-switch {
   display:grid;
-  grid-template-columns:repeat(3,minmax(0,1fr));
+  grid-template-columns:repeat(2,minmax(0,1fr));
   gap:4px;
   padding:4px;
   border:1px solid var(--login-border);
@@ -1114,7 +1116,7 @@
   .login-card { padding:30px; }
 }
 @media (max-width:460px) {
-  .agent-sign-in-link { margin-left:10px; padding:6px 8px; font-size:10px; }
+  .agent-sign-in-link,.agent-register-link { margin-left:10px; padding:6px 8px; font-size:10px; }
   .login-header { width:calc(100% - 32px); min-height:64px; }
   .login-header-label { font-size:8px; letter-spacing:.09em; }
   .login-layout { width:calc(100% - 32px); gap:25px; padding:38px 0; }
@@ -1132,8 +1134,8 @@
   .login-footer { padding-bottom:14px; }
 }
 @media (prefers-color-scheme:dark) {
-  .agent-sign-in-link { border-color:#383a40; color:#d1d3d7; }
-  .agent-sign-in-link:hover { background:#26282d; border-color:#44474e; }
+  .agent-sign-in-link,.agent-register-link { border-color:#383a40; color:#d1d3d7; }
+  .agent-sign-in-link:hover,.agent-register-link:hover { background:#26282d; border-color:#44474e; }
   .login-shell {
     --login-bg:#0e1219;
     --login-surface:#171c25;
@@ -2123,7 +2125,7 @@
   .login-shell :is(input:not([type='checkbox']):not([type='radio']):not([type='file']),select,textarea) { font-size:16px; }
 
   .agent-menu-button,.agent-home-button,.agent-close-menu,.agent-profile-menu-button,.agent-profile-dialog-close,
-  .agent-sign-in-link,.agent-sign-out-button,.agent-membership-shortcut,.agent-attach-button,
+  .agent-register-link,.agent-sign-in-link,.agent-sign-out-button,.agent-membership-shortcut,.agent-attach-button,
   .chatbot-header-action,.chatbot-new-chat,.chatbot-tool-button,
   .chatbot-send-button,.chatbot-copy,.chatbot-image-action,.chatbot-attached-file button,
   .chatbot-approval-actions button,.chatbot-document-preview-close,
