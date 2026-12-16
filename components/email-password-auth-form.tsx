@@ -8,6 +8,13 @@ import { getPasswordResetRedirectUrl } from '@/lib/auth/password-reset-url'
 import { ADMIN_EMAIL } from '@/lib/auth/admin-policy'
 import { Button } from '@/components/ui/button'
 
+type AdminVerificationAuthClient = ReturnType<typeof createAppAuthClient> & {
+  emailOtp: {
+    sendVerificationOtp: (input: { email: string; type: 'email-verification' }) => Promise<{ error: unknown | null }>
+    verifyEmail: (input: { email: string; otp: string }) => Promise<{ error: unknown | null }>
+  }
+}
+
 type EmailPasswordAuthFormProps = {
   authBaseUrl?: string
   mode: 'login' | 'register'
@@ -42,6 +49,14 @@ export function EmailPasswordAuthForm({
   const [error, setError] = useState<string | null>(null)
   const [isForgotPassword, setIsForgotPassword] = useState(false)
   const [resetEmailSent, setResetEmailSent] = useState(false)
+  const [showAdminVerification, setShowAdminVerification] = useState(false)
+  const [verificationCode, setVerificationCode] = useState('')
+  const [verificationCodeSent, setVerificationCodeSent] = useState(false)
+  const [verificationComplete, setVerificationComplete] = useState(false)
+  const [isSendingVerificationCode, setIsSendingVerificationCode] = useState(false)
+  const [isVerifyingEmail, setIsVerifyingEmail] = useState(false)
+  const [verificationMessage, setVerificationMessage] = useState<string | null>(null)
+  const [verificationError, setVerificationError] = useState<string | null>(null)
   const isRegistering = mode === 'register'
 
   async function ensureRegisteredSession(auth: ReturnType<typeof createAppAuthClient>) {
@@ -74,6 +89,61 @@ export function EmailPasswordAuthForm({
       return payload?.profile?.isAdmin === true
     } catch {
       return false
+    }
+  }
+
+  async function sendAdminVerificationCode() {
+    if (!authBaseUrl || audience !== 'admin') return
+
+    setVerificationError(null)
+    setVerificationMessage(null)
+    setIsSendingVerificationCode(true)
+    try {
+      const auth = createAppAuthClient(authBaseUrl) as AdminVerificationAuthClient
+      const result = await auth.emailOtp.sendVerificationOtp({
+        email: ADMIN_EMAIL,
+        type: 'email-verification',
+      })
+      if (result.error) {
+        setVerificationError('We couldn’t send a verification code. Please try again later.')
+        return
+      }
+      setVerificationCodeSent(true)
+      setVerificationComplete(false)
+      setVerificationMessage(`A verification code was sent to ${ADMIN_EMAIL}.`)
+    } catch {
+      setVerificationError('We couldn’t send a verification code. Please try again later.')
+    } finally {
+      setIsSendingVerificationCode(false)
+    }
+  }
+
+  async function verifyAdminEmail() {
+    if (!authBaseUrl || audience !== 'admin' || !/^\d{6}$/.test(verificationCode.trim())) {
+      setVerificationError('Enter the 6-digit code from your email.')
+      return
+    }
+
+    setVerificationError(null)
+    setVerificationMessage(null)
+    setIsVerifyingEmail(true)
+    try {
+      const auth = createAppAuthClient(authBaseUrl) as AdminVerificationAuthClient
+      const result = await auth.emailOtp.verifyEmail({
+        email: ADMIN_EMAIL,
+        otp: verificationCode.trim(),
+      })
+      if (result.error) {
+        setVerificationError('That code could not be verified. Check it and try again.')
+        return
+      }
+      setVerificationComplete(true)
+      setVerificationMessage('Email verified. Return to administrator sign in and log in again.')
+      setVerificationCode('')
+    } catch {
+      setVerificationError('That code could not be verified. Check it and try again.')
+    } finally {
+      setIsVerifyingEmail(false)
     }
   }
 
@@ -232,6 +302,11 @@ export function EmailPasswordAuthForm({
   function handleFormKeyDown(event: KeyboardEvent<HTMLFormElement>) {
     if (event.key === 'Enter' && (event.nativeEvent.isComposing || event.keyCode === 229)) {
       event.preventDefault()
+      return
+    }
+    if (event.key === 'Enter' && (event.target as HTMLElement).id === 'admin-verification-code') {
+      event.preventDefault()
+      void verifyAdminEmail()
     }
   }
 
@@ -408,6 +483,62 @@ export function EmailPasswordAuthForm({
             ? 'Send reset link'
             : isRegistering ? accountCreated ? 'Save profile details' : 'Create account' : 'Log in'}
       </Button>
+
+      {audience === 'admin' && !isForgotPassword && !showAdminVerification && (
+        <button
+          className="login-verify-trigger"
+          type="button"
+          onClick={() => {
+            setVerificationError(null)
+            setVerificationMessage(null)
+            setShowAdminVerification(true)
+          }}
+        >
+          Verify administrator email
+        </button>
+      )}
+
+      {audience === 'admin' && !isForgotPassword && showAdminVerification && (
+        <section className="login-verification-panel" aria-labelledby="admin-verification-title" aria-busy={isSendingVerificationCode || isVerifyingEmail}>
+          <h3 id="admin-verification-title">Verify administrator email</h3>
+          <p className="login-auth-hint">We’ll send a one-time code to {ADMIN_EMAIL}. This verification path is limited to the designated administrator address.</p>
+          {!verificationCodeSent ? (
+            <Button className="login-auth-submit" type="button" size="lg" onClick={() => void sendAdminVerificationCode()} disabled={isSendingVerificationCode || !authBaseUrl}>
+              {isSendingVerificationCode ? 'Sending code…' : 'Send verification code'}
+            </Button>
+          ) : !verificationComplete ? (
+            <>
+              <div className="login-auth-field">
+                <label htmlFor="admin-verification-code">6-digit verification code</label>
+                <input
+                  id="admin-verification-code"
+                  className="login-auth-input"
+                  type="text"
+                  inputMode="numeric"
+                  autoComplete="one-time-code"
+                  pattern="[0-9]{6}"
+                  maxLength={6}
+                  value={verificationCode}
+                  onChange={(event) => setVerificationCode(event.target.value.replace(/\D/g, '').slice(0, 6))}
+                  aria-describedby="admin-verification-help"
+                />
+                <p className="login-auth-hint" id="admin-verification-help">Enter the code sent to {ADMIN_EMAIL}.</p>
+              </div>
+              <Button className="login-auth-submit" type="button" size="lg" onClick={() => void verifyAdminEmail()} disabled={isVerifyingEmail || verificationCode.length !== 6}>
+                {isVerifyingEmail ? 'Verifying…' : 'Verify email'}
+              </Button>
+              <button className="login-verify-trigger" type="button" onClick={() => void sendAdminVerificationCode()} disabled={isSendingVerificationCode || isVerifyingEmail}>
+                {isSendingVerificationCode ? 'Sending code…' : 'Send a new code'}
+              </button>
+            </>
+          ) : null}
+          {verificationMessage && <p className="login-verification-message" role="status">{verificationMessage}</p>}
+          {verificationError && <p className="login-auth-error" role="alert">{verificationError}</p>}
+          <button className="login-verify-trigger" type="button" onClick={() => setShowAdminVerification(false)} disabled={isSendingVerificationCode || isVerifyingEmail}>
+            Back to sign in
+          </button>
+        </section>
+      )}
 
       {isForgotPassword && (
         <button className="login-register-note" type="button" onClick={() => {
