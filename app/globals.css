@@ -1029,6 +1029,13 @@
 .login-password-toggle:focus-visible { outline:2px solid var(--login-accent); outline-offset:1px; }
 .login-password-toggle svg { width:17px; height:17px; }
 .login-auth-hint { margin:0; color:var(--login-muted); font-size:11px; line-height:1.5; }
+.login-verify-trigger { align-self:center; padding:2px 0; border:0; background:transparent; color:var(--login-accent); font:inherit; font-size:12px; font-weight:650; cursor:pointer; }
+.login-verify-trigger:hover { text-decoration:underline; text-underline-offset:3px; }
+.login-verify-trigger:focus-visible { outline:2px solid var(--login-accent); outline-offset:3px; }
+.login-verify-trigger:disabled { cursor:not-allowed; opacity:.65; }
+.login-verification-panel { display:flex; flex-direction:column; gap:12px; padding:14px; border:1px solid var(--login-border); border-radius:10px; background:var(--login-surface); }
+.login-verification-panel h3 { margin:0; color:var(--login-text); font-size:14px; font-weight:650; }
+.login-verification-message { margin:0; color:var(--login-text); font-size:12px; line-height:1.5; }
 .login-terms-consent { display:flex; align-items:flex-start; gap:6px; margin:0; color:var(--login-muted); font-size:12px; line-height:1.5; }
 .login-terms-consent input { flex:0 0 16px; width:16px; height:16px; margin:1px 2px 0 0; accent-color:var(--login-accent); cursor:pointer; }
 .login-terms-consent label { cursor:pointer; }
