@@ -25,7 +25,7 @@ export function LoginPage({ authBaseUrl, initialMode = 'login', adminOnly = fals
         <div className="login-intro">
           <p className="login-eyebrow">{adminOnly ? 'RESTRICTED ADMINISTRATION' : 'YOUR CAREER, CLEARLY TOLD'}</p>
           <h1 id="login-title">{adminOnly ? 'Administrator sign in.' : 'Build a story that moves your career forward.'}</h1>
-          <p>{adminOnly ? 'Manage workspace operations with the verified administrator account.' : 'Sign in or create an account to continue to your portfolio studio.'}</p>
+          <p>{adminOnly ? 'Sign in with the designated administrator account to manage workspace operations.' : 'Sign in or create an account to continue to your portfolio studio.'}</p>
         </div>
 
         <div className="login-card">

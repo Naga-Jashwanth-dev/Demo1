@@ -48,7 +48,7 @@ export function LoginAccessPanel({ authBaseUrl, initialMode = 'login', adminOnly
             {isForgotPassword
               ? 'We’ll email you a secure link to choose a new password.'
               : adminOnly
-                ? 'This sign-in is reserved for the verified administrator account.'
+                ? 'This sign-in is reserved for the designated administrator account.'
                 : isRegistering
                   ? 'Start building your portfolio studio.'
                   : "Choose how you'd like to continue."}
