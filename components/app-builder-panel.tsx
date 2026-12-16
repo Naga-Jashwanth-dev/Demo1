@@ -4,7 +4,6 @@ import { useEffect, useState, type FormEvent } from 'react'
 import useSWR from 'swr'
 import { ArrowUpRight, Check, Copy, ExternalLink, Globe2, LoaderCircle, WandSparkles } from 'lucide-react'
 import type { MembershipSummary } from '@/lib/membership-types'
-import { MembershipUsageBanner } from '@/components/membership-usage-banner'
 
 type GeneratedApp = {
   id: string
@@ -107,7 +106,6 @@ export function AppBuilderPanel({ isSignedIn, membership, onManageMembership }: 
       <p className="agent-eyebrow">FROM IDEA TO LIVE APP</p>
       <h1 id="dashboard-option-title">APP BUILDER AGENT</h1>
       <p className="dashboard-option-description">Describe a website, application, or AI agent. INFINITY CODERS AI builds it and gives you a public share link on this site—without creating a separate Vercel project for each app.</p>
-      {membership && onManageMembership && <MembershipUsageBanner usage={{ planCode: membership.planCode, label: 'app builds', used: membership.usage.appGenerations, limit: membership.plan.monthlyAppLimit, included: membership.plan.allowAppBuilder }} onManage={onManageMembership} />}
 
       {!isSignedIn && <p className="app-builder-signin" role="status">Sign in to build apps and keep their shareable links in your library. <a href="/login">Sign in or create an account</a></p>}
       <form className="app-builder-form" onSubmit={createApp}>

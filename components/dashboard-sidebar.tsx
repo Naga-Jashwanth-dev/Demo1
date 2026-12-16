@@ -1,12 +1,12 @@
 'use client'
 
 import Image from 'next/image'
-import { BadgeCheck, Clock3, FileText, House, Image as ImageIcon, Library, Pin, SquarePen, Trash2, UserRound, WandSparkles, X } from 'lucide-react'
+import { BadgeCheck, Clock3, House, Library, Pin, Trash2, X } from 'lucide-react'
 import { useState } from 'react'
 import useSWR from 'swr'
 import type { MembershipSummary } from '@/lib/membership-types'
 
-export type DashboardOption = 'home' | 'new-chat' | 'images' | 'scheduled' | 'library' | 'plugins' | 'explore' | 'resume-builder' | 'portfolio' | 'app-builder' | 'membership'
+export type DashboardOption = 'home' | 'new-chat' | 'images' | 'scheduled' | 'library' | 'plugins' | 'explore' | 'resume-builder' | 'portfolio' | 'app-builder' | 'membership' | 'about'
 
 type PinnedConversation = { id: string; title: string; isPinned: boolean }
 type ChatHistoryResponse = { conversations: PinnedConversation[] }
@@ -20,15 +20,9 @@ async function fetchChatHistory(url: string): Promise<ChatHistoryResponse> {
 
 const navigationOptions = [
   { id: 'home', label: 'Home', icon: House },
-  { id: 'new-chat', label: 'AI CHATBOT', icon: SquarePen },
-  { id: 'resume-builder', label: 'Resume Builder', icon: FileText },
-  { id: 'portfolio', label: 'Portfolio Builder', icon: UserRound },
-  { id: 'app-builder', label: 'App Builder', icon: WandSparkles },
-  { id: 'images', label: 'Images', icon: ImageIcon },
+  { id: 'membership', label: 'Membership', icon: BadgeCheck },
   { id: 'library', label: 'Library', icon: Library },
 ] as const
-
-const membershipNavigationOption = { id: 'membership', label: 'Membership', icon: BadgeCheck } as const
 
 export function DashboardSidebar({
   isOpen,
@@ -55,14 +49,15 @@ export function DashboardSidebar({
   onSelectOption: (option: DashboardOption) => void
   onOpenPinnedConversation: (conversationId: string) => void
 }) {
-  const { data, error, isLoading, mutate } = useSWR<ChatHistoryResponse>(isSignedIn ? '/api/chat' : null, fetchChatHistory)
+  const showChatHistory = selectedOption === 'new-chat' || selectedOption === 'images'
+  const { data, error, isLoading, mutate } = useSWR<ChatHistoryResponse>(isSignedIn && showChatHistory ? '/api/chat' : null, fetchChatHistory)
   const [workingConversationId, setWorkingConversationId] = useState<string | null>(null)
   const [actionError, setActionError] = useState('')
   const pinnedConversations = data?.conversations.filter((conversation) => conversation.isPinned) ?? []
   const recentConversations = data?.conversations.filter((conversation) => !conversation.isPinned).slice(0, 8) ?? []
   const visibleNavigationOptions = isAdmin === true
-    ? navigationOptions
-    : [...navigationOptions, membershipNavigationOption]
+    ? navigationOptions.filter((option) => option.id !== 'membership')
+    : navigationOptions
 
   async function updateConversation(conversation: PinnedConversation, action: 'pin' | 'delete') {
     if (workingConversationId) return
@@ -153,6 +148,7 @@ export function DashboardSidebar({
             ))}
           </nav>
 
+          {showChatHistory && <>
           <section className="dashboard-sidebar-pinned" aria-labelledby="dashboard-pinned-title">
             <h2 id="dashboard-pinned-title"><Pin aria-hidden="true" size={15} /> Pinned</h2>
             {error ? <p className="dashboard-sidebar-empty" role="alert">Pinned chats could not be loaded.</p>
@@ -175,6 +171,7 @@ export function DashboardSidebar({
                 ) : <p className="dashboard-sidebar-empty">{isSignedIn ? 'Your recent conversations will appear here.' : 'Sign in to see your recent chats.'}</p>}
             {actionError && <p className="dashboard-sidebar-empty" role="alert">{actionError}</p>}
           </section>
+          </>}
         </div>
 
         <div className="agent-sidebar-bottom">
