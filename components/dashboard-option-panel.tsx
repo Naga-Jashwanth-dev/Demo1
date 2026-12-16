@@ -115,7 +115,7 @@ export function DashboardOptionPanel({
             : (
               <>
               {portfolios.length > 0 && <>
-                <h2 className="dashboard-library-heading">Portfolios</h2>
+                <h2 className="dashboard-library-heading">Portfolio history</h2>
                 <ul className="dashboard-library-list">
                 {portfolios.map((portfolio) => (
                   <li key={portfolio.id}>

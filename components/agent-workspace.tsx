@@ -10,6 +10,7 @@ import { DashboardOptionPanel } from '@/components/dashboard-option-panel'
 import { DashboardHome } from '@/components/dashboard-home'
 import { MembershipDashboard } from '@/components/membership-dashboard'
 import { LegalPolicyLinks } from '@/components/legal-policy-page'
+import { ProfileSettingsPanel } from '@/components/profile-settings-panel'
 import type { MembershipResponse } from '@/lib/membership-types'
 import { isSupportedPortfolioPortraitFile, portfolioPortraitMaxBytes, portfolioPortraitSourceMaxBytes, portfolioResumeMaxBytes } from '@/lib/portfolio-upload-limits'
 import { copyTextToClipboard } from '@/lib/copy-to-clipboard'
@@ -20,7 +21,6 @@ import {
   BadgeCheck,
   Check,
   Download,
-  CircleUserRound,
   FileText,
   Globe2,
   House,
@@ -48,7 +48,7 @@ type PortfolioHistoryResponse = { portfolios: PortfolioHistoryItem[] }
 type AccountProfileResponse = { profile: { name: string | null; email: string; role: string; createdAt: string; phoneNumber: string | null; gender: 'male' | 'female' | null; profileImageUrl: string | null; isAdmin: boolean } }
 type WorkspaceHistoryEntry = {
   selectedDashboardOption: DashboardOption
-  dashboardPanel: 'scheduled' | 'library' | 'plugins' | 'resume-builder' | 'app-builder' | 'membership' | 'about' | null
+  dashboardPanel: 'scheduled' | 'library' | 'plugins' | 'resume-builder' | 'app-builder' | 'membership' | 'about' | 'profile-settings' | null
   activeAgent: 'portfolio' | 'chatbot'
 }
 
@@ -234,24 +234,15 @@ export function AgentWorkspace({ authBaseUrl }: { authBaseUrl?: string }) {
   const [copyLinkError, setCopyLinkError] = useState('')
   const [mobileMenu, setMobileMenu] = useState(false)
   const [selectedDashboardOption, setSelectedDashboardOption] = useState<DashboardOption>('home')
-  const [dashboardPanel, setDashboardPanel] = useState<'scheduled' | 'library' | 'plugins' | 'resume-builder' | 'app-builder' | 'membership' | 'about' | null>(null)
+  const [dashboardPanel, setDashboardPanel] = useState<'scheduled' | 'library' | 'plugins' | 'resume-builder' | 'app-builder' | 'membership' | 'about' | 'profile-settings' | null>(null)
   const [membershipCheckoutNotice, setMembershipCheckoutNotice] = useState<'success' | null>(null)
-  const [membershipInitialTab, setMembershipInitialTab] = useState<'usage' | 'plans'>('usage')
+  const [membershipInitialTab, setMembershipInitialTab] = useState<'usage' | 'plans'>('plans')
   const [chatbotDashboardRequest, setChatbotDashboardRequest] = useState<ChatbotDashboardRequest>({ action: 'new-chat', token: 0 })
-  const [profileMenuOpen, setProfileMenuOpen] = useState(false)
-  const [profileDialogOpen, setProfileDialogOpen] = useState(false)
-  const profileMenuRef = useRef<HTMLDivElement>(null)
-  const [profileSaveError, setProfileSaveError] = useState('')
-  const [profileSaveMessage, setProfileSaveMessage] = useState('')
-  const [profileSaving, setProfileSaving] = useState(false)
-  const [profileImage, setProfileImage] = useState<File | null>(null)
-  const [profileImagePreview, setProfileImagePreview] = useState('')
   const [activeAgent, setActiveAgent] = useState<'portfolio' | 'chatbot'>('portfolio')
   const [portraitPreview, setPortraitPreview] = useState('')
   const inputRef = useRef<HTMLTextAreaElement>(null)
   const resumeRef = useRef<HTMLInputElement>(null)
   const portraitRef = useRef<HTMLInputElement>(null)
-  const profileImageRef = useRef<HTMLInputElement>(null)
 
   useEffect(() => {
     const url = new URL(window.location.href)
@@ -299,24 +290,6 @@ export function AgentWorkspace({ authBaseUrl }: { authBaseUrl?: string }) {
   }, [candidate])
 
   useEffect(() => {
-    if (!profileMenuOpen) return
-
-    function dismissProfileMenu(event: PointerEvent) {
-      if (event.target instanceof Node && !profileMenuRef.current?.contains(event.target)) setProfileMenuOpen(false)
-    }
-    function dismissProfileMenuOnEscape(event: globalThis.KeyboardEvent) {
-      if (event.key === 'Escape') setProfileMenuOpen(false)
-    }
-
-    document.addEventListener('pointerdown', dismissProfileMenu)
-    document.addEventListener('keydown', dismissProfileMenuOnEscape)
-    return () => {
-      document.removeEventListener('pointerdown', dismissProfileMenu)
-      document.removeEventListener('keydown', dismissProfileMenuOnEscape)
-    }
-  }, [profileMenuOpen])
-
-  useEffect(() => {
     if (!portrait) {
       setPortraitPreview('')
       return
@@ -325,16 +298,6 @@ export function AgentWorkspace({ authBaseUrl }: { authBaseUrl?: string }) {
     setPortraitPreview(url)
     return () => URL.revokeObjectURL(url)
   }, [portrait])
-
-  useEffect(() => {
-    if (!profileImage) {
-      setProfileImagePreview('')
-      return
-    }
-    const url = URL.createObjectURL(profileImage)
-    setProfileImagePreview(url)
-    return () => URL.revokeObjectURL(url)
-  }, [profileImage])
 
   useEffect(() => {
     if (!loading) {
@@ -492,36 +455,6 @@ export function AgentWorkspace({ authBaseUrl }: { authBaseUrl?: string }) {
     }
   }
 
-  async function saveAccountSettings(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault()
-    setProfileSaveError('')
-    setProfileSaveMessage('')
-    setProfileSaving(true)
-    const formData = new FormData(event.currentTarget)
-    try {
-      const response = await fetch('/api/account/profile', {
-        method: 'PUT',
-        credentials: 'same-origin',
-        body: formData,
-      })
-      const payload = await response.json().catch(() => null)
-      if (!response.ok) throw new Error(payload?.error || 'Account settings could not be saved.')
-      if (payload?.profile) {
-        await refreshAccountProfile((current) => current ? {
-          ...current,
-          profile: { ...current.profile, ...payload.profile },
-        } : current, { revalidate: false })
-      }
-      setProfileImage(null)
-      if (profileImageRef.current) profileImageRef.current.value = ''
-      setProfileSaveMessage('Your account settings have been saved.')
-    } catch (caught) {
-      setProfileSaveError(caught instanceof Error ? caught.message : 'Account settings could not be saved.')
-    } finally {
-      setProfileSaving(false)
-    }
-  }
-
   function pushWorkspaceView(view: WorkspaceHistoryEntry) {
     window.history.pushState({
       ...(window.history.state && typeof window.history.state === 'object' ? window.history.state : {}),
@@ -541,10 +474,10 @@ export function AgentWorkspace({ authBaseUrl }: { authBaseUrl?: string }) {
     setDownloadError('')
   }
 
-  function selectDashboardOption(option: DashboardOption, membershipTab: 'usage' | 'plans' = 'usage') {
+  function selectDashboardOption(option: DashboardOption, membershipTab: 'usage' | 'plans' = 'plans') {
     if (option === 'library') void refreshPortfolioHistory().catch(() => undefined)
     if (option === 'membership') setMembershipInitialTab(membershipTab)
-    if (option === 'membership' && !candidate) {
+    if ((option === 'membership' || option === 'profile-settings') && !candidate) {
       window.location.assign('/login')
       return
     }
@@ -557,6 +490,8 @@ export function AgentWorkspace({ authBaseUrl }: { authBaseUrl?: string }) {
         ? { selectedDashboardOption: option, dashboardPanel: 'membership', activeAgent: 'portfolio' }
         : option === 'about'
           ? { selectedDashboardOption: option, dashboardPanel: 'about', activeAgent: 'portfolio' }
+          : option === 'profile-settings'
+            ? { selectedDashboardOption: option, dashboardPanel: 'profile-settings', activeAgent: 'portfolio' }
           : option === 'scheduled' || option === 'library' || option === 'plugins' || option === 'resume-builder' || option === 'app-builder'
             ? { selectedDashboardOption: option, dashboardPanel: option, activeAgent: 'portfolio' }
 
@@ -588,7 +523,7 @@ export function AgentWorkspace({ authBaseUrl }: { authBaseUrl?: string }) {
       return
     }
 
-    if (option === 'scheduled' || option === 'library' || option === 'plugins' || option === 'resume-builder' || option === 'app-builder' || option === 'about') {
+    if (option === 'scheduled' || option === 'library' || option === 'plugins' || option === 'resume-builder' || option === 'app-builder' || option === 'about' || option === 'profile-settings') {
       setDashboardPanel(option)
       setActiveAgent('portfolio')
       return
@@ -634,6 +569,7 @@ export function AgentWorkspace({ authBaseUrl }: { authBaseUrl?: string }) {
         onClose={() => setMobileMenu(false)}
         onSelectOption={selectDashboardOption}
         onOpenPinnedConversation={openPinnedConversation}
+        onOpenProfileSettings={() => selectDashboardOption('profile-settings')}
       />
 
       <section className={`agent-main${activeAgent === 'chatbot' && !dashboardPanel ? ' agent-main-chatbot' : ''}`}>
@@ -661,49 +597,7 @@ export function AgentWorkspace({ authBaseUrl }: { authBaseUrl?: string }) {
                 <BadgeCheck aria-hidden="true" /><span>{membershipData?.membership?.plan.displayName ?? 'Free'}</span>
               </button>
             )}
-            {candidate ? (
-              <>
-                <div className="agent-account-identity" aria-label={`Signed in as ${candidateName}`}>
-                  <strong>{candidateName}</strong>
-                  {candidate.email && <span>{candidate.email}</span>}
-                </div>
-                <div className="agent-profile-menu-wrap" ref={profileMenuRef}>
-                  <button
-                    className="agent-profile-menu-button"
-                    type="button"
-                    aria-label="Open profile options"
-                    aria-expanded={profileMenuOpen}
-                    aria-haspopup="menu"
-                    onClick={() => setProfileMenuOpen((isOpen) => !isOpen)}
-                  >{accountProfileData?.profile.profileImageUrl
-                    ? <img src={accountProfileData.profile.profileImageUrl} alt="" />
-                    : <CircleUserRound size={17} aria-hidden="true" />}</button>
-                  {profileMenuOpen && (
-                    <div className="agent-profile-menu" role="menu" aria-label="Profile options">
-                      <strong>{candidateName}</strong>
-                      <span>{candidate.email}</span>
-                      <button
-                        type="button"
-                        role="menuitem"
-                        onClick={() => { setProfileMenuOpen(false); setProfileImage(null); setProfileSaveError(''); setProfileSaveMessage(''); setProfileDialogOpen(true) }}
-                      >Profile settings</button>
-                      <button
-                        type="button"
-                        role="menuitem"
-                        onClick={() => {
-                          setProfileMenuOpen(false)
-                          selectDashboardOption('home')
-                          setMobileMenu(true)
-                        }}
-                      >Dashboard</button>
-                      <button type="button" role="menuitem" onClick={() => { setProfileMenuOpen(false); selectDashboardOption('about') }}>About INFINITY CODERS AI</button>
-                    </div>
-                  )}
-                </div>
-              </>
-            ) : !isCheckingSession ? (
-              <a className="agent-sign-in-link" href="/login?section=register">Login</a>
-            ) : null}
+            {!candidate && !isCheckingSession && <a className="agent-sign-in-link" href="/login?section=register">Login</a>}
             {candidateRole === 'admin' && <a className="agent-admin-link" href="/admin">Admin console</a>}
             {candidate && (
               <button className="agent-sign-out-button" type="button" onClick={signOut} disabled={signingOut} aria-label={signingOut ? 'Signing out' : 'Sign out'}>
@@ -715,7 +609,20 @@ export function AgentWorkspace({ authBaseUrl }: { authBaseUrl?: string }) {
           {signOutError && <span className="agent-sign-out-error" role="alert">{signOutError}</span>}
         </header>
 
-        {dashboardPanel === 'membership' ? (
+        {dashboardPanel === 'profile-settings' ? (
+          <ProfileSettingsPanel
+            profile={accountProfileData?.profile}
+            isLoading={!accountProfileData && !accountProfileError}
+            error={accountProfileError?.message}
+            fallbackName={candidateName}
+            onProfileUpdated={(profile) => {
+              void refreshAccountProfile((current) => current ? {
+                ...current,
+                profile: { ...current.profile, ...profile },
+              } : current, { revalidate: false })
+            }}
+          />
+        ) : dashboardPanel === 'membership' ? (
           accountProfileData?.profile.isAdmin === false ? (
             <MembershipDashboard
               data={membershipData}
@@ -791,17 +698,6 @@ export function AgentWorkspace({ authBaseUrl }: { authBaseUrl?: string }) {
               <h1>INFINITY CODERS AI</h1>
               <p className="agent-intro">Let&apos;s build your next opportunity. I&apos;m your portfolio partner. Upload your resume and a photo, add any direction you like, and I&apos;ll turn your experience into a polished, shareable portfolio.</p>
             </div>
-
-            {candidate && <section className="portfolio-builder-history" aria-labelledby="portfolio-builder-history-title">
-              <div className="portfolio-builder-history-heading"><h2 id="portfolio-builder-history-title">Portfolio history</h2><span>{portfolioHistoryData?.portfolios.length ?? 0}</span></div>
-              {isLoadingHistory ? <p className="agent-history-status" role="status">Loading your portfolios…</p>
-                : portfolioHistoryError ? <p className="agent-history-status is-error" role="alert">Your portfolio history could not be loaded.</p>
-                  : portfolioHistoryData?.portfolios.length ? <ul>{portfolioHistoryData.portfolios.map((item) => <li key={item.id}>
-                    <div><strong>{item.name}</strong><span>{item.title}{item.location ? ` · ${item.location}` : ''}</span><small>{new Intl.DateTimeFormat('en', { dateStyle: 'medium' }).format(new Date(item.createdAt))} · {item.published ? 'Public' : 'Private'}</small></div>
-                    {item.published && item.publicUrl && <a href={item.publicUrl} target="_blank" rel="noopener noreferrer">Review portfolio</a>}
-                  </li>)}</ul>
-                    : <p className="agent-history-status">Your saved portfolios will appear here.</p>}
-            </section>}
 
               {!candidate && !isCheckingSession && <div className="agent-auth-required"><span>Create your account first</span><p>Sign in or register to save your portfolio in your account. The administrator can then manage it from the central dashboard.</p><a href="/login">Sign in or create an account</a></div>}
             <div className="agent-prompt-chips" aria-label="Suggested portfolio directions">{prompts.map((prompt) => <button key={prompt} type="button" onClick={() => { setNote(prompt); inputRef.current?.focus() }}>{prompt}<ArrowUp size={13} className="agent-prompt-arrow" /></button>)}</div>
@@ -913,90 +809,6 @@ export function AgentWorkspace({ authBaseUrl }: { authBaseUrl?: string }) {
           </div>
         )}
       </section>
-      {profileDialogOpen && (
-        <div className="agent-profile-dialog-backdrop" onMouseDown={(event) => { if (event.target === event.currentTarget) setProfileDialogOpen(false) }}>
-          <section
-            className="agent-profile-dialog"
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby="agent-profile-dialog-title"
-            onKeyDown={(event) => { if (event.key === 'Escape') setProfileDialogOpen(false) }}
-          >
-            <div className="agent-profile-dialog-heading">
-              <div>
-                <p className="agent-eyebrow">ACCOUNT SETTINGS</p>
-                <h2 id="agent-profile-dialog-title">Your profile</h2>
-              </div>
-              <button className="agent-profile-dialog-close" type="button" aria-label="Close profile settings" autoFocus onClick={() => setProfileDialogOpen(false)}><X size={18} /></button>
-            </div>
-            {accountProfileError ? <p className="agent-profile-dialog-error" role="alert">Account details could not be loaded. Please close and try again.</p>
-              : !accountProfileData ? <p className="agent-profile-dialog-loading" role="status">Loading your account details…</p>
-                : <>
-                  <dl className="agent-profile-details">
-                    <div><dt>Name</dt><dd>{accountProfileData.profile.name || candidateName}</dd></div>
-                    <div><dt>Email</dt><dd>{accountProfileData.profile.email}</dd></div>
-                    <div><dt>Account type</dt><dd>{accountProfileData.profile.role}</dd></div>
-                    <div><dt>Member since</dt><dd>{new Intl.DateTimeFormat('en', { dateStyle: 'medium' }).format(new Date(accountProfileData.profile.createdAt))}</dd></div>
-                  </dl>
-                  <form className="agent-profile-settings-form" onSubmit={saveAccountSettings}>
-                    <h3>Personal settings</h3>
-                    <div className="agent-profile-image-field">
-                      <div className="agent-profile-image-preview">
-                        {profileImagePreview || accountProfileData.profile.profileImageUrl
-                          ? <img src={profileImagePreview || accountProfileData.profile.profileImageUrl || ''} alt="Profile image preview" />
-                          : <CircleUserRound size={24} aria-hidden="true" />}
-                      </div>
-                      <div className="agent-profile-image-copy">
-                        <strong>Profile image</strong>
-                        <span>JPG, PNG, or WebP · up to 5 MB</span>
-                      </div>
-                      <button className="agent-profile-image-button" type="button" onClick={() => profileImageRef.current?.click()} disabled={profileSaving}>
-                        {profileImagePreview || accountProfileData.profile.profileImageUrl ? 'Change image' : 'Choose image'}
-                      </button>
-                      <input
-                        ref={profileImageRef}
-                        className="agent-hidden-input"
-                        type="file"
-                        name="profileImage"
-                        accept="image/jpeg,image/png,image/webp"
-                        aria-label="Upload a profile image"
-                        onChange={(event) => {
-                          const file = event.target.files?.[0]
-                          if (!file) return
-                          if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type) || file.size === 0 || file.size > 5 * 1024 * 1024) {
-                            setProfileImage(null)
-                            setProfileSaveError('Choose a JPG, PNG, or WebP image smaller than 5 MB.')
-                            event.currentTarget.value = ''
-                            return
-                          }
-                          setProfileSaveError('')
-                          setProfileImage(file)
-                        }}
-                        disabled={profileSaving}
-                      />
-                    </div>
-                    {accountProfileData.profile.isAdmin ? (
-                      <input type="hidden" name="gender" value={accountProfileData.profile.gender ?? ''} />
-                    ) : (
-                      <>
-                        <label htmlFor="profile-phone-number">Phone number</label>
-                        <input id="profile-phone-number" name="phoneNumber" type="tel" autoComplete="tel" defaultValue={accountProfileData.profile.phoneNumber ?? ''} minLength={7} maxLength={30} required />
-                        <label htmlFor="profile-gender">Gender</label>
-                        <select id="profile-gender" name="gender" defaultValue={accountProfileData.profile.gender ?? ''}>
-                          <option value="">Not specified</option>
-                          <option value="female">Female</option>
-                          <option value="male">Male</option>
-                        </select>
-                      </>
-                    )}
-                    {profileSaveError && <p className="agent-profile-dialog-error" role="alert">{profileSaveError}</p>}
-                    {profileSaveMessage && <p className="agent-profile-dialog-success" role="status">{profileSaveMessage}</p>}
-                    <button className="agent-profile-save-button" type="submit" disabled={profileSaving}>{profileSaving ? 'Saving…' : 'Save settings'}</button>
-                  </form>
-                </>}
-          </section>
-        </div>
-      )}
     </main>
   )
 }

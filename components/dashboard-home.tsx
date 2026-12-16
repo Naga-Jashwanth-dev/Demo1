@@ -8,6 +8,7 @@ import {
   Image as ImageIcon,
   Library,
   MessageSquareText,
+  Info,
   UserRound,
   WandSparkles,
 } from 'lucide-react'
@@ -26,6 +27,7 @@ const homeOptions: Array<{
   { id: 'images', title: 'Images', description: 'Create and explore AI-generated images.', icon: ImageIcon },
   { id: 'library', title: 'Library', description: 'Find your saved portfolios and published pages.', icon: Library },
   { id: 'membership', title: 'Membership', description: 'Review your plan and manage workspace usage.', icon: BadgeCheck },
+  { id: 'about', title: 'About INFINITY CODERS AI', description: 'Learn about your workspace and its features.', icon: Info },
 ]
 
 export function DashboardHome({ onSelectOption }: { onSelectOption: (option: DashboardOption) => void }) {

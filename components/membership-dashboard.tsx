@@ -102,7 +102,7 @@ function CurrentMembership({ membership, onRefresh, onComparePlans }: { membersh
 
 export function MembershipDashboard({
   data,
-  initialTab = 'usage',
+  initialTab = 'plans',
   isLoading,
   error,
   checkoutNotice,
@@ -126,13 +126,13 @@ export function MembershipDashboard({
 
   function handleTabKeyDown(event: KeyboardEvent<HTMLButtonElement>, currentTab: 'usage' | 'plans') {
     const nextTab = event.key === 'ArrowRight' || event.key === 'ArrowDown'
-      ? currentTab === 'usage' ? 'plans' : 'usage'
+      ? currentTab === 'plans' ? 'usage' : 'plans'
       : event.key === 'ArrowLeft' || event.key === 'ArrowUp'
-        ? currentTab === 'usage' ? 'plans' : 'usage'
+        ? currentTab === 'plans' ? 'usage' : 'plans'
         : event.key === 'Home'
-          ? 'usage'
+          ? 'plans'
           : event.key === 'End'
-            ? 'plans'
+            ? 'usage'
             : null
     if (!nextTab) return
     event.preventDefault()
@@ -168,16 +168,6 @@ export function MembershipDashboard({
 
             <div className="membership-tabs" role="tablist" aria-label="Membership details">
               <button
-                id="membership-usage-tab"
-                type="button"
-                role="tab"
-                aria-controls="membership-usage-panel"
-                aria-selected={activeMembershipTab === 'usage'}
-                tabIndex={activeMembershipTab === 'usage' ? 0 : -1}
-                onClick={() => setActiveMembershipTab('usage')}
-                onKeyDown={(event) => handleTabKeyDown(event, 'usage')}
-              >Usage and limits</button>
-              <button
                 id="membership-plans-tab"
                 type="button"
                 role="tab"
@@ -187,19 +177,17 @@ export function MembershipDashboard({
                 onClick={() => setActiveMembershipTab('plans')}
                 onKeyDown={(event) => handleTabKeyDown(event, 'plans')}
               >Compare plans</button>
+              <button
+                id="membership-usage-tab"
+                type="button"
+                role="tab"
+                aria-controls="membership-usage-panel"
+                aria-selected={activeMembershipTab === 'usage'}
+                tabIndex={activeMembershipTab === 'usage' ? 0 : -1}
+                onClick={() => setActiveMembershipTab('usage')}
+                onKeyDown={(event) => handleTabKeyDown(event, 'usage')}
+              >Usage and limits</button>
             </div>
-
-            <section id="membership-usage-panel" className="membership-usage-section" role="tabpanel" aria-labelledby="membership-usage-tab" hidden={activeMembershipTab !== 'usage'}>
-              <div className="membership-subheading"><div><p className="membership-section-kicker">THIS MONTH</p><h2 id="membership-usage-title">Usage and limits</h2></div><span>Resets on the first of each month</span></div>
-              <div className="membership-usage-grid">
-                <UsageCard label="AI chat" metric="chat_messages" used={getUsageValue(usage!, 'chat_messages')} limit={membership.plan.monthlyChatLimit} />
-                <UsageCard label="Portfolio builder" metric="portfolio_generations" used={getUsageValue(usage!, 'portfolio_generations')} limit={membership.plan.monthlyPortfolioLimit} />
-                <UsageCard label="Document analysis" metric="document_generations" used={getUsageValue(usage!, 'document_generations')} limit={membership.plan.monthlyDocumentLimit} />
-                <UsageCard label="AI images" metric="image_generations" used={getUsageValue(usage!, 'image_generations')} limit={membership.plan.monthlyImageLimit} />
-                <UsageCard label="Resume builds" metric="resume_generations" used={getUsageValue(usage!, 'resume_generations')} limit={membership.plan.monthlyResumeLimit} />
-                <UsageCard label="App Builder" metric="app_generations" used={getUsageValue(usage!, 'app_generations')} limit={membership.plan.monthlyAppLimit} />
-              </div>
-            </section>
 
             <section id="membership-plans" className="membership-plans-section" role="tabpanel" aria-labelledby="membership-plans-tab" hidden={activeMembershipTab !== 'plans'}>
               <div className="membership-subheading"><div><p className="membership-section-kicker">CHOOSE YOUR ACCESS</p><h2 id="membership-plans-title">Compare plans</h2></div><span>Monthly, every 3 months, or yearly billing</span></div>
@@ -216,6 +204,18 @@ export function MembershipDashboard({
                 ))}
               </div>
               {!comparablePlans.length && <p className="membership-state">{plans.length && membership.status === 'active' ? 'You are already on the only available plan.' : 'There are no plans available right now.'} Contact an administrator for help.</p>}
+            </section>
+
+            <section id="membership-usage-panel" className="membership-usage-section" role="tabpanel" aria-labelledby="membership-usage-tab" hidden={activeMembershipTab !== 'usage'}>
+              <div className="membership-subheading"><div><p className="membership-section-kicker">THIS MONTH</p><h2 id="membership-usage-title">Usage and limits</h2></div><span>Resets on the first of each month</span></div>
+              <div className="membership-usage-grid">
+                <UsageCard label="AI chat" metric="chat_messages" used={getUsageValue(usage!, 'chat_messages')} limit={membership.plan.monthlyChatLimit} />
+                <UsageCard label="Portfolio builder" metric="portfolio_generations" used={getUsageValue(usage!, 'portfolio_generations')} limit={membership.plan.monthlyPortfolioLimit} />
+                <UsageCard label="Document analysis" metric="document_generations" used={getUsageValue(usage!, 'document_generations')} limit={membership.plan.monthlyDocumentLimit} />
+                <UsageCard label="AI images" metric="image_generations" used={getUsageValue(usage!, 'image_generations')} limit={membership.plan.monthlyImageLimit} />
+                <UsageCard label="Resume builds" metric="resume_generations" used={getUsageValue(usage!, 'resume_generations')} limit={membership.plan.monthlyResumeLimit} />
+                <UsageCard label="App Builder" metric="app_generations" used={getUsageValue(usage!, 'app_generations')} limit={membership.plan.monthlyAppLimit} />
+              </div>
             </section>
           </> : <p className="membership-state" role="status">Your membership details are not available yet.</p>}
     </section>

@@ -50,6 +50,6 @@ export function getChatGroqVisionModels() {
 export function getPortfolioModels(allowAdvancedModels = false) {
   return [
     ...getChatGroqModels(allowAdvancedModels),
-    gateway(allowAdvancedModels ? 'openai/gpt-5.1-thinking' : 'openai/gpt-5-mini'),
+    gateway(allowAdvancedModels ? 'openai/gpt-5.1-thinking' : 'openai/gpt-4.1-mini-fast'),
   ]
 }
