@@ -4,7 +4,7 @@ import Image from 'next/image'
 import { usePathname } from 'next/navigation'
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 
-const loadingDuration = 3_000
+const loadingDuration = 700
 
 const loadingMessages = [
   'Initializing AI Agent...',

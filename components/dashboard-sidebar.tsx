@@ -46,7 +46,7 @@ export function DashboardSidebar({
   profileImageUrl?: string | null
   membership?: MembershipSummary | null
   onClose: () => void
-  onSelectOption: (option: DashboardOption) => void
+  onSelectOption: (option: DashboardOption, membershipTab?: 'usage' | 'plans') => void
   onOpenPinnedConversation: (conversationId: string) => void
 }) {
   const showChatHistory = selectedOption === 'new-chat' || selectedOption === 'images'
@@ -180,7 +180,9 @@ export function DashboardSidebar({
             <strong>{userName}</strong>
             <span>{userEmail || 'Private until you publish'}</span>
             {isSignedIn && isAdmin === false && membership && (
-              <span className="agent-profile-membership">{membership.plan.displayName} membership · {membership.status}</span>
+              <button className="agent-profile-membership" type="button" onClick={() => onSelectOption('membership', 'plans')} aria-label={`Open ${membership.plan.displayName} membership plans`}>
+                {membership.plan.displayName} membership · {membership.status}
+              </button>
             )}
           </div>
         </div>

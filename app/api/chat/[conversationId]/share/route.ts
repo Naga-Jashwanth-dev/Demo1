@@ -3,20 +3,11 @@ import { and, asc, eq } from 'drizzle-orm'
 import { NextResponse } from 'next/server'
 import { z } from 'zod'
 import { getCurrentAccount } from '@/lib/auth/admin'
+import { isSameOriginRequest } from '@/lib/membership-billing'
 import { db } from '@/lib/db'
 import { chatConversations, chatMessages, chatShares } from '@/lib/db/schema'
 
 export const dynamic = 'force-dynamic'
-
-function isSameOrigin(request: Request) {
-  const origin = request.headers.get('origin')
-  if (!origin) return false
-  try {
-    return new URL(origin).origin === new URL(request.url).origin
-  } catch {
-    return false
-  }
-}
 
 async function getOwnedConversation(conversationId: string, userId: string) {
   const [conversation] = await db
@@ -28,7 +19,7 @@ async function getOwnedConversation(conversationId: string, userId: string) {
 }
 
 export async function POST(request: Request, { params }: { params: Promise<{ conversationId: string }> }) {
-  if (!isSameOrigin(request)) return NextResponse.json({ error: 'Request origin is not allowed.' }, { status: 403 })
+  if (!isSameOriginRequest(request)) return NextResponse.json({ error: 'Request origin is not allowed.' }, { status: 403 })
 
   const current = await getCurrentAccount()
   if (!current.authenticated || !current.account?.id) {
@@ -80,7 +71,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ con
 }
 
 export async function DELETE(request: Request, { params }: { params: Promise<{ conversationId: string }> }) {
-  if (!isSameOrigin(request)) return NextResponse.json({ error: 'Request origin is not allowed.' }, { status: 403 })
+  if (!isSameOriginRequest(request)) return NextResponse.json({ error: 'Request origin is not allowed.' }, { status: 403 })
 
   const current = await getCurrentAccount()
   if (!current.authenticated || !current.account?.id) {

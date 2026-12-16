@@ -290,7 +290,7 @@ export function ResumeBuilder({ userId, isAdmin }: { userId?: string | null; isA
 
       <div className="resume-builder-layout">
         <aside className="resume-builder-library" aria-label="Saved resumes">
-          <div className="resume-builder-library-heading"><h2>Saved resumes</h2><span>{visibleResumes.length}</span></div>
+          <div className="resume-builder-library-heading"><h2>Resume history</h2><span>{visibleResumes.length}</span></div>
           {loadError ? <p className="resume-builder-status is-error" role="alert">{loadError.message}</p>
             : isLoading ? <p className="resume-builder-status" role="status">Loading saved resumes…</p>
               : visibleResumes.length ? (
