@@ -21,11 +21,14 @@ export async function generateLowCreditImage(prompt: string, userId = 'guest'): 
     userUsage.set(userId, { count: 1, resetAt: now + 24 * 60 * 60 * 1000 });
   }
 
-  const accountId = process.env.CLOUDFLARE_ACCOUNT_ID;
-  const apiToken = process.env.CLOUDFLARE_API_TOKEN;
+  const accountId = process.env.CLOUDFLARE_ACCOUNT_ID?.trim();
+  const apiToken = process.env.CLOUDFLARE_API_TOKEN?.trim();
+  if (!accountId || !apiToken) {
+    throw new Error('Cloudflare image generation is not configured.');
+  }
 
   const response = await fetch(
-    `https://cloudflare.com{accountId}/ai/run/@cf/black-forest-labs/flux-1-schnell`,
+    `https://api.cloudflare.com/client/v4/accounts/${encodeURIComponent(accountId)}/ai/run/@cf/black-forest-labs/flux-1-schnell`,
     {
       method: 'POST',
       headers: {

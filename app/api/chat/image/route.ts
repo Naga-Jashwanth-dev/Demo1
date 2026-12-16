@@ -43,7 +43,7 @@ async function generateProfessionalImage(prompt: string) {
       model: 'openai/gpt-image-2',
       prompt: qualityPrompt,
       size: '1024x1024',
-      abortSignal: AbortSignal.timeout(35_000),
+      abortSignal: AbortSignal.timeout(40_000),
     })
     return { imageBytes: validateGeneratedImage(image.uint8Array, image.mediaType), mediaType: image.mediaType }
   } catch (primaryError) {
@@ -60,7 +60,7 @@ async function generateProfessionalImage(prompt: string) {
         method: 'POST',
         headers: { Authorization: `Bearer ${apiToken}`, 'Content-Type': 'application/json' },
         body: JSON.stringify({ prompt: qualityPrompt }),
-        signal: AbortSignal.timeout(20_000),
+        signal: AbortSignal.timeout(15_000),
       },
     )
     const responseText = await fallbackResponse.text()
