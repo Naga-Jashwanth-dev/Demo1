@@ -657,8 +657,8 @@ export function AgentWorkspace({ authBaseUrl }: { authBaseUrl?: string }) {
           <div className="agent-topbar-right"><span className="agent-status-dot" /> <span>AI workspace</span></div>
           <div className="agent-topbar-account-actions">
             {candidate && accountProfileData?.profile.isAdmin === false && (
-              <button className="agent-membership-shortcut" type="button" onClick={() => selectDashboardOption('membership', 'plans')} aria-label={`View active plan: ${membershipData?.membership?.planCode ?? 'FREE'}`} title={`Active plan: ${membershipData?.membership?.planCode ?? 'FREE'}`}>
-                <BadgeCheck aria-hidden="true" /><span>Active plan</span>
+              <button className="agent-membership-shortcut" type="button" onClick={() => selectDashboardOption('membership', 'plans')} aria-label={`View ${membershipData?.membership?.plan.displayName ?? 'Free'} membership plan`} title={`${membershipData?.membership?.plan.displayName ?? 'Free'} membership`}>
+                <BadgeCheck aria-hidden="true" /><span>{membershipData?.membership?.plan.displayName ?? 'Free'}</span>
               </button>
             )}
             {candidate ? (
@@ -791,6 +791,17 @@ export function AgentWorkspace({ authBaseUrl }: { authBaseUrl?: string }) {
               <h1>INFINITY CODERS AI</h1>
               <p className="agent-intro">Let&apos;s build your next opportunity. I&apos;m your portfolio partner. Upload your resume and a photo, add any direction you like, and I&apos;ll turn your experience into a polished, shareable portfolio.</p>
             </div>
+
+            {candidate && <section className="portfolio-builder-history" aria-labelledby="portfolio-builder-history-title">
+              <div className="portfolio-builder-history-heading"><h2 id="portfolio-builder-history-title">Portfolio history</h2><span>{portfolioHistoryData?.portfolios.length ?? 0}</span></div>
+              {isLoadingHistory ? <p className="agent-history-status" role="status">Loading your portfolios…</p>
+                : portfolioHistoryError ? <p className="agent-history-status is-error" role="alert">Your portfolio history could not be loaded.</p>
+                  : portfolioHistoryData?.portfolios.length ? <ul>{portfolioHistoryData.portfolios.map((item) => <li key={item.id}>
+                    <div><strong>{item.name}</strong><span>{item.title}{item.location ? ` · ${item.location}` : ''}</span><small>{new Intl.DateTimeFormat('en', { dateStyle: 'medium' }).format(new Date(item.createdAt))} · {item.published ? 'Public' : 'Private'}</small></div>
+                    {item.published && item.publicUrl && <a href={item.publicUrl} target="_blank" rel="noopener noreferrer">Review portfolio</a>}
+                  </li>)}</ul>
+                    : <p className="agent-history-status">Your saved portfolios will appear here.</p>}
+            </section>}
 
               {!candidate && !isCheckingSession && <div className="agent-auth-required"><span>Create your account first</span><p>Sign in or register to save your portfolio in your account. The administrator can then manage it from the central dashboard.</p><a href="/login">Sign in or create an account</a></div>}
             <div className="agent-prompt-chips" aria-label="Suggested portfolio directions">{prompts.map((prompt) => <button key={prompt} type="button" onClick={() => { setNote(prompt); inputRef.current?.focus() }}>{prompt}<ArrowUp size={13} className="agent-prompt-arrow" /></button>)}</div>

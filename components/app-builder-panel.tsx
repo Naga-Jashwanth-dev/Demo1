@@ -39,7 +39,7 @@ export function AppBuilderPanel({ isSignedIn, membership, onManageMembership }: 
   const { data: selectedData, error: selectedError, mutate: refreshSelected } = useSWR<AppResponse>(
     selectedId ? `/api/apps/${selectedId}` : null,
     fetchJson,
-    { refreshInterval: (latest) => latest?.app.status === 'generating' || latest?.app.status === 'deploying' ? 2500 : 0 },
+    { refreshInterval: (latest) => latest?.app.status === 'generating' || latest?.app.status === 'deploying' ? 6000 : 0, refreshWhenHidden: false, refreshWhenOffline: false },
   )
 
   useEffect(() => {
@@ -142,7 +142,7 @@ export function AppBuilderPanel({ isSignedIn, membership, onManageMembership }: 
       </div>}
 
       {apps.length > 0 && <section className="app-builder-history" aria-labelledby="app-builder-history-title">
-        <div className="app-builder-history-heading"><h2 id="app-builder-history-title">Your builds</h2><span>{apps.length}</span></div>
+        <div className="app-builder-history-heading"><h2 id="app-builder-history-title">App history</h2><span>{apps.length}</span></div>
         <ul>{apps.map((app) => <li key={app.id}>
           <button type="button" onClick={() => { setSelectedId(app.id); void refreshSelected() }} aria-current={selectedId === app.id ? 'true' : undefined}>
             <span>{app.title}</span><small>{app.status === 'ready' ? 'Live' : app.status === 'failed' ? 'Needs attention' : 'In progress'}</small>
