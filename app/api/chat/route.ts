@@ -122,7 +122,7 @@ export async function POST(request: Request) {
   const allowAdvancedModels = membershipContext.isAdmin || Boolean(memberPlan?.allowAdvancedModels)
   const models = hasImage
     ? [...getChatGroqVisionModels(), gateway('openai/gpt-4.1-mini')]
-    : [...getChatGroqModels(allowAdvancedModels), gateway(allowAdvancedModels ? 'openai/gpt-5.1-thinking' : 'openai/gpt-5-mini')]
+    : [...getChatGroqModels(allowAdvancedModels), gateway(allowAdvancedModels ? 'openai/gpt-5.1-thinking' : 'openai/gpt-4.1-mini-fast')]
 
   let conversationId = parsed.data.conversationId ?? null
   if (conversationId) {

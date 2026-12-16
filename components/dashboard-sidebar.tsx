@@ -1,12 +1,12 @@
 'use client'
 
 import Image from 'next/image'
-import { BadgeCheck, Clock3, House, Library, Pin, Trash2, X } from 'lucide-react'
+import { BadgeCheck, Clock3, House, Info, Library, Pin, Settings, Trash2, X } from 'lucide-react'
 import { useState } from 'react'
 import useSWR from 'swr'
 import type { MembershipSummary } from '@/lib/membership-types'
 
-export type DashboardOption = 'home' | 'new-chat' | 'images' | 'scheduled' | 'library' | 'plugins' | 'explore' | 'resume-builder' | 'portfolio' | 'app-builder' | 'membership' | 'about'
+export type DashboardOption = 'home' | 'new-chat' | 'images' | 'scheduled' | 'library' | 'plugins' | 'explore' | 'resume-builder' | 'portfolio' | 'app-builder' | 'membership' | 'about' | 'profile-settings'
 
 type PinnedConversation = { id: string; title: string; isPinned: boolean }
 type ChatHistoryResponse = { conversations: PinnedConversation[] }
@@ -22,6 +22,7 @@ const navigationOptions = [
   { id: 'home', label: 'Home', icon: House },
   { id: 'membership', label: 'Membership', icon: BadgeCheck },
   { id: 'library', label: 'Library', icon: Library },
+  { id: 'about', label: 'About INFINITY CODERS AI', icon: Info }
 ] as const
 
 export function DashboardSidebar({
@@ -36,6 +37,7 @@ export function DashboardSidebar({
   onClose,
   onSelectOption,
   onOpenPinnedConversation,
+  onOpenProfileSettings,
 }: {
   isOpen: boolean
   isSignedIn: boolean
@@ -48,6 +50,7 @@ export function DashboardSidebar({
   onClose: () => void
   onSelectOption: (option: DashboardOption, membershipTab?: 'usage' | 'plans') => void
   onOpenPinnedConversation: (conversationId: string) => void
+  onOpenProfileSettings: () => void
 }) {
   const showChatHistory = selectedOption === 'new-chat' || selectedOption === 'images'
   const { data, error, isLoading, mutate } = useSWR<ChatHistoryResponse>(isSignedIn && showChatHistory ? '/api/chat' : null, fetchChatHistory)
@@ -185,6 +188,7 @@ export function DashboardSidebar({
               </button>
             )}
           </div>
+          {isSignedIn && <button className="agent-profile-settings-shortcut" type="button" onClick={onOpenProfileSettings} aria-label="Open profile settings" title="Profile settings"><Settings aria-hidden="true" size={18} /></button>}
         </div>
       </aside>
       {isOpen && <button className="agent-mobile-scrim" type="button" aria-label="Close navigation" onClick={onClose} />}
