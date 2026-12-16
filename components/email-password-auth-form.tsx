@@ -11,6 +11,7 @@ import { Button } from '@/components/ui/button'
 type EmailPasswordAuthFormProps = {
   authBaseUrl?: string
   mode: 'login' | 'register'
+  audience?: 'user' | 'admin'
   requireTermsAcceptance?: boolean
   termsAccepted?: boolean
   onOpenTerms?: () => void
@@ -21,6 +22,7 @@ type EmailPasswordAuthFormProps = {
 export function EmailPasswordAuthForm({
   authBaseUrl,
   mode,
+  audience = 'user',
   requireTermsAcceptance = false,
   termsAccepted = false,
   onOpenTerms,
@@ -117,6 +119,11 @@ export function EmailPasswordAuthForm({
       return
     }
 
+    if (!isRegistering && audience === 'admin' && email.trim().toLowerCase() !== ADMIN_EMAIL) {
+      setError('Use the designated administrator email to continue.')
+      return
+    }
+
     submittingRef.current = true
     setIsSubmitting(true)
 
@@ -188,18 +195,23 @@ export function EmailPasswordAuthForm({
         }
       }
 
-      const isAdminLogin = !isRegistering && email.trim().toLowerCase() === ADMIN_EMAIL
-      if (isAdminLogin) {
-        const isAdmin = await confirmAdminAccess()
+      const isAdminEmail = !isRegistering && email.trim().toLowerCase() === ADMIN_EMAIL
+      if (audience === 'user' && isAdminEmail) {
+        await auth.signOut()
+        setError('Administrator accounts must sign in through the administrator sign-in page.')
+        return
+      }
 
+      if (audience === 'admin') {
+        const isAdmin = isAdminEmail && await confirmAdminAccess()
         if (!isAdmin) {
           await auth.signOut()
-          setError('This account does not have administrator access.')
+          setError('This verified account does not have administrator access.')
           return
         }
       }
 
-      router.replace(isAdminLogin ? '/admin' : '/')
+      router.replace(audience === 'admin' ? '/admin' : '/')
       router.refresh()
     } catch (caughtError) {
       const detail = caughtError instanceof Error

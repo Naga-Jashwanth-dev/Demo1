@@ -9,16 +9,17 @@ import { TermsAndConditionsDialog } from '@/components/terms-and-conditions-dial
 type LoginAccessPanelProps = {
   authBaseUrl?: string
   initialMode?: AccessMode
+  adminOnly?: boolean
 }
 
 type AccessMode = 'login' | 'register'
 
-export function LoginAccessPanel({ authBaseUrl, initialMode = 'login' }: LoginAccessPanelProps) {
-  const [mode, setMode] = useState<AccessMode>(initialMode)
+export function LoginAccessPanel({ authBaseUrl, initialMode = 'login', adminOnly = false }: LoginAccessPanelProps) {
+  const [mode, setMode] = useState<AccessMode>(adminOnly ? 'login' : initialMode)
   const [isForgotPassword, setIsForgotPassword] = useState(false)
   const [termsAccepted, setTermsAccepted] = useState(false)
   const [isTermsDialogOpen, setIsTermsDialogOpen] = useState(false)
-  const isRegistering = mode === 'register'
+  const isRegistering = !adminOnly && mode === 'register'
 
   function selectMode(nextMode: AccessMode) {
     setMode(nextMode)
@@ -29,32 +30,37 @@ export function LoginAccessPanel({ authBaseUrl, initialMode = 'login' }: LoginAc
 
   return (
     <>
-      <div className="login-mode-switch" role="group" aria-label="Account access">
-        <button type="button" aria-pressed={isRegistering} onClick={() => selectMode('register')}>
-          Register
-        </button>
-        <button type="button" aria-pressed={mode === 'login'} onClick={() => selectMode('login')}>
-          Log in
-        </button>
-      </div>
+      {!adminOnly && (
+        <div className="login-mode-switch" role="group" aria-label="Account access">
+          <button type="button" aria-pressed={isRegistering} onClick={() => selectMode('register')}>
+            Register
+          </button>
+          <button type="button" aria-pressed={mode === 'login'} onClick={() => selectMode('login')}>
+            Log in
+          </button>
+        </div>
+      )}
 
       <div className="login-card-heading">
-        <span className="login-card-kicker">INFINITY CODERS AI</span>
-        <h2>{isForgotPassword ? 'Forgot your password?' : isRegistering ? 'Create your account' : 'Sign in'}</h2>
-        <p>
-          {isForgotPassword
-            ? 'We’ll email you a secure link to choose a new password.'
-            : isRegistering
-              ? 'Start building your portfolio studio.'
-              : "Choose how you'd like to continue."}
-        </p>
+          <span className="login-card-kicker">{adminOnly ? 'ADMINISTRATOR ACCESS' : 'INFINITY CODERS AI'}</span>
+          <h2>{isForgotPassword ? 'Forgot your password?' : isRegistering ? 'Create your account' : adminOnly ? 'Admin sign in' : 'Sign in'}</h2>
+          <p>
+            {isForgotPassword
+              ? 'We’ll email you a secure link to choose a new password.'
+              : adminOnly
+                ? 'This sign-in is reserved for the verified administrator account.'
+                : isRegistering
+                  ? 'Start building your portfolio studio.'
+                  : "Choose how you'd like to continue."}
+          </p>
       </div>
 
       <EmailPasswordAuthForm
         key={mode}
         authBaseUrl={authBaseUrl}
         mode={isRegistering ? 'register' : 'login'}
-        requireTermsAcceptance={mode === 'login' && !isForgotPassword}
+        audience={adminOnly ? 'admin' : 'user'}
+        requireTermsAcceptance={!adminOnly && mode === 'login' && !isForgotPassword}
         termsAccepted={termsAccepted}
         onTermsAcceptedChange={setTermsAccepted}
         onOpenTerms={() => setIsTermsDialogOpen(true)}
@@ -66,7 +72,7 @@ export function LoginAccessPanel({ authBaseUrl, initialMode = 'login' }: LoginAc
           Already have an account?{' '}
           <button type="button" onClick={() => selectMode('login')}>Log in</button>
         </p>
-      ) : !isForgotPassword ? (
+      ) : !isForgotPassword && !adminOnly ? (
         <>
           <div className="login-auth-divider" aria-hidden="true"><span>or continue with</span></div>
           <LoginProviderButtons authBaseUrl={authBaseUrl} termsAccepted={termsAccepted} />
@@ -77,7 +83,9 @@ export function LoginAccessPanel({ authBaseUrl, initialMode = 'login' }: LoginAc
         </>
       ) : null}
 
-      <Link className="login-back-link" href="/">Back to portfolio builder</Link>
+      <Link className="login-back-link" href={adminOnly ? '/login' : '/admin/login'}>
+        {adminOnly ? 'Back to member sign in' : 'Administrator sign in'}
+      </Link>
       <TermsAndConditionsDialog open={isTermsDialogOpen} onClose={() => setIsTermsDialogOpen(false)} />
     </>
   )

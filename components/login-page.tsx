@@ -3,7 +3,7 @@ import Link from 'next/link'
 import { LoginAccessPanel } from '@/components/login-access-panel'
 import { LegalPolicyLinks } from '@/components/legal-policy-page'
 
-export function LoginPage({ authBaseUrl, initialMode = 'login' }: { authBaseUrl?: string; initialMode?: 'login' | 'register' }) {
+export function LoginPage({ authBaseUrl, initialMode = 'login', adminOnly = false }: { authBaseUrl?: string; initialMode?: 'login' | 'register'; adminOnly?: boolean }) {
   return (
     <main className="login-shell">
       <header className="login-header">
@@ -18,18 +18,18 @@ export function LoginPage({ authBaseUrl, initialMode = 'login' }: { authBaseUrl?
           />
           <span>INFINITY CODERS <strong>AI</strong></span>
         </Link>
-        <span className="login-header-label">CANDIDATE PORTFOLIO STUDIO</span>
+        <span className="login-header-label">{adminOnly ? 'ADMINISTRATION' : 'CANDIDATE PORTFOLIO STUDIO'}</span>
       </header>
 
       <section className="login-layout" aria-labelledby="login-title">
         <div className="login-intro">
-          <p className="login-eyebrow">YOUR CAREER, CLEARLY TOLD</p>
-          <h1 id="login-title">Build a story that moves your career forward.</h1>
-          <p>Sign in or create an account to continue to your portfolio studio.</p>
+          <p className="login-eyebrow">{adminOnly ? 'RESTRICTED ADMINISTRATION' : 'YOUR CAREER, CLEARLY TOLD'}</p>
+          <h1 id="login-title">{adminOnly ? 'Administrator sign in.' : 'Build a story that moves your career forward.'}</h1>
+          <p>{adminOnly ? 'Manage workspace operations with the verified administrator account.' : 'Sign in or create an account to continue to your portfolio studio.'}</p>
         </div>
 
         <div className="login-card">
-          <LoginAccessPanel authBaseUrl={authBaseUrl} initialMode={initialMode} />
+          <LoginAccessPanel authBaseUrl={authBaseUrl} initialMode={initialMode} adminOnly={adminOnly} />
         </div>
       </section>
 

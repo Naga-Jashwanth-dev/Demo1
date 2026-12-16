@@ -7,9 +7,10 @@ export const ADMINISTRATOR_CONTACTS = [
 
 type AdminIdentity = {
   email?: string | null
+  emailVerified?: boolean | null
   role?: string | string[] | null
 } | null | undefined
 
 export function canAccessAdmin(identity: AdminIdentity) {
-  return identity?.email?.trim().toLowerCase() === ADMIN_EMAIL
+  return identity?.email?.trim().toLowerCase() === ADMIN_EMAIL && identity.emailVerified === true
 }

@@ -7,6 +7,7 @@ import type { BillingInterval, MembershipMetric, MembershipPlanView, MembershipS
 export type MembershipAccountIdentity = {
   id: string
   email?: string | null
+  emailVerified?: boolean | null
   role?: string | string[] | null
   createdAt?: Date | null
 }
