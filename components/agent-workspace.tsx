@@ -8,11 +8,9 @@ import { ChatbotAgent, type ChatbotDashboardRequest } from '@/components/chatbot
 import { DashboardSidebar, type DashboardOption } from '@/components/dashboard-sidebar'
 import { DashboardOptionPanel } from '@/components/dashboard-option-panel'
 import { DashboardHome } from '@/components/dashboard-home'
-import { MembershipUsageBanner } from '@/components/membership-usage-banner'
 import { MembershipDashboard } from '@/components/membership-dashboard'
-import { AdministratorRoster } from '@/components/administrator-roster'
 import { LegalPolicyLinks } from '@/components/legal-policy-page'
-import type { MembershipMetric, MembershipResponse } from '@/lib/membership-types'
+import type { MembershipResponse } from '@/lib/membership-types'
 import { isSupportedPortfolioPortraitFile, portfolioPortraitMaxBytes, portfolioPortraitSourceMaxBytes, portfolioResumeMaxBytes } from '@/lib/portfolio-upload-limits'
 import { copyTextToClipboard } from '@/lib/copy-to-clipboard'
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
@@ -50,7 +48,7 @@ type PortfolioHistoryResponse = { portfolios: PortfolioHistoryItem[] }
 type AccountProfileResponse = { profile: { name: string | null; email: string; role: string; createdAt: string; phoneNumber: string | null; gender: 'male' | 'female' | null; profileImageUrl: string | null; isAdmin: boolean } }
 type WorkspaceHistoryEntry = {
   selectedDashboardOption: DashboardOption
-  dashboardPanel: 'scheduled' | 'library' | 'plugins' | 'resume-builder' | 'app-builder' | 'membership' | null
+  dashboardPanel: 'scheduled' | 'library' | 'plugins' | 'resume-builder' | 'app-builder' | 'membership' | 'about' | null
   activeAgent: 'portfolio' | 'chatbot'
 }
 
@@ -161,32 +159,6 @@ const portfolioColorPresets = [
   { name: 'Plum', color: '#8a5378' },
 ]
 
-function getUsageForAgent(membership: NonNullable<MembershipResponse['membership']>, option: DashboardOption) {
-  const metric: MembershipMetric = option === 'images'
-    ? 'image_generations'
-    : option === 'resume-builder'
-      ? 'resume_generations'
-      : option === 'app-builder'
-        ? 'app_generations'
-        : option === 'portfolio' || option === 'explore' || option === 'library' || option === 'home'
-          ? 'portfolio_generations'
-          : 'chat_messages'
-  const entries = {
-    chat_messages: { label: 'AI chat messages', used: membership.usage.chatMessages, limit: membership.plan.monthlyChatLimit, included: membership.plan.allowAiChat },
-    portfolio_generations: { label: 'portfolio builds', used: membership.usage.portfolioGenerations, limit: membership.plan.monthlyPortfolioLimit, included: membership.plan.allowPortfolioBuilder },
-    document_generations: { label: 'document analyses', used: membership.usage.documentGenerations, limit: membership.plan.monthlyDocumentLimit, included: membership.plan.allowDocumentAnalysis },
-    image_generations: { label: 'AI images', used: membership.usage.imageGenerations, limit: membership.plan.monthlyImageLimit, included: membership.plan.allowImageGeneration },
-    resume_generations: { label: 'resume builds', used: membership.usage.resumeGenerations, limit: membership.plan.monthlyResumeLimit, included: true },
-    app_generations: { label: 'app builds', used: membership.usage.appGenerations, limit: membership.plan.monthlyAppLimit, included: membership.plan.allowAppBuilder },
-  }
-  const metrics: MembershipMetric[] = option === 'new-chat'
-    ? ['chat_messages']
-    : option === 'images'
-      ? ['image_generations']
-      : [metric]
-  return metrics.map((usageMetric) => ({ ...entries[usageMetric], planCode: membership.planCode }))
-}
-
 function PortfolioGenerationScreen({ elapsedSeconds }: { elapsedSeconds: number }) {
   const elapsedTime = `${String(Math.floor(elapsedSeconds / 60)).padStart(2, '0')}:${String(elapsedSeconds % 60).padStart(2, '0')}`
 
@@ -262,8 +234,9 @@ export function AgentWorkspace({ authBaseUrl }: { authBaseUrl?: string }) {
   const [copyLinkError, setCopyLinkError] = useState('')
   const [mobileMenu, setMobileMenu] = useState(false)
   const [selectedDashboardOption, setSelectedDashboardOption] = useState<DashboardOption>('home')
-  const [dashboardPanel, setDashboardPanel] = useState<'scheduled' | 'library' | 'plugins' | 'resume-builder' | 'app-builder' | 'membership' | null>(null)
+  const [dashboardPanel, setDashboardPanel] = useState<'scheduled' | 'library' | 'plugins' | 'resume-builder' | 'app-builder' | 'membership' | 'about' | null>(null)
   const [membershipCheckoutNotice, setMembershipCheckoutNotice] = useState<'success' | null>(null)
+  const [membershipInitialTab, setMembershipInitialTab] = useState<'usage' | 'plans'>('usage')
   const [chatbotDashboardRequest, setChatbotDashboardRequest] = useState<ChatbotDashboardRequest>({ action: 'new-chat', token: 0 })
   const [profileMenuOpen, setProfileMenuOpen] = useState(false)
   const [profileDialogOpen, setProfileDialogOpen] = useState(false)
@@ -568,8 +541,9 @@ export function AgentWorkspace({ authBaseUrl }: { authBaseUrl?: string }) {
     setDownloadError('')
   }
 
-  function selectDashboardOption(option: DashboardOption) {
+  function selectDashboardOption(option: DashboardOption, membershipTab: 'usage' | 'plans' = 'usage') {
     if (option === 'library') void refreshPortfolioHistory().catch(() => undefined)
+    if (option === 'membership') setMembershipInitialTab(membershipTab)
     if (option === 'membership' && !candidate) {
       window.location.assign('/login')
       return
@@ -579,10 +553,13 @@ export function AgentWorkspace({ authBaseUrl }: { authBaseUrl?: string }) {
       ? { selectedDashboardOption: 'home', dashboardPanel: null, activeAgent: 'portfolio' }
       : option === 'new-chat' || option === 'images'
         ? { selectedDashboardOption: option, dashboardPanel: null, activeAgent: 'chatbot' }
-        : option === 'membership'
-          ? { selectedDashboardOption: option, dashboardPanel: 'membership', activeAgent: 'portfolio' }
+      : option === 'membership'
+        ? { selectedDashboardOption: option, dashboardPanel: 'membership', activeAgent: 'portfolio' }
+        : option === 'about'
+          ? { selectedDashboardOption: option, dashboardPanel: 'about', activeAgent: 'portfolio' }
           : option === 'scheduled' || option === 'library' || option === 'plugins' || option === 'resume-builder' || option === 'app-builder'
             ? { selectedDashboardOption: option, dashboardPanel: option, activeAgent: 'portfolio' }
+
             : { selectedDashboardOption: option, dashboardPanel: null, activeAgent: 'portfolio' }
     pushWorkspaceView(nextView)
     setSelectedDashboardOption(option)
@@ -611,7 +588,7 @@ export function AgentWorkspace({ authBaseUrl }: { authBaseUrl?: string }) {
       return
     }
 
-    if (option === 'scheduled' || option === 'library' || option === 'plugins' || option === 'resume-builder' || option === 'app-builder') {
+    if (option === 'scheduled' || option === 'library' || option === 'plugins' || option === 'resume-builder' || option === 'app-builder' || option === 'about') {
       setDashboardPanel(option)
       setActiveAgent('portfolio')
       return
@@ -641,10 +618,6 @@ export function AgentWorkspace({ authBaseUrl }: { authBaseUrl?: string }) {
     .map((part) => part[0])
     .join('')
     .toUpperCase()
-  const usageSummaries = membershipData?.membership
-    ? getUsageForAgent(membershipData.membership, selectedDashboardOption)
-    : null
-  const usageSummary = usageSummaries?.[0] ?? null
   if (loading) return <PortfolioGenerationScreen elapsedSeconds={generationSeconds} />
 
   return (
@@ -668,7 +641,7 @@ export function AgentWorkspace({ authBaseUrl }: { authBaseUrl?: string }) {
           <button
             className={`agent-icon-button agent-menu-button ${mobileMenu ? 'agent-menu-button-open' : ''}`}
             type="button"
-            aria-label={mobileMenu ? 'Close sidebar' : 'Open sidebar'}
+            aria-label={mobileMenu ? 'Close dashboard navigation' : 'Open dashboard navigation'}
             aria-controls="candidate-sidebar"
             aria-expanded={mobileMenu}
             onClick={() => setMobileMenu((isOpen) => !isOpen)}
@@ -680,12 +653,12 @@ export function AgentWorkspace({ authBaseUrl }: { authBaseUrl?: string }) {
             title="Home"
             onClick={() => selectDashboardOption('home')}
           ><House size={18} aria-hidden="true" /></button>
-          <div className="agent-model-select">INFINITY CODERS</div>
+          <div className="agent-model-select">INFINITY CODERS AI</div>
           <div className="agent-topbar-right"><span className="agent-status-dot" /> <span>AI workspace</span></div>
           <div className="agent-topbar-account-actions">
             {candidate && accountProfileData?.profile.isAdmin === false && (
-              <button className="agent-membership-shortcut" type="button" onClick={() => selectDashboardOption('membership')} aria-label={`Manage ${membershipData?.membership?.planCode ?? 'FREE'} membership`}>
-                <BadgeCheck aria-hidden="true" /><span>{membershipData?.membership?.planCode ?? 'Membership'}</span>
+              <button className="agent-membership-shortcut" type="button" onClick={() => selectDashboardOption('membership', 'plans')} aria-label={`View active plan: ${membershipData?.membership?.planCode ?? 'FREE'}`} title={`Active plan: ${membershipData?.membership?.planCode ?? 'FREE'}`}>
+                <BadgeCheck aria-hidden="true" /><span>Active plan</span>
               </button>
             )}
             {candidate ? (
@@ -723,19 +696,17 @@ export function AgentWorkspace({ authBaseUrl }: { authBaseUrl?: string }) {
                           setMobileMenu(true)
                         }}
                       >Dashboard</button>
+                      <button type="button" role="menuitem" onClick={() => { setProfileMenuOpen(false); selectDashboardOption('about') }}>About INFINITY CODERS AI</button>
                     </div>
                   )}
                 </div>
               </>
             ) : !isCheckingSession ? (
-              <>
-                <a className="agent-sign-in-link" href="/login">Sign in</a>
-                <a className="agent-register-link" href="/login?section=register">Register</a>
-              </>
+              <a className="agent-sign-in-link" href="/login?section=register">Login</a>
             ) : null}
             {candidateRole === 'admin' && <a className="agent-admin-link" href="/admin">Admin console</a>}
             {candidate && (
-              <button className="agent-sign-out-button" type="button" onClick={signOut} disabled={signingOut}>
+              <button className="agent-sign-out-button" type="button" onClick={signOut} disabled={signingOut} aria-label={signingOut ? 'Signing out' : 'Sign out'}>
                 <LogOut size={14} aria-hidden="true" />
                 <span>{signingOut ? 'Signing out…' : 'Sign out'}</span>
               </button>
@@ -748,6 +719,7 @@ export function AgentWorkspace({ authBaseUrl }: { authBaseUrl?: string }) {
           accountProfileData?.profile.isAdmin === false ? (
             <MembershipDashboard
               data={membershipData}
+              initialTab={membershipInitialTab}
               isLoading={isLoadingMembership}
               error={membershipError?.message}
               checkoutNotice={membershipCheckoutNotice}
@@ -760,9 +732,7 @@ export function AgentWorkspace({ authBaseUrl }: { authBaseUrl?: string }) {
             userId={candidate?.id}
             isAdmin={accountProfileData?.profile.isAdmin ?? false}
             membership={membershipData?.membership}
-            onManageMembership={() => selectDashboardOption('membership')}
             onOpenResumeBuilder={() => selectDashboardOption('resume-builder')}
-            usageSummary={membershipData?.membership ? getUsageForAgent(membershipData.membership, 'resume-builder')[0] : null}
             portfolios={portfolioHistoryData?.portfolios ?? []}
             isLoadingHistory={isLoadingHistory}
             historyError={Boolean(portfolioHistoryError)}
@@ -777,9 +747,7 @@ export function AgentWorkspace({ authBaseUrl }: { authBaseUrl?: string }) {
             isSignedIn={Boolean(candidate)}
             isAdmin={accountProfileData?.profile.isAdmin}
             membership={membershipData?.membership}
-            onManageMembership={() => selectDashboardOption('membership')}
             onMembershipRefresh={() => void refreshMembership().catch(() => undefined)}
-            usageSummaries={selectedDashboardOption === 'new-chat' || selectedDashboardOption === 'images' ? usageSummaries : null}
             dashboardRequest={chatbotDashboardRequest}
           />
         ) : portfolio ? (
@@ -824,10 +792,8 @@ export function AgentWorkspace({ authBaseUrl }: { authBaseUrl?: string }) {
               <p className="agent-intro">Let&apos;s build your next opportunity. I&apos;m your portfolio partner. Upload your resume and a photo, add any direction you like, and I&apos;ll turn your experience into a polished, shareable portfolio.</p>
             </div>
 
-            {candidate && <AdministratorRoster />}
-            {!candidate && !isCheckingSession && <div className="agent-auth-required"><span>Create your account first</span><p>Sign in or register to save your portfolio in your account. The administrator can then manage it from the central dashboard.</p><a href="/login">Sign in or create an account</a></div>}
+              {!candidate && !isCheckingSession && <div className="agent-auth-required"><span>Create your account first</span><p>Sign in or register to save your portfolio in your account. The administrator can then manage it from the central dashboard.</p><a href="/login">Sign in or create an account</a></div>}
             <div className="agent-prompt-chips" aria-label="Suggested portfolio directions">{prompts.map((prompt) => <button key={prompt} type="button" onClick={() => { setNote(prompt); inputRef.current?.focus() }}>{prompt}<ArrowUp size={13} className="agent-prompt-arrow" /></button>)}</div>
-            {selectedDashboardOption === 'portfolio' && usageSummary && <MembershipUsageBanner usage={usageSummary} onManage={() => selectDashboardOption('membership')} />}
 
             <form className="agent-composer" onSubmit={createPortfolio}>
               <textarea ref={inputRef} value={note} onChange={(event) => setNote(event.target.value)} placeholder="What would you like your portfolio to highlight? (optional)" aria-label="Portfolio instructions" rows={2} disabled={loading || !candidate} />

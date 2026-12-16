@@ -1,6 +1,7 @@
 'use client'
 
-import { BadgeCheck, Check, CreditCard, FileImage, FileText, Sparkles, Zap } from 'lucide-react'
+import { useEffect, useState, type KeyboardEvent } from 'react'
+import { BadgeCheck, Check, FileImage, FileText, Sparkles, Zap } from 'lucide-react'
 import { MemberBillingControls } from '@/components/member-billing-controls'
 import { MembershipPlanCard } from '@/components/membership-plan-card'
 import type { MembershipMetric, MembershipPlanView, MembershipResponse, MembershipSummary, MembershipUsageView } from '@/lib/membership-types'
@@ -65,7 +66,7 @@ function PlanFeatures({ plan }: { plan: MembershipPlanView }) {
   )
 }
 
-function CurrentMembership({ membership, onRefresh }: { membership: MembershipSummary; onRefresh?: () => Promise<unknown> | void }) {
+function CurrentMembership({ membership, onRefresh, onComparePlans }: { membership: MembershipSummary; onRefresh?: () => Promise<unknown> | void; onComparePlans: () => void }) {
   const isAssignedPlanActive = membership.status === 'active'
   const displayedPlan = isAssignedPlanActive ? membership.plan : membership.assignedPlanCode
 
@@ -93,7 +94,7 @@ function CurrentMembership({ membership, onRefresh }: { membership: MembershipSu
         <div><span>{membership.cancelAtPeriodEnd ? 'Access through' : membership.status === 'active' ? 'Renewal / expiry' : 'Expired / canceled'}</span><strong>{formatDate(membership.endsAt)}</strong></div>
         <div><span>Billing</span><strong>{membership.billingProvider === 'razorpay' ? `${membership.billingInterval} subscription` : 'Manual assignment'}</strong></div>
       </div>
-      <a className="membership-manage-link" href="#membership-plans">Compare plans <span aria-hidden="true">↓</span></a>
+      <button className="membership-manage-link" type="button" onClick={onComparePlans}>Compare plans <span aria-hidden="true">↓</span></button>
       <MemberBillingControls membership={membership} onRefresh={onRefresh} />
     </section>
   )
@@ -101,22 +102,43 @@ function CurrentMembership({ membership, onRefresh }: { membership: MembershipSu
 
 export function MembershipDashboard({
   data,
+  initialTab = 'usage',
   isLoading,
   error,
   checkoutNotice,
   onMembershipRefresh,
 }: {
   data?: MembershipResponse
+  initialTab?: 'usage' | 'plans'
   isLoading: boolean
   error?: string
   checkoutNotice?: 'success' | null
   onMembershipRefresh?: () => Promise<unknown> | void
 }) {
+  const [activeMembershipTab, setActiveMembershipTab] = useState<'usage' | 'plans'>(initialTab)
+  useEffect(() => setActiveMembershipTab(initialTab), [initialTab])
   if (data?.isAdmin) return null
 
   const membership = data?.membership
   const plans = data?.plans ?? []
+  const comparablePlans = plans.filter((plan) => !(plan.code === membership?.planCode && membership.status === 'active'))
   const usage = membership?.usage
+
+  function handleTabKeyDown(event: KeyboardEvent<HTMLButtonElement>, currentTab: 'usage' | 'plans') {
+    const nextTab = event.key === 'ArrowRight' || event.key === 'ArrowDown'
+      ? currentTab === 'usage' ? 'plans' : 'usage'
+      : event.key === 'ArrowLeft' || event.key === 'ArrowUp'
+        ? currentTab === 'usage' ? 'plans' : 'usage'
+        : event.key === 'Home'
+          ? 'usage'
+          : event.key === 'End'
+            ? 'plans'
+            : null
+    if (!nextTab) return
+    event.preventDefault()
+    setActiveMembershipTab(nextTab)
+    window.requestAnimationFrame(() => document.getElementById(`membership-${nextTab}-tab`)?.focus())
+  }
 
   return (
     <section className="membership-dashboard" aria-labelledby="membership-dashboard-title">
@@ -126,7 +148,6 @@ export function MembershipDashboard({
           <h1 id="membership-dashboard-title">Membership</h1>
           <p>See your usage across AI CHATBOT, App Builder, images, resume builds, and portfolio tools, then manage the plan that unlocks them.</p>
         </div>
-        <span className="membership-manual-note"><CreditCard aria-hidden="true" /> Secure Razorpay checkout</span>
       </header>
 
       {checkoutNotice === 'success' && <p className="membership-state membership-checkout-notice" role="status">
@@ -136,9 +157,39 @@ export function MembershipDashboard({
       {isLoading ? <p className="membership-state" role="status">Loading your membership…</p>
         : error ? <p className="membership-state is-error" role="alert">{error}</p>
           : membership ? <>
-            <CurrentMembership membership={membership} onRefresh={onMembershipRefresh} />
+            <CurrentMembership
+              membership={membership}
+              onRefresh={onMembershipRefresh}
+              onComparePlans={() => {
+                setActiveMembershipTab('plans')
+                window.setTimeout(() => document.getElementById('membership-plans')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 0)
+              }}
+            />
 
-            <section className="membership-usage-section" aria-labelledby="membership-usage-title">
+            <div className="membership-tabs" role="tablist" aria-label="Membership details">
+              <button
+                id="membership-usage-tab"
+                type="button"
+                role="tab"
+                aria-controls="membership-usage-panel"
+                aria-selected={activeMembershipTab === 'usage'}
+                tabIndex={activeMembershipTab === 'usage' ? 0 : -1}
+                onClick={() => setActiveMembershipTab('usage')}
+                onKeyDown={(event) => handleTabKeyDown(event, 'usage')}
+              >Usage and limits</button>
+              <button
+                id="membership-plans-tab"
+                type="button"
+                role="tab"
+                aria-controls="membership-plans"
+                aria-selected={activeMembershipTab === 'plans'}
+                tabIndex={activeMembershipTab === 'plans' ? 0 : -1}
+                onClick={() => setActiveMembershipTab('plans')}
+                onKeyDown={(event) => handleTabKeyDown(event, 'plans')}
+              >Compare plans</button>
+            </div>
+
+            <section id="membership-usage-panel" className="membership-usage-section" role="tabpanel" aria-labelledby="membership-usage-tab" hidden={activeMembershipTab !== 'usage'}>
               <div className="membership-subheading"><div><p className="membership-section-kicker">THIS MONTH</p><h2 id="membership-usage-title">Usage and limits</h2></div><span>Resets on the first of each month</span></div>
               <div className="membership-usage-grid">
                 <UsageCard label="AI chat" metric="chat_messages" used={getUsageValue(usage!, 'chat_messages')} limit={membership.plan.monthlyChatLimit} />
@@ -150,24 +201,21 @@ export function MembershipDashboard({
               </div>
             </section>
 
-            <section id="membership-plans" className="membership-plans-section" aria-labelledby="membership-plans-title">
+            <section id="membership-plans" className="membership-plans-section" role="tabpanel" aria-labelledby="membership-plans-tab" hidden={activeMembershipTab !== 'plans'}>
               <div className="membership-subheading"><div><p className="membership-section-kicker">CHOOSE YOUR ACCESS</p><h2 id="membership-plans-title">Compare plans</h2></div><span>Monthly, every 3 months, or yearly billing</span></div>
               <div className="membership-plan-grid">
-                {plans.map((plan) => {
-                  const isCurrent = plan.code === membership.planCode && membership.status === 'active'
-                  return (
-                    <MembershipPlanCard
-                      key={plan.code}
-                      plan={plan}
-                      isCurrent={isCurrent}
-                      hasActiveRazorpaySubscription={membership.billingProvider === 'razorpay' && (membership.status === 'active' || membership.cancelAtPeriodEnd)}
-                    >
-                      <PlanFeatures plan={plan} />
-                    </MembershipPlanCard>
-                  )
-                })}
+                {comparablePlans.map((plan) => (
+                  <MembershipPlanCard
+                    key={plan.code}
+                    plan={plan}
+                    isCurrent={false}
+                    hasActiveRazorpaySubscription={membership.billingProvider === 'razorpay' && (membership.status === 'active' || membership.cancelAtPeriodEnd)}
+                  >
+                    <PlanFeatures plan={plan} />
+                  </MembershipPlanCard>
+                ))}
               </div>
-              {!plans.length && <p className="membership-state">There are no plans available right now. Contact an administrator for help.</p>}
+              {!comparablePlans.length && <p className="membership-state">{plans.length && membership.status === 'active' ? 'You are already on the only available plan.' : 'There are no plans available right now.'} Contact an administrator for help.</p>}
             </section>
           </> : <p className="membership-state" role="status">Your membership details are not available yet.</p>}
     </section>

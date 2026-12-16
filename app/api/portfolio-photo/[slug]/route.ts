@@ -20,12 +20,19 @@ export async function GET(_request: Request, { params }: { params: Promise<{ slu
     return new NextResponse('Not found', { status: 404 })
   }
 
-  let response: Response
-  try {
-    response = await fetch(photoUrl, { cache: 'no-store' })
-  } catch {
-    return new NextResponse('Image unavailable', { status: 502 })
+  let response: Response | undefined
+  for (let attempt = 0; attempt < 2; attempt += 1) {
+    try {
+      response = await fetch(photoUrl, { cache: 'no-store', signal: AbortSignal.timeout(8000) })
+      if (response.ok || (response.status < 500 && response.status !== 429)) break
+      await response.body?.cancel()
+    } catch {
+      if (attempt === 1) return new NextResponse('Image unavailable', { status: 502 })
+    }
+    if (attempt === 0) await new Promise((resolve) => setTimeout(resolve, 250))
   }
+
+  if (!response) return new NextResponse('Image unavailable', { status: 502 })
 
   const contentType = response.headers.get('content-type')
   if (!response.ok || !response.body || !contentType || !/^image\/(jpeg|png|webp)$/i.test(contentType)) {
@@ -35,7 +42,7 @@ export async function GET(_request: Request, { params }: { params: Promise<{ slu
   return new NextResponse(response.body, {
     headers: {
       'Content-Type': contentType,
-      'Cache-Control': 'no-store',
+      'Cache-Control': 'public, max-age=60, s-maxage=300, stale-while-revalidate=3600',
       'X-Content-Type-Options': 'nosniff',
     },
   })

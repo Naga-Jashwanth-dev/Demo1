@@ -1,16 +1,14 @@
 'use client'
 
 import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent } from 'react'
-import { Activity as ActivityIcon, ArrowUp, Camera, Check, Copy, Download, FileText, Files, Image as ImageIcon, LoaderCircle, Mic, Paperclip, Pencil, Plus, RotateCcw, Share, Volume2, X } from 'lucide-react'
+import { ArrowUp, Camera, Check, Copy, Download, FileText, Files, Image as ImageIcon, LoaderCircle, Mic, Paperclip, Pencil, Plus, RotateCcw, Share, Volume2, X } from 'lucide-react'
 import useSWR from 'swr'
-import { AdministratorRoster } from '@/components/administrator-roster'
 import { ChatbotMarkdown } from '@/components/chatbot-markdown'
 import { parsePendingActionsMarker, type PendingChatAction } from '@/lib/chat-action-approval'
 import { readAgentResponse } from '@/lib/chat-response'
 import { getDocumentGenerationFormat } from '@/lib/chat-document-intent'
 import { detectSpeechLocale, getVoicesForLocale } from '@/lib/speech-language'
 import type { MembershipSummary } from '@/lib/membership-types'
-import { MembershipUsageBanner, type UsageSummary } from '@/components/membership-usage-banner'
 
 type ChatMessage = {
   id: string
@@ -23,17 +21,6 @@ type ChatMessage = {
 type ChatConversation = { id: string; title: string; createdAt: string; updatedAt: string; isPinned: boolean }
 type ChatHistoryResponse = { conversations: ChatConversation[] }
 type ChatDetailResponse = { conversation: ChatConversation; messages: Array<ChatMessage & { createdAt: string }> }
-type AgentActivity = {
-  id: string
-  conversationId: string | null
-  messageId: string | null
-  eventType: string
-  status: string
-  summary: string
-  details: Record<string, unknown>
-  createdAt: string
-}
-type AgentActivityResponse = { activities: AgentActivity[] }
 export type ChatbotDashboardRequest = {
   action: 'new-chat' | 'images' | 'conversation'
   token: number
@@ -45,17 +32,6 @@ async function fetchChatHistory(url: string) {
   const payload = await response.json().catch(() => null)
   if (!response.ok) throw new Error(payload?.error || 'Chat history could not be loaded.')
   return payload as ChatHistoryResponse
-}
-
-async function fetchAgentActivity(url: string) {
-  const response = await fetch(url, { credentials: 'same-origin', cache: 'no-store' })
-  const payload = await response.json().catch(() => null)
-  if (!response.ok) throw new Error(payload?.error || 'Agent activity could not be loaded.')
-  return payload as AgentActivityResponse
-}
-
-function formatActivityType(eventType: string) {
-  return eventType.split('_').map((part) => part.charAt(0).toUpperCase() + part.slice(1)).join(' ')
 }
 
 const starters = [
@@ -94,17 +70,13 @@ export function ChatbotAgent({
   isSignedIn,
   isAdmin,
   membership,
-  onManageMembership,
   onMembershipRefresh,
-  usageSummaries,
   dashboardRequest,
 }: {
   isSignedIn: boolean
   isAdmin?: boolean
   membership?: MembershipSummary | null
-  onManageMembership?: () => void
   onMembershipRefresh?: () => void
-  usageSummaries?: UsageSummary[] | null
   dashboardRequest: ChatbotDashboardRequest
 }) {
   const [messages, setMessages] = useState<ChatMessage[]>([])
@@ -129,14 +101,7 @@ export function ChatbotAgent({
   const [shareUrl, setShareUrl] = useState('')
   const [shareStatus, setShareStatus] = useState('')
   const [isShareActionPending, setIsShareActionPending] = useState(false)
-  const [showActivity, setShowActivity] = useState(false)
   const { mutate: refreshHistory } = useSWR<ChatHistoryResponse>(isSignedIn ? '/api/chat' : null, fetchChatHistory)
-  const {
-    data: activityData,
-    error: activityError,
-    isLoading: isLoadingActivity,
-    mutate: refreshActivity,
-  } = useSWR<AgentActivityResponse>(isSignedIn && showActivity ? '/api/agent/activity?limit=100' : null, fetchAgentActivity)
   const fileInputRef = useRef<HTMLInputElement>(null)
   const photoInputRef = useRef<HTMLInputElement>(null)
   const cameraInputRef = useRef<HTMLInputElement>(null)
@@ -304,7 +269,7 @@ export function ChatbotAgent({
             ? { ...message, id: payload.messageId!, content: payload.content! }
             : message))
         void refreshHistory().catch(() => undefined)
-        void refreshActivity().catch(() => undefined)
+
         return
       }
       const savedConversationId = response.headers.get('X-Conversation-Id')
@@ -324,8 +289,8 @@ export function ChatbotAgent({
         ? { ...message, id: actionMessage.messageId ?? message.id, content: answer }
         : message))
       if (submittedEditMessageId) setEditingMessageId(null)
-      void refreshHistory().catch(() => undefined)
-      void refreshActivity().catch(() => undefined)
+  void refreshHistory().catch(() => undefined)
+
     } catch (caught) {
       const message = caught instanceof Error ? caught.message : 'The assistant could not reply. Please try again.'
       if ((isGeneratedOutputRequest || shouldRestorePrompt) && !submittedEditMessageId) {
@@ -383,8 +348,8 @@ export function ChatbotAgent({
       setMessages((current) => current.map((message) => message.id === messageId
         ? { ...message, id: payload.messageId!, content: payload.content! }
         : message))
-      void refreshHistory().catch(() => undefined)
-      void refreshActivity().catch(() => undefined)
+  void refreshHistory().catch(() => undefined)
+
     } catch (caught) {
       authorizationWindow?.close()
       setError(caught instanceof Error ? caught.message : 'The action could not be completed. Please try again.')
@@ -897,9 +862,6 @@ export function ChatbotAgent({
           <div><p>INFINITY CODERS AI</p><h1>AI CHATBOT</h1></div>
         </div>
         <div className="chatbot-header-actions">
-          <button type="button" className="chatbot-header-action" onClick={() => setShowActivity((value) => !value)} disabled={!isSignedIn} aria-expanded={showActivity} aria-controls="chatbot-activity-panel">
-            <ActivityIcon aria-hidden="true" /> Activity
-          </button>
           <button type="button" className="chatbot-header-action" onClick={() => void createChatShare()} disabled={!isSignedIn || !conversationId || !messages.length || isStreaming || isShareActionPending} aria-label="Share full chat" title="Share full chat">
             {isShareActionPending ? <LoaderCircle className="chatbot-spin" aria-hidden="true" /> : <Share aria-hidden="true" />} Share
           </button>
@@ -908,44 +870,6 @@ export function ChatbotAgent({
           </button>
         </div>
       </div>
-
-      {isSignedIn && showActivity && (
-        <aside className="chatbot-activity-panel" id="chatbot-activity-panel" aria-label="Your agent activity">
-          <div className="chatbot-activity-heading">
-            <div><strong>Recent agent activity</strong><span>{activityData?.activities.length ?? 0} events</span></div>
-            <div className="chatbot-activity-exports" role="group" aria-label="Download activity">
-              <a href="/api/agent/activity?format=pdf" download aria-label="Download activity as PDF">
-                <FileText aria-hidden="true" /> PDF
-              </a>
-              <a href="/api/agent/activity?format=word" download aria-label="Download activity as Word document">
-                <FileText aria-hidden="true" /> Word
-              </a>
-              <a href="/api/agent/activity?format=json" download aria-label="Download full chat and activity data as JSON">
-                <Download aria-hidden="true" /> JSON
-              </a>
-            </div>
-          </div>
-          {isLoadingActivity ? <p role="status">Loading activity…</p>
-            : activityError ? <p role="alert">Agent activity could not be loaded.</p>
-              : activityData?.activities.length ? (
-                <ul className="chatbot-activity-list">
-                  {activityData.activities.map((activity) => (
-                    <li key={activity.id}>
-                      <article>
-                        <div className="chatbot-activity-row">
-                          <strong>{formatActivityType(activity.eventType)}</strong>
-                          <span className="chatbot-activity-status" data-status={activity.status}>{activity.status.replaceAll('_', ' ')}</span>
-                        </div>
-                        <p>{activity.summary}</p>
-                        <time dateTime={activity.createdAt}>{new Intl.DateTimeFormat('en', { dateStyle: 'medium', timeStyle: 'short' }).format(new Date(activity.createdAt))}</time>
-                      </article>
-                    </li>
-                  ))}
-                </ul>
-              ) : <p>{activityData ? 'Agent actions will appear here as you work.' : 'Activity is not available yet.'}</p>}
-          <p className="chatbot-activity-note">PDF and Word downloads include this activity ledger. JSON also includes your saved chats.</p>
-        </aside>
-      )}
 
       <>
         <div className={`chatbot-thread ${messages.length ? 'has-messages' : ''}`} ref={threadRef} aria-live="polite" aria-label="Conversation">
@@ -958,7 +882,7 @@ export function ChatbotAgent({
                     <button key={starter} type="button" onClick={() => { setPrompt(starter); textareaRef.current?.focus() }} disabled={!isSignedIn}>{starter}</button>
                   ))}
                 </div>
-                {isSignedIn ? <AdministratorRoster /> : (
+                {!isSignedIn && (
                   <div className="agent-auth-required chatbot-auth-required">
                     <span>Create your account first</span>
                     <p>Sign in or register to Chat with AI CHATBOT in your account. The administrator can then manage it from the central dashboard.</p>
@@ -1050,9 +974,7 @@ export function ChatbotAgent({
           </div>
 
           <div className="chatbot-composer-area">
-            {usageSummaries && onManageMembership && <div className="agent-membership-usage-stack" role="group" aria-label="Usage for this workspace">
-              {usageSummaries.map((usage, index) => <MembershipUsageBanner key={usage.label} usage={usage} onManage={onManageMembership} showManage={index === 0} />)}
-            </div>}
+
             <form className="chatbot-composer" onSubmit={(event) => void sendMessage(event)}>
               {editingMessageId && (
                 <div className="chatbot-editing-notice" role="status">
@@ -1126,9 +1048,7 @@ export function ChatbotAgent({
               <input ref={fileInputRef} className="sr-only" type="file" accept=".pdf,.docx,.pptx,.xlsx,.odt,.ods,.odp,.epub,.rtf,.txt,.md,.csv,.json,.html,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document,application/vnd.openxmlformats-officedocument.presentationml.presentation,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,text/plain,text/markdown,text/csv,application/json,text/html" aria-label="Choose a document" disabled={!isSignedIn} onChange={(event) => void selectAttachment(event.currentTarget.files?.[0])} />
             </form>
             {error && !isCameraOpen && <p className="chatbot-error" role="alert">{error}{microphonePreviewUrl && <> <a href={microphonePreviewUrl} target="_blank" rel="noreferrer">Open preview in a new tab</a></>}</p>}
-            {isSignedIn && isAdmin === false && membership && (!membership.plan.allowFileUploads || !membership.plan.allowAdvancedModels) && (
-              <p className="chatbot-membership-note">Some AI tools are not included with your current plan. <button type="button" onClick={onManageMembership}>Manage plan</button></p>
-            )}
+
             <p className="chatbot-disclaimer">AI CHATBOT can make mistakes. Messages and attached files are saved to chat history and sent to the AI service. Email sends, calendar events, and portfolio changes require your confirmation. Generated images and documents use public links; avoid including sensitive information.</p>
           </div>
           <dialog
