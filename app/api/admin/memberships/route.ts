@@ -101,6 +101,7 @@ export async function GET() {
         userId: authUsers.id,
         name: authUsers.name,
         email: authUsers.email,
+        emailVerified: authUsers.emailVerified,
         role: authUsers.role,
         assignmentId: memberships.id,
         planCode: memberships.planCode,
@@ -135,7 +136,7 @@ export async function GET() {
     }
 
     const memberRows = accounts
-      .filter((account) => !canAccessAdmin({ email: account.email, role: account.role }))
+      .filter((account) => !canAccessAdmin({ email: account.email, emailVerified: account.emailVerified, role: account.role }))
       .map((account) => ({
         userId: account.userId,
         name: account.name,
@@ -182,7 +183,7 @@ export async function PATCH(request: Request) {
       return NextResponse.json({ updated: true, code })
     }
 
-    const [target] = await db.select({ id: authUsers.id, email: authUsers.email, role: authUsers.role })
+    const [target] = await db.select({ id: authUsers.id, email: authUsers.email, emailVerified: authUsers.emailVerified, role: authUsers.role })
       .from(authUsers)
       .where(eq(authUsers.id, parsed.data.userId))
       .limit(1)

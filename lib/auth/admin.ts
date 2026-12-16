@@ -18,6 +18,7 @@ export async function getCurrentAccount() {
       id: authUsers.id,
       name: authUsers.name,
       email: authUsers.email,
+      emailVerified: authUsers.emailVerified,
       role: authUsers.role,
       createdAt: authUsers.createdAt,
     })

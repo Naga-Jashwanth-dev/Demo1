@@ -14,7 +14,7 @@ export const metadata: Metadata = {
 
 export default async function AdminPage() {
   const { authenticated, account } = await getCurrentAccount()
-  if (!authenticated) redirect('/login')
+  if (!authenticated) redirect('/admin/login')
 
   if (!canAccessAdmin(account)) {
     return (
