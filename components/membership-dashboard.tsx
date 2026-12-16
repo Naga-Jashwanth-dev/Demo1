@@ -66,7 +66,7 @@ function PlanFeatures({ plan }: { plan: MembershipPlanView }) {
   )
 }
 
-function CurrentMembership({ membership, onRefresh, onComparePlans }: { membership: MembershipSummary; onRefresh?: () => Promise<unknown> | void; onComparePlans: () => void }) {
+function CurrentMembership({ membership, onRefresh }: { membership: MembershipSummary; onRefresh?: () => Promise<unknown> | void }) {
   const isAssignedPlanActive = membership.status === 'active'
   const displayedPlan = isAssignedPlanActive ? membership.plan : membership.assignedPlanCode
 
@@ -94,7 +94,10 @@ function CurrentMembership({ membership, onRefresh, onComparePlans }: { membersh
         <div><span>{membership.cancelAtPeriodEnd ? 'Access through' : membership.status === 'active' ? 'Renewal / expiry' : 'Expired / canceled'}</span><strong>{formatDate(membership.endsAt)}</strong></div>
         <div><span>Billing</span><strong>{membership.billingProvider === 'razorpay' ? `${membership.billingInterval} subscription` : 'Manual assignment'}</strong></div>
       </div>
-      <button className="membership-manage-link" type="button" onClick={onComparePlans}>Compare plans <span aria-hidden="true">↓</span></button>
+      <button className="membership-manage-link" type="button" onClick={() => {
+        document.getElementById('membership-usage-tab')?.click()
+        window.setTimeout(() => document.getElementById('membership-usage-panel')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 0)
+      }}>Usage and Limits <span aria-hidden="true">↓</span></button>
       <MemberBillingControls membership={membership} onRefresh={onRefresh} />
     </section>
   )
@@ -160,10 +163,6 @@ export function MembershipDashboard({
             <CurrentMembership
               membership={membership}
               onRefresh={onMembershipRefresh}
-              onComparePlans={() => {
-                setActiveMembershipTab('plans')
-                window.setTimeout(() => document.getElementById('membership-plans')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 0)
-              }}
             />
 
             <div className="membership-tabs" role="tablist" aria-label="Membership details">
@@ -186,7 +185,7 @@ export function MembershipDashboard({
                 tabIndex={activeMembershipTab === 'usage' ? 0 : -1}
                 onClick={() => setActiveMembershipTab('usage')}
                 onKeyDown={(event) => handleTabKeyDown(event, 'usage')}
-              >Usage and limits</button>
+              >Usage and Limits</button>
             </div>
 
             <section id="membership-plans" className="membership-plans-section" role="tabpanel" aria-labelledby="membership-plans-tab" hidden={activeMembershipTab !== 'plans'}>
@@ -207,7 +206,7 @@ export function MembershipDashboard({
             </section>
 
             <section id="membership-usage-panel" className="membership-usage-section" role="tabpanel" aria-labelledby="membership-usage-tab" hidden={activeMembershipTab !== 'usage'}>
-              <div className="membership-subheading"><div><p className="membership-section-kicker">THIS MONTH</p><h2 id="membership-usage-title">Usage and limits</h2></div><span>Resets on the first of each month</span></div>
+              <div className="membership-subheading"><div><p className="membership-section-kicker">THIS MONTH</p><h2 id="membership-usage-title">Usage and Limits</h2></div><span>Resets on the first of each month</span></div>
               <div className="membership-usage-grid">
                 <UsageCard label="AI chat" metric="chat_messages" used={getUsageValue(usage!, 'chat_messages')} limit={membership.plan.monthlyChatLimit} />
                 <UsageCard label="Portfolio builder" metric="portfolio_generations" used={getUsageValue(usage!, 'portfolio_generations')} limit={membership.plan.monthlyPortfolioLimit} />

@@ -8,6 +8,9 @@ test('enables web search for current and breaking information requests', () => {
     'What is happening right now?',
     'Give me current updates about the election',
     'Find recent research about battery storage',
+    'which team win todays cricket match',
+    'What is the live score in football?',
+    'Who won the tennis match?',
   ]) {
     assert.equal(shouldUseLiveSearch(message), true, message)
   }
