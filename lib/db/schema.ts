@@ -40,6 +40,13 @@ export const userProfiles = pgTable('user_profiles', {
   updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
 })
 
+export const publishedApps = pgTable('published_apps', {
+  slug: text('slug').primaryKey(),
+  title: text('title').notNull(),
+  htmlCode: text('html_code').notNull(),
+  createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+})
+
 export const generatedApps = pgTable('generated_apps', {
   id: uuid('id').defaultRandom().primaryKey(),
   userId: uuid('user_id').notNull(),
