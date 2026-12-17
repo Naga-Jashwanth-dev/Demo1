@@ -523,7 +523,10 @@
 .agent-greeting h1,.agent-success-wrap h1 { margin:0; color:var(--ink); font-size:clamp(29px,4vw,42px); font-weight:570; letter-spacing:-.055em; line-height:1.13; }
 .agent-greeting h1 span { color:#969aa1; }
 .agent-intro { max-width:455px; margin:14px auto 0; color:#777b84; font-size:13px; line-height:1.75; }
-.portfolio-builder-history { margin:30px 0 24px; padding:16px; border:1px solid var(--line); border-radius:14px; background:var(--paper); text-align:left; }
+.agent-history-toggle,.app-builder-history-toggle { display:inline-flex; align-items:center; justify-content:center; gap:7px; min-height:34px; margin-top:14px; padding:7px 11px; border:1px solid var(--line); border-radius:9px; color:var(--ink); background:var(--paper); font:inherit; font-size:11px; font-weight:650; cursor:pointer; }
+.agent-history-toggle span,.app-builder-history-toggle span { color:var(--muted-ink); }
+.agent-history-toggle:focus-visible,.app-builder-history-toggle:focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
+.portfolio-builder-history {  margin:30px 0 24px; padding:16px; border:1px solid var(--line); border-radius:14px; background:var(--paper); text-align:left; }
 .portfolio-builder-history-heading { display:flex; align-items:center; justify-content:space-between; gap:12px; }
 .portfolio-builder-history-heading h2 { margin:0; color:var(--ink); font-size:13px; font-weight:650; }
 .portfolio-builder-history-heading > span { color:var(--muted-ink); font-size:11px; }
@@ -1951,11 +1954,13 @@
 
 .resume-builder { width:min(1440px,calc(100% - 40px)); margin:0 auto; padding:clamp(24px,4vh,42px) 0 48px; color:#e7e8eb; }
 .resume-builder-header { display:flex; align-items:flex-end; justify-content:space-between; gap:20px; margin-bottom:22px; }
+.resume-builder-header-actions { display:flex; flex:0 0 auto; flex-wrap:wrap; gap:8px; }
 .resume-builder-header h1 { margin:0; color:#f5f6f8; font-size:clamp(27px,4vw,38px); letter-spacing:-.045em; }
 .resume-builder-header p:last-child { max-width:640px; margin:8px 0 0; color:#a6abb4; font-size:12px; line-height:1.7; }
 .resume-builder-kicker { margin:0 0 7px; color:#62d9ff; font-size:9px; font-weight:750; letter-spacing:.15em; }
 .resume-builder-account { max-width:430px; margin-bottom:16px; }
 .resume-builder-layout { display:grid; grid-template-columns:minmax(190px,250px) minmax(0,1fr); gap:16px; align-items:start; }
+.resume-builder-layout.is-history-hidden { grid-template-columns:minmax(0,1fr); }
 .resume-builder-library,.resume-builder-generator,.resume-builder-editor,.resume-builder-preview-column { min-width:0; padding:17px; border:1px solid #363a42; border-radius:13px; background:#202329; }
 .resume-builder-library { position:sticky; top:18px; }
 .resume-builder-library-heading,.resume-builder-section-heading,.resume-builder-section-heading>div,.resume-builder-actions,.resume-builder-export,.resume-builder-preview-toolbar { display:flex; align-items:center; justify-content:space-between; gap:10px; }

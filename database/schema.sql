@@ -26,6 +26,20 @@ CREATE TABLE IF NOT EXISTS generated_apps (
 CREATE INDEX IF NOT EXISTS generated_apps_user_created_idx
   ON generated_apps (user_id, created_at);
 
+CREATE TABLE IF NOT EXISTS app_builder_history (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  user_id uuid NOT NULL,
+  title text NOT NULL,
+  prompt text NOT NULL,
+  deployment_url text NOT NULL,
+  status text NOT NULL DEFAULT 'ready',
+  created_at timestamptz NOT NULL DEFAULT now(),
+  updated_at timestamptz NOT NULL DEFAULT now()
+);
+
+CREATE INDEX IF NOT EXISTS app_builder_history_user_created_idx
+  ON app_builder_history (user_id, created_at DESC);
+
 CREATE TABLE IF NOT EXISTS chat_conversations (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   user_id uuid NOT NULL,

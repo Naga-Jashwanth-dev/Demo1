@@ -1,7 +1,7 @@
 'use client'
 
 import { useEffect, useRef, useState, type ChangeEvent, type FormEvent } from 'react'
-import { Check, FileText, LoaderCircle, Plus, Save, Sparkles, Target, Trash2, X } from 'lucide-react'
+import { Check, Clock3, FileText, LoaderCircle, Plus, Save, Sparkles, Target, Trash2, X } from 'lucide-react'
 import useSWR from 'swr'
 import { calculateKeywordCoverage, emptyResumeContent, resumeContentSchema, type ResumeContent } from '@/lib/resume-builder'
 import { supportedResumeExtensions } from '@/lib/resume-file-types'
@@ -52,6 +52,7 @@ export function ResumeBuilder({ userId, isAdmin }: { userId?: string | null; isA
   const [busy, setBusy] = useState<'generate' | 'save' | 'delete' | 'pdf' | 'docx' | 'objective' | 'summary' | null>(null)
   const [error, setError] = useState('')
   const [notice, setNotice] = useState('')
+  const [isHistoryOpen, setIsHistoryOpen] = useState(true)
 
   useEffect(() => {
     if (isAdmin && !ownerUserId && data?.accounts.length) setOwnerUserId(data.accounts[0].id)
@@ -264,7 +265,10 @@ export function ResumeBuilder({ userId, isAdmin }: { userId?: string | null; isA
           <ul className="resume-builder-benefits" aria-label="Resume builder features"><li><Check aria-hidden="true" /> ATS-friendly</li><li><Check aria-hidden="true" /> Professional templates</li><li><Check aria-hidden="true" /> PDF & Word downloads</li><li><Check aria-hidden="true" /> Free forever</li></ul>
         </div>
         <div className="resume-builder-hero-art" aria-hidden="true"><div className="resume-builder-art-sheet"><FileText /><i /><i /><i /></div><div className="resume-builder-art-spark"><Sparkles /></div></div>
-        <button className="resume-builder-button resume-builder-button-secondary" type="button" onClick={() => startNewResume()}><Plus aria-hidden="true" /> New resume</button>
+        <div className="resume-builder-header-actions">
+          <button className="resume-builder-button resume-builder-button-secondary" type="button" onClick={() => setIsHistoryOpen((open) => !open)} aria-expanded={isHistoryOpen} aria-controls="resume-builder-history"><Clock3 aria-hidden="true" /> {isHistoryOpen ? 'Hide history' : 'History'} <span>{visibleResumes.length}</span></button>
+          <button className="resume-builder-button resume-builder-button-secondary" type="button" onClick={() => startNewResume()}><Plus aria-hidden="true" /> New resume</button>
+        </div>
       </header>
 
       {isAdmin && (
@@ -288,8 +292,8 @@ export function ResumeBuilder({ userId, isAdmin }: { userId?: string | null; isA
         ))}
       </nav>
 
-      <div className="resume-builder-layout">
-        <aside className="resume-builder-library" aria-label="Saved resumes">
+      <div className={`resume-builder-layout${isHistoryOpen ? '' : ' is-history-hidden'}`}>
+        <aside hidden={!isHistoryOpen} className="resume-builder-library" id="resume-builder-history" aria-label="Saved resumes">
           <div className="resume-builder-library-heading"><h2>Resume history</h2><span>{visibleResumes.length}</span></div>
           {loadError ? <p className="resume-builder-status is-error" role="alert">{loadError.message}</p>
             : isLoading ? <p className="resume-builder-status" role="status">Loading saved resumes…</p>
