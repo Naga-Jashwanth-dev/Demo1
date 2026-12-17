@@ -1,18 +1,8 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import LZString from 'lz-string';
-
-type AppItem = {
-  id: string;
-  title: string;
-  category: string;
-  price: number;
-  rating?: string;
-  badge?: string;
-  imageKey?: string;
-  description: string;
-};
+import { AppModals, type AppItem } from './modals';
 
 type AppSpec = {
   appName: string;
@@ -24,7 +14,7 @@ type AppSpec = {
   items: AppItem[];
 };
 
-const PEXELS = 'https://images.' + 'https://pexels.com';
+const PEXELS = 'https://pexels.com';
 const PHOTO_MAP: Record<string, string> = {
   headphones: PEXELS + '3394650/pexels-photo-3394650.jpeg?auto=compress&cs=tinysrgb&w=600',
   laptop: PEXELS + '18105/pexels-photo.jpg?auto=compress&cs=tinysrgb&w=600',
@@ -48,7 +38,7 @@ export default function PublicStatelessAppPage() {
   const [error, setError] = useState(false);
 
   const [items, setItems] = useState<AppItem[]>([]);
-  const [cart, setCart] = useState<{ id: string; qty: number }[]>([]);
+  const [cart, setCart] = useState<Array<{ id: string; qty: number }>>([]);
   const [logs, setLogs] = useState<string[]>([]);
   const [tab, setTab] = useState<'Home' | 'Explore'>('Home');
   const [category, setCategory] = useState('All');
@@ -85,7 +75,7 @@ export default function PublicStatelessAppPage() {
     }
   }, []);
 
-  function sync(nextItems: AppItem[], nextCart: { id: string; qty: number }[], msg: string) {
+  function sync(nextItems: AppItem[], nextCart: Array<{ id: string; qty: number }>, msg: string) {
     if (!spec) return;
     const key = `ic_app_${spec.appName.replace(/\W+/g, '_')}`;
     localStorage.setItem(key, JSON.stringify({ items: nextItems, cart: nextCart }));
@@ -131,6 +121,13 @@ export default function PublicStatelessAppPage() {
     const next = cart.map((c) => (c.id === id ? { ...c, qty: c.qty + delta } : c)).filter((c) => c.qty > 0);
     setCart(next);
     sync(items, next, `PATCH /api/cart/${id} -> 200 OK`);
+  }
+
+  function checkout() {
+    setCart(new Array());
+    setModal('none');
+    sync(items, new Array(), 'POST /api/checkout -> 201 Created');
+    notify('Order confirmed!');
   }
 
   function addRecord(e: React.FormEvent<HTMLFormElement>) {
