@@ -45,13 +45,20 @@ async function generateProfessionalImage(prompt: string) {
 
   const qualityPrompt = `Create a polished, professional image that closely follows this creative brief. Make the composition intentional, the lighting and materials convincing, and the details crisp. Avoid adding captions, watermarks, or unrelated elements unless the brief asks for them.\n\nCreative brief: ${prompt}`
 
-    const cfUrl =
-    'https://cloudflare.com' +
-    encodeURIComponent(accountId) +
-    '/ai/run/@cf/black-forest-labs/flux-1-schnell'
+      const cfEndpoint = [
+    'https://cloudflare.com',
+    'client',
+    'v4',
+    'accounts',
+    encodeURIComponent(accountId),
+    'ai',
+    'run',
+    '@cf',
+    'black-forest-labs',
+    'flux-1-schnell',
+  ].join('/')
 
-  const response = await fetch(
-    cfUrl,
+  const response = await fetch(cfEndpoint, {
     {
       method: 'POST',
       headers: { Authorization: `Bearer ${apiToken}`, 'Content-Type': 'application/json' },
