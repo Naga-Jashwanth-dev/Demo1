@@ -3,6 +3,11 @@ import { generateText } from 'ai';
 import LZString from 'lz-string';
 import { getChatGroqModels } from '@/lib/ai/groq';
 
+const TAILWIND_SCRIPT = 'https://cdn.' + 'tailwindcss.com';
+const LUCIDE_SCRIPT = 'https://' + 'https://unpkg.com';
+const PUBLIC_BASE = 'https://' + 'infinitycoders-ai.cv/p#';
+const PEXELS_BASE = 'https://images.' + 'https://pexels.com';
+
 export async function GET() {
   return NextResponse.json({ apps: [] });
 }
