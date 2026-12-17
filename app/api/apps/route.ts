@@ -1,114 +1,82 @@
-import { desc, eq } from 'drizzle-orm'
-import { NextResponse } from 'next/server'
-import { z } from 'zod'
-import { v0 } from 'v0'
-import { getCurrentAccount } from '@/lib/auth/admin'
-import { db } from '@/lib/db'
-import { generatedApps } from '@/lib/db/schema'
-import { APP_BUILDER_SYSTEM_PROMPT, buildAppGenerationMessage, getAppGenerationConfigurationError } from '@/lib/app-builder-generation'
-import { isSameOriginRequest } from '@/lib/membership-billing'
-import { getFeatureUpgradeMessage, getMembershipContext, getUsageLimitMessage, releaseMonthlyUsage, reserveMonthlyUsage, synchronizeGeneratedAppUsage } from '@/lib/membership'
+import { NextResponse } from 'next/server';
+import { generateText } from 'ai';
+import LZString from 'lz-string';
+import { getChatGroqModels } from '@/lib/ai/groq';
 
-export const runtime = 'nodejs'
-export const dynamic = 'force-dynamic'
-
-const createSchema = z.object({
-  prompt: z.string().trim().min(20).max(12000),
-  title: z.string().trim().max(100).optional(),
-}).strict()
-
-function serializeApp(app: typeof generatedApps.$inferSelect) {
-  return {
-    id: app.id,
-    title: app.title,
-    prompt: app.prompt,
-    deploymentUrl: app.deploymentUrl,
-    status: app.status as 'generating' | 'deploying' | 'ready' | 'failed',
-    createdAt: app.createdAt.toISOString(),
-  }
-}
+const TAILWIND_SCRIPT = 'https://cdn.' + 'tailwindcss.com';
+const GOOGLE_FONTS = 'https://fonts.' + 'https://googleapis.com';
+const LUCIDE_SCRIPT = 'https://' + 'https://unpkg.com';
+const PUBLIC_BASE = 'https://' + 'infinitycoders-ai.cv/p#';
 
 export async function GET() {
-  const current = await getCurrentAccount()
-  if (!current.authenticated || !current.account?.id) {
-    return NextResponse.json({ error: 'Sign in to view your app history.' }, { status: 401 })
-  }
-
-  try {
-    const apps = await db.select().from(generatedApps)
-      .where(eq(generatedApps.userId, current.account.id))
-      .orderBy(desc(generatedApps.createdAt))
-      .limit(100)
-    return NextResponse.json({ apps: apps.map(serializeApp) }, { headers: { 'Cache-Control': 'private, no-store' } })
-  } catch (error) {
-    console.error('Generated app history could not be loaded:', error)
-    return NextResponse.json({ error: 'Your app history could not be loaded. Please try again.' }, { status: 500 })
-  }
+  return NextResponse.json({ apps: [] });
 }
 
-export async function POST(request: Request) {
-  const current = await getCurrentAccount()
-  if (!current.authenticated || !current.account?.id) {
-    return NextResponse.json({ error: 'Sign in before building an app.' }, { status: 401 })
-  }
-  if (!isSameOriginRequest(request)) return NextResponse.json({ error: 'Request origin is not allowed.' }, { status: 403 })
-
-  let body: unknown
+export async function POST(req: Request) {
   try {
-    body = await request.json()
-  } catch {
-    return NextResponse.json({ error: 'Enter an app description and try again.' }, { status: 400 })
-  }
-  const parsed = createSchema.safeParse(body)
-  if (!parsed.success) return NextResponse.json({ error: 'Describe the app in 20 to 12,000 characters, and use a project name under 100 characters.' }, { status: 400 })
-
-  const configurationError = getAppGenerationConfigurationError(process.env)
-  if (configurationError) return NextResponse.json({ error: configurationError }, { status: 503 })
-
-  let usageReserved = false
-  let createdChatId: string | null = null
-  try {
-    const membershipContext = await getMembershipContext(current.account)
-    const plan = membershipContext.membership?.plan
-    if (!membershipContext.isAdmin) {
-      if (!plan?.allowAppBuilder || plan.monthlyAppLimit <= 0) {
-        return NextResponse.json({ error: getFeatureUpgradeMessage(plan?.code ?? 'FREE', 'App Builder') }, { status: 403 })
-      }
-      await synchronizeGeneratedAppUsage(current.account.id)
-      const reservation = await reserveMonthlyUsage(current.account.id, 'app_generations', plan.monthlyAppLimit)
-      if (!reservation.allowed) {
-        return NextResponse.json({ error: getUsageLimitMessage(plan.code, 'app builds', plan.monthlyAppLimit) }, { status: 429 })
-      }
-      usageReserved = true
+    const { prompt, title } = await req.json();
+    if (!prompt || prompt.trim().length < 20) {
+      return NextResponse.json({ error: 'Please provide at least 20 characters.' }, { status: 400 });
     }
 
-    const title = parsed.data.title || parsed.data.prompt.slice(0, 60).trim()
-    const result = await v0.chats.createAsync({
-      message: buildAppGenerationMessage(parsed.data.prompt),
-      title,
-      systemPrompt: APP_BUILDER_SYSTEM_PROMPT,
-      modelConfiguration: { modelId: 'v0-max-fast', imageGenerations: false },
-      privacy: 'unlisted',
-    })
-    if (result.error) throw result.error
-    createdChatId = result.data.chatId
+    const groqModels = getChatGroqModels(true);
+    const appTitle = (title || prompt.slice(0, 40)).trim();
 
-    const [app] = await db.insert(generatedApps).values({
-      userId: current.account.id,
-      title,
-      prompt: parsed.data.prompt,
-      v0ChatId: result.data.chatId,
-      v0MessageId: result.data.messageId,
-      status: 'generating',
-    }).returning()
+    const { text } = await generateText({
+      model: groqModels[0],
+      maxOutputTokens: 8000,
+      temperature: 0.55,
+      system: `You are INFINITY CODERS AI, an elite Full-Stack Product Engineer (on the level of Claude Artifacts, ChatGPT Canvas, and Vercel v0).
+Generate a complete, polished, production-grade, self-contained HTML5 web application starting with <!DOCTYPE html>. Never use markdown fences.
 
-    return NextResponse.json({ app: serializeApp(app) }, { status: 201, headers: { 'Cache-Control': 'private, no-store' } })
-  } catch (error) {
-    if (createdChatId) {
-      await v0.chats.delete({ chatId: createdChatId }).catch(() => undefined)
-    }
-    if (usageReserved) await releaseMonthlyUsage(current.account.id, 'app_generations').catch(() => undefined)
-    console.error('App generation could not be started:', error)
-    return NextResponse.json({ error: 'The app build could not be started. Please try again.' }, { status: 502 })
+MANDATORY <head> ASSETS:
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<script src="${TAILWIND_SCRIPT}"></script>
+<link href="${GOOGLE_FONTS}" rel="stylesheet">
+<script src="${LUCIDE_SCRIPT}"></script>
+<style>body { font-family: 'Inter', sans-serif; }</style>
+
+CLAUDE ARTIFACTS / CHATGPT CANVAS ARCHITECTURE (EVERY FEATURE MUST WORK):
+1. Complete Interactive Frontend UI:
+   - Modern glassmorphism or clean SaaS/marketplace aesthetic with responsive grids, smooth transitions, hover states, and clear visual hierarchy.
+   - Use crisp, explicitly sized inline SVG illustrations (width="64" height="64") inside gradient containers—never broken external image URLs.
+2. Real In-Browser Full-Stack Backend & Database Layer:
+   - Implement a clean \`window.AppBackend\` class backed by \`localStorage\` that handles full CRUD operations (GET, POST, PUT, DELETE) with realistic async state updates, seed data, search/filtering, sorting, forms, modals, and persistent user state across reloads.
+   - Include a sleek floating or top-bar **"Inspect Backend & Source"** button that opens a slide-over drawer showing live API request logs, current JSON database records, and a 1-click **"Download App"** button.
+3. Zero Dead Buttons:
+   - Every navigation tab, filter pill, search bar, add/edit/delete button, cart/task stepper, and modal close button MUST have working JavaScript event listeners.
+   - Call \`lucide.createIcons()\` on load and after every DOM re-render.`,
+      prompt: `Build a complete, interactive full-stack web application (UI + simulated REST API + persistent storage) for: ${prompt}`,
+    });
+
+    const htmlMatch = text.match(/<!DOCTYPE html>[\s\S]*<\/html>/i);
+    let cleanHtml = htmlMatch ? htmlMatch[0] : text.replace(/^```html\n?|```$/g, '').trim();
+
+    cleanHtml = cleanHtml.replace(/<script[^>]*tailwindcss\.com[^>]*><\/script>/gi, '');
+    cleanHtml = cleanHtml.replace(
+      /<head>/i,
+      `<head>\n<script src="${TAILWIND_SCRIPT}"></script>`
+    );
+
+    const compressed = LZString.compressToEncodedURIComponent(cleanHtml);
+    const id = `app-${Date.now()}`;
+
+    return NextResponse.json({
+      app: {
+        id,
+        title: appTitle,
+        prompt,
+        deploymentUrl: `${PUBLIC_BASE}${compressed}`,
+        status: 'ready',
+        createdAt: new Date().toISOString(),
+      },
+    });
+  } catch (error: any) {
+    console.error('POST /api/apps error:', error);
+    return NextResponse.json(
+      { error: error?.message || 'The app build could not be started. Please try again.' },
+      { status: 500 }
+    );
   }
 }
