@@ -5,7 +5,7 @@ import LZString from 'lz-string';
 
 const h = React.createElement;
 
-const PEXELS = 'https://pexels.com';
+const PEXELS = 'https://images.' + 'https://pexels.com';
 const PHOTOS: Record<string, string> = {
   headphones: PEXELS + '3394650/pexels-photo-3394650.jpeg?auto=compress&cs=tinysrgb&w=600',
   laptop: PEXELS + '18105/pexels-photo.jpg?auto=compress&cs=tinysrgb&w=600',
@@ -224,9 +224,10 @@ export default function PublicStatelessAppPage() {
           h('img', { src: getPhoto(spec.heroImageKey), alt: 'Hero', className: 'w-full md:w-80 h-48 rounded-2xl object-cover border border-white/20' })
         )
       ),
-    // Product Grid
+   // Product Grid
     h(
       'main',
       { className: 'max-w-7xl mx-auto px-4 py-8 flex-1 w-full' },
       h(
         'div',
+        { className: 'grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-5' },
