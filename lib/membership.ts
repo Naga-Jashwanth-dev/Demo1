@@ -1,7 +1,7 @@
 import { and, count, eq, gte, gt, lt, sql } from 'drizzle-orm'
 import { canAccessAdmin } from '@/lib/auth/admin-policy'
 import { db } from '@/lib/db'
-import { generatedApps, membershipPlans, memberships, membershipUsage, resumes } from '@/lib/db/schema'
+import { appBuilderHistory, generatedApps, membershipPlans, memberships, membershipUsage, resumes } from '@/lib/db/schema'
 import type { BillingInterval, MembershipMetric, MembershipPlanView, MembershipStatus, MembershipSummary, MembershipUsageView, PlanCode } from '@/lib/membership-types'
 
 export type MembershipAccountIdentity = {
@@ -75,7 +75,7 @@ function zeroUsage(): MembershipUsageView {
 
 async function getUsageForUser(userId: string): Promise<MembershipUsageView> {
   const periodStart = getMembershipPeriodStart()
-  const [rows, [resumeCount], [appCount]] = await Promise.all([
+  const [rows, [resumeCount], [generatedAppCount], [appHistoryCount]] = await Promise.all([
     db.select({ metric: membershipUsage.metric, usageCount: membershipUsage.usageCount })
       .from(membershipUsage)
       .where(and(eq(membershipUsage.userId, userId), eq(membershipUsage.periodStart, periodStart))),
@@ -83,6 +83,8 @@ async function getUsageForUser(userId: string): Promise<MembershipUsageView> {
       .where(and(eq(resumes.ownerUserId, userId), gte(resumes.createdAt, new Date(`${periodStart}T00:00:00.000Z`)))),
     db.select({ total: count() }).from(generatedApps)
       .where(and(eq(generatedApps.userId, userId), gte(generatedApps.createdAt, new Date(`${periodStart}T00:00:00.000Z`)))),
+    db.select({ total: count() }).from(appBuilderHistory)
+      .where(and(eq(appBuilderHistory.userId, userId), gte(appBuilderHistory.createdAt, new Date(`${periodStart}T00:00:00.000Z`)))),
   ])
 
   const usage = zeroUsage()
@@ -92,7 +94,7 @@ async function getUsageForUser(userId: string): Promise<MembershipUsageView> {
     }
   }
   usage.resumeGenerations = Math.max(usage.resumeGenerations, Number(resumeCount?.total ?? 0))
-  usage.appGenerations = Math.max(usage.appGenerations, Number(appCount?.total ?? 0))
+  usage.appGenerations = Math.max(usage.appGenerations, Number(generatedAppCount?.total ?? 0) + Number(appHistoryCount?.total ?? 0))
   return usage
 }
 
@@ -195,11 +197,16 @@ export async function synchronizeSavedResumeUsage(userId: string) {
 
 export async function synchronizeGeneratedAppUsage(userId: string) {
   const periodStart = getMembershipPeriodStart()
-  const [appCount] = await db.select({ total: count() }).from(generatedApps)
-    .where(and(eq(generatedApps.userId, userId), gte(generatedApps.createdAt, new Date(`${periodStart}T00:00:00.000Z`))))
+  const [[generatedAppCount], [appHistoryCount]] = await Promise.all([
+    db.select({ total: count() }).from(generatedApps)
+      .where(and(eq(generatedApps.userId, userId), gte(generatedApps.createdAt, new Date(`${periodStart}T00:00:00.000Z`)))),
+    db.select({ total: count() }).from(appBuilderHistory)
+      .where(and(eq(appBuilderHistory.userId, userId), gte(appBuilderHistory.createdAt, new Date(`${periodStart}T00:00:00.000Z`)))),
+  ])
+  const totalUsage = Number(generatedAppCount?.total ?? 0) + Number(appHistoryCount?.total ?? 0)
 
   await db.insert(membershipUsage)
-    .values({ userId, periodStart, metric: 'app_generations', usageCount: Number(appCount?.total ?? 0) })
+    .values({ userId, periodStart, metric: 'app_generations', usageCount: totalUsage })
     .onConflictDoUpdate({
       target: [membershipUsage.userId, membershipUsage.periodStart, membershipUsage.metric],
       set: {

@@ -2,7 +2,7 @@
 
 import { useEffect, useState, type FormEvent } from 'react'
 import useSWR from 'swr'
-import { ArrowUpRight, Check, Copy, ExternalLink, Globe2, LoaderCircle, WandSparkles } from 'lucide-react'
+import { ArrowUpRight, Check, Clock3, Copy, ExternalLink, Globe2, LoaderCircle, WandSparkles } from 'lucide-react'
 import type { MembershipSummary } from '@/lib/membership-types'
 
 type GeneratedApp = {
@@ -33,11 +33,12 @@ export function AppBuilderPanel({ isSignedIn, membership, onManageMembership }: 
   const [submitting, setSubmitting] = useState(false)
   const [formError, setFormError] = useState('')
   const [copied, setCopied] = useState(false)
+  const [isHistoryOpen, setIsHistoryOpen] = useState(true)
   const { data, error, mutate } = useSWR<AppListResponse>(isSignedIn ? '/api/apps' : null, fetchJson, {
     refreshInterval: (latest) => latest?.apps.some((app) => app.status === 'generating' || app.status === 'deploying') ? 6000 : 0,
   })
     const { data: selectedData, error: selectedError, mutate: refreshSelected } = useSWR<AppResponse>(
-    null,
+    isSignedIn && selectedId ? `/api/apps/${selectedId}` : null,
     fetchJson,
   )
   
@@ -104,6 +105,7 @@ export function AppBuilderPanel({ isSignedIn, membership, onManageMembership }: 
       <p className="agent-eyebrow">FROM IDEA TO LIVE APP</p>
       <h1 id="dashboard-option-title">APP BUILDER AGENT</h1>
       <p className="dashboard-option-description">Describe a website, application, or AI agent. INFINITY CODERS AI builds it and gives you a public share link on this site—without creating a separate Vercel project for each app.</p>
+      <button className="app-builder-history-toggle" type="button" onClick={() => setIsHistoryOpen((open) => !open)} aria-expanded={isHistoryOpen} aria-controls="app-builder-history"><Clock3 aria-hidden="true" size={16} /> {isHistoryOpen ? 'Hide history' : 'History'} <span>{apps.length}</span></button>
 
       {!isSignedIn && <p className="app-builder-signin" role="status">Sign in to build apps and keep their shareable links in your library. <a href="/login">Sign in or create an account</a></p>}
       <form className="app-builder-form" onSubmit={createApp}>
@@ -139,16 +141,15 @@ export function AppBuilderPanel({ isSignedIn, membership, onManageMembership }: 
         {currentApp.status === 'failed' && <p className="app-builder-failure" role="status">{currentApp.failureReason || 'The build or deployment didn’t finish successfully. Refine the request and start a new build.'}</p>}
       </div>}
 
-      {apps.length > 0 && <section className="app-builder-history" aria-labelledby="app-builder-history-title">
+      <section hidden={!isHistoryOpen} className="app-builder-history" id="app-builder-history" aria-labelledby="app-builder-history-title">
         <div className="app-builder-history-heading"><h2 id="app-builder-history-title">App history</h2><span>{apps.length}</span></div>
-        <ul>{apps.map((app) => <li key={app.id}>
+        {apps.length ? <ul>{apps.map((app) => <li key={app.id}>
           <button type="button" onClick={() => { setSelectedId(app.id); void refreshSelected() }} aria-current={selectedId === app.id ? 'true' : undefined}>
             <span>{app.title}</span><small>{app.status === 'ready' ? 'Live' : app.status === 'failed' ? 'Needs attention' : 'In progress'}</small>
           </button>
           {app.status === 'ready' && app.deploymentUrl && <a href={app.deploymentUrl} target="_blank" rel="noopener noreferrer" aria-label={`Open public app: ${app.title}`}><ArrowUpRight aria-hidden="true" size={16} /></a>}
-        </li>)}</ul>
-      </section>}
-      {!apps.length && !error && <p className="dashboard-option-status">Your generated websites and apps will appear here with their public links.</p>}
+        </li>)}</ul> : <p className="dashboard-option-status">Your generated apps will appear here.</p>}
+      </section>
     </section>
   )
 }

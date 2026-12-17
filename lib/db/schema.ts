@@ -61,6 +61,17 @@ export const generatedApps = pgTable('generated_apps', {
   updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
 }, (table) => [index('generated_apps_user_created_idx').on(table.userId, table.createdAt)])
 
+export const appBuilderHistory = pgTable('app_builder_history', {
+  id: uuid('id').defaultRandom().primaryKey(),
+  userId: uuid('user_id').notNull(),
+  title: text('title').notNull(),
+  prompt: text('prompt').notNull(),
+  deploymentUrl: text('deployment_url').notNull(),
+  status: text('status').notNull().default('ready'),
+  createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+  updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
+}, (table) => [index('app_builder_history_user_created_idx').on(table.userId, table.createdAt)])
+
 export const chatConversations = pgTable('chat_conversations', {
   id: uuid('id').defaultRandom().primaryKey(),
   userId: uuid('user_id').notNull(),
