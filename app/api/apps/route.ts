@@ -3,130 +3,74 @@ import { generateText } from 'ai';
 import LZString from 'lz-string';
 import { getChatGroqModels } from '@/lib/ai/groq';
 
-const TAILWIND_SCRIPT = 'https://cdn.' + 'tailwindcss.com';
-const LUCIDE_SCRIPT = 'https://' + 'https://unpkg.com';
-const PUBLIC_BASE = 'https://' + 'infinitycoders-ai.cv/p#';
-const PEXELS_BASE = 'https://images.' + 'https://pexels.com';
+export async function GET() {
+  return NextResponse.json({ apps: [] });
+}
 
-function buildFullStackAppHtml(spec: any): string {
-  const safeJson = JSON.stringify(spec).replace(/</g, '\\u003c');
-  return [
-    '<!DOCTYPE html>',
-    '<html lang="en">',
-    '<head>',
-    '  <meta charset="UTF-8" />',
-    '  <meta name="viewport" content="width=device-width, initial-scale=1.0" />',
-    `  <title>${(spec.appName || 'INFINITY CODERS AI App').replace(/</g, '')}</title>`,
-    `  <script src="${TAILWIND_SCRIPT}"></script>`,
-    `  <script src="${LUCIDE_SCRIPT}"></script>`,
-    '  <style>body { font-family: system-ui, -apple-system, sans-serif; background: #f8fafc; color: #0f172a; }</style>',
-    '</head>',
-    '<body class="min-h-screen flex flex-col">',
-    '  <div id="app"></div>',
-    '  <script>',
-    `    const APP_SPEC = ${safeJson};`,
-    `    const PEXELS = "${PEXELS_BASE}";`,
-    "    const STORAGE_KEY = 'ic_app_' + (APP_SPEC.appName || 'default').replace(/\\W+/g, '_');",
-    "    const PHOTO_MAP = {",
-    "      headphones: PEXELS + '3394650/pexels-photo-3394650.jpeg?auto=compress&cs=tinysrgb&w=600',",
-    "      laptop: PEXELS + '18105/pexels-photo.jpg?auto=compress&cs=tinysrgb&w=600',",
-    "      phone: PEXELS + '607812/pexels-photo-607812.jpeg?auto=compress&cs=tinysrgb&w=600',",
-    "      watch: PEXELS + '437037/pexels-photo-437037.jpeg?auto=compress&cs=tinysrgb&w=600',",
-    "      shoes: PEXELS + '2529148/pexels-photo-2529148.jpeg?auto=compress&cs=tinysrgb&w=600',",
-    "      fashion: PEXELS + '1040945/pexels-photo-1040945.jpeg?auto=compress&cs=tinysrgb&w=600',",
-    "      home: PEXELS + '1571460/pexels-photo-1571460.jpeg?auto=compress&cs=tinysrgb&w=600',",
-    "      food: PEXELS + '302899/pexels-photo-302899.jpeg?auto=compress&cs=tinysrgb&w=600',",
-    "      fitness: PEXELS + '1552242/pexels-photo-1552242.jpeg?auto=compress&cs=tinysrgb&w=600',",
-    "      books: PEXELS + '159711/books-bookstore-book-reading-159711.jpeg?auto=compress&cs=tinysrgb&w=600'",
-    "    };",
-    "    function getImg(key) { return PHOTO_MAP[key] || PHOTO_MAP.laptop; }",
-    "    const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || 'null');",
-    "    let items = saved?.items || APP_SPEC.items || [];",
-    "    let cart = saved?.cart || [];",
-    "    let logs = [{ time: new Date().toLocaleTimeString(), method: 'GET', path: '/api/items', status: 200 }];",
-    "    let state = { tab: 'Home', category: 'All', search: '', cartOpen: false, backendOpen: false, createOpen: false, selected: null, toast: '' };",
-    "    function saveDb() { localStorage.setItem(STORAGE_KEY, JSON.stringify({ items, cart })); }",
-    "    function addLog(method, path, status) { logs.unshift({ time: new Date().toLocaleTimeString(), method, path, status }); }",
-    "    function notify(msg) { state.toast = msg; render(); setTimeout(() => { state.toast = ''; render(); }, 2400); }",
-    "    window.setTab = (t) => { state.tab = t; render(); };",
-    "    window.setCat = (c) => { state.category = c; render(); };",
-    "    window.setSearch = (v) => { state.search = v; render(); };",
-    "    window.toggleModal = (k, v) => { state[k] = v; render(); };",
-    "    window.viewItem = (id) => { state.selected = items.find(i => i.id === id) || null; render(); };",
-    "    window.addCart = (id) => {",
-    "      const ex = cart.find(c => c.id === id);",
-    "      if (ex) ex.qty += 1; else cart.push({ id, qty: 1 });",
-    "      addLog('POST', '/api/cart', 200); saveDb(); notify('Added to ' + (APP_SPEC.actionLabel || 'Cart'));",
-    "    };",
-    "    window.stepCart = (id, d) => {",
-    "      const ex = cart.find(c => c.id === id);",
-    "      if (!ex) return;",
-    "      ex.qty += d;",
-    "      if (ex.qty <= 0) cart = cart.filter(c => c.id !== id);",
-    "      addLog('PATCH', '/api/cart/' + id, 200); saveDb(); render();",
-    "    };",
-    "    window.checkout = () => { cart = []; state.cartOpen = false; addLog('POST', '/api/checkout', 201); saveDb(); notify('Order confirmed!'); };",
-    "    window.createRecord = (e) => {",
-    "      e.preventDefault();",
-    "      const fd = new FormData(e.target);",
-    "      items.unshift({",
-    "        id: 'id-' + Date.now(),",
-    "        title: fd.get('title'),",
-    "        category: fd.get('category') || 'General',",
-    "        price: Number(fd.get('price')) || 49,",
-    "        rating: '4.9',",
-    "        badge: 'New',",
-    "        imageKey: fd.get('imageKey') || 'laptop',",
-    "        description: fd.get('description') || 'Added via INFINITY CODERS AI Backend'",
-    "      });",
-    "      state.createOpen = false; addLog('POST', '/api/items', 201); saveDb(); notify('Record saved to DB!');",
-    "    };",
-    "    function render() {",
-    "      const cats = ['All', ...new Set(items.map(i => i.category).filter(Boolean))];",
-    "      const filtered = items.filter(i => {",
-    "        const mc = state.category === 'All' || i.category === state.category;",
-    "        const q = state.search.toLowerCase();",
-    "        const ms = !q || i.title.toLowerCase().includes(q) || (i.description || '').toLowerCase().includes(q);",
-    "        return mc && ms;",
-    "      });",
-    "      const cartCount = cart.reduce((s, c) => s + c.qty, 0);",
-    "      const cartItems = cart.map(c => { const it = items.find(i => i.id === c.id); return it ? { ...it, qty: c.qty } : null; }).filter(Boolean);",
-    "      const total = cartItems.reduce((s, c) => s + Number(c.price) * c.qty, 0);",
-    "      document.getElementById('app').innerHTML = `",
-    "        <header class='sticky top-0 z-30 bg-white border-b border-slate-200 shadow-sm'>",
-    "          <div class='max-w-7xl mx-auto px-4 h-16 flex items-center justify-between gap-3'>",
-    "            <button onclick=\"setTab('Home'); setCat('All');\" class='flex items-center gap-2 font-extrabold text-xl text-slate-900'>",
-    "              <span class='w-9 h-9 rounded-xl bg-indigo-600 text-white flex items-center justify-center'><i data-lucide='sparkles' class='w-5 h-5'></i></span>",
-    "              <span>${APP_SPEC.appName}</span>",
-    "            </button>",
-    "            <input type='text' value='${state.search.replace(/'/g, '')}' oninput='setSearch(this.value)' placeholder='Search items...' class='hidden md:block flex-1 max-w-md px-4 py-2 rounded-xl bg-slate-100 border border-slate-200 text-sm outline-none focus:bg-white focus:border-indigo-500' />",
-    "            <div class='flex items-center gap-2'>",
-    "              <button onclick=\"setTab('Home')\" class='px-3 py-1.5 rounded-lg text-sm font-medium ${state.tab === 'Home' ? 'bg-indigo-50 text-indigo-700' : 'text-slate-600 hover:bg-slate-100'}'>Home</button>",
-    "              <button onclick=\"setTab('Explore')\" class='px-3 py-1.5 rounded-lg text-sm font-medium ${state.tab === 'Explore' ? 'bg-indigo-50 text-indigo-700' : 'text-slate-600 hover:bg-slate-100'}'>Explore</button>",
-    "              <button onclick=\"toggleModal('createOpen', true)\" class='px-3 py-1.5 rounded-lg text-sm font-medium bg-slate-900 text-white hover:bg-slate-800'>+ Add</button>",
-    "              <button onclick=\"toggleModal('backendOpen', true)\" class='px-3 py-1.5 rounded-lg text-sm font-medium border border-slate-300 text-slate-700 hover:bg-slate-50'>API & DB</button>",
-    "              <button onclick=\"toggleModal('cartOpen', true)\" class='px-3.5 py-2 rounded-xl bg-indigo-600 text-white text-sm font-semibold hover:bg-indigo-500'>${APP_SPEC.actionLabel || 'Cart'} (${cartCount})</button>",
-    "            </div>",
-    "          </div>",
-    "        </header>",
-    "        <div class='bg-white border-b border-slate-200 px-4 py-2.5'>",
-    "          <div class='max-w-7xl mx-auto flex gap-2 overflow-x-auto'>",
-    "            ${cats.map(c => `<button onclick=\"setCat('${c.replace(/'/g, '')}')\" class='px-4 py-1.5 rounded-full text-sm font-medium whitespace-nowrap ${state.category === c ? 'bg-indigo-600 text-white' : 'bg-slate-100 text-slate-700 hover:bg-slate-200'}'>${c}</button>`).join('')}",
-    "          </div>",
-    "        </div>",
-    "        ${state.tab === 'Home' ? `",
-    "          <section class='max-w-7xl mx-auto px-4 pt-6'>",
-    "            <div class='rounded-3xl bg-gradient-to-r from-indigo-600 via-violet-600 to-purple-700 text-white p-6 sm:p-10 flex flex-col md:flex-row items-center justify-between gap-6 shadow-lg'>",
-    "              <div class='space-y-3 max-w-xl'>",
-    "                <span class='inline-block px-3 py-1 rounded-full bg-white/20 text-xs font-semibold uppercase'>${APP_SPEC.heroBadge || 'Featured'}</span>",
-    "                <h1 class='text-3xl sm:text-4xl font-extrabold'>${APP_SPEC.heroTitle}</h1>",
-    "                <p class='text-indigo-100 text-sm sm:text-base'>${APP_SPEC.heroSubtitle}</p>",
-    "                <div class='pt-2 flex gap-3'>",
-    "                  <button onclick=\"setTab('Explore')\" class='px-5 py-2.5 rounded-xl bg-white text-indigo-700 font-bold text-sm hover:bg-indigo-50'>Explore All</button>",
-    "                  <button onclick=\"toggleModal('createOpen', true)\" class='px-5 py-2.5 rounded-xl bg-indigo-500/40 border border-white/30 text-white font-semibold text-sm'>+ Create Entry</button>",
-    "                </div>",
-    "              </div>",
-    "              <img src='${getImg(APP_SPEC.heroImageKey)}' alt='Hero' class='w-full md:w-80 h-48 rounded-2xl object-cover border border-white/20 shadow-md' />",
-    "            </div>",
-    "          </section>` : ''}",
-    "        <main class='max-w-7xl mx-auto px-4 py-8 flex-1 w-full'>",
+export async function POST(req: Request) {
+  try {
+    const { prompt, title } = await req.json();
+    if (!prompt || prompt.trim().length < 20) {
+      return NextResponse.json({ error: 'Please provide at least 20 characters.' }, { status: 400 });
+    }
+
+    const groqModels = getChatGroqModels(true);
+    const appTitle = (title || prompt.slice(0, 40)).trim();
+
+    const { text } = await generateText({
+      model: groqModels[0],
+      maxOutputTokens: 3000,
+      temperature: 0.6,
+      system: `You are INFINITY CODERS AI. Return ONLY a valid JSON object (no markdown fences) describing a rich application tailored to the user's prompt.
+Allowed imageKey values: "headphones", "laptop", "phone", "watch", "shoes", "fashion", "home", "food", "fitness", "books".
+JSON schema:
+{
+  "appName": "string",
+  "heroBadge": "string",
+  "heroTitle": "string",
+  "heroSubtitle": "string",
+  "heroImageKey": "one of the allowed imageKey values",
+  "actionLabel": "Cart or Saved or Bookings",
+  "items": [
+    {
+      "id": "1",
+      "title": "string",
+      "category": "string (use 4 distinct categories across 8 items)",
+      "price": 99.99,
+      "rating": "4.8",
+      "badge": "20% OFF",
+      "imageKey": "matching allowed imageKey",
+      "description": "1-sentence description"
+    }
+  ]
+}
+Generate 8 rich items matching the user's prompt.`,
+      prompt: `Generate the complete JSON specification for: ${prompt}`,
+    });
+
+    const start = text.indexOf('{');
+    const end = text.lastIndexOf('}');
+    const jsonText = start !== -1 && end !== -1 ? text.slice(start, end + 1) : text;
+    const spec = JSON.parse(jsonText);
+    if (!spec.appName) spec.appName = appTitle;
+
+    const compressed = LZString.compressToEncodedURIComponent(JSON.stringify(spec));
+
+    return NextResponse.json({
+      app: {
+        id: `app-${Date.now()}`,
+        title: spec.appName,
+        prompt,
+        deploymentUrl: `https://infinitycoders-ai.cv{compressed}`,
+        status: 'ready',
+        createdAt: new Date().toISOString(),
+      },
+    });
+  } catch (error: any) {
+    console.error('POST /api/apps error:', error);
+    return NextResponse.json(
+      { error: error?.message || 'The app build could not be started. Please try again.' },
+      { status: 500 }
+    );
+  }
+}
