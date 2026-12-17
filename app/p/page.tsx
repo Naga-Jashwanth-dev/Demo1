@@ -11,7 +11,7 @@ type AppSpec = {
   heroSubtitle: string;
   heroImageKey?: string;
   actionLabel?: string;
-  items: AppItem[];
+  items: Array<AppItem>;
 };
 
 const PEXELS = 'https://pexels.com';
@@ -37,9 +37,9 @@ export default function PublicStatelessAppPage() {
   const [legacyHtml, setLegacyHtml] = useState<string | null>(null);
   const [error, setError] = useState(false);
 
-  const [items, setItems] = useState<AppItem[]>([]);
-  const [cart, setCart] = useState<Array<{ id: string; qty: number }>>([]);
-  const [logs, setLogs] = useState<string[]>([]);
+  const [items, setItems] = useState<Array<AppItem>>(new Array<AppItem>());
+  const [cart, setCart] = useState<Array<{ id: string; qty: number }>>(new Array<{ id: string; qty: number }>());
+  const [logs, setLogs] = useState<Array<string>>(new Array<string>());
   const [tab, setTab] = useState<'Home' | 'Explore'>('Home');
   const [category, setCategory] = useState('All');
   const [search, setSearch] = useState('');
@@ -64,18 +64,18 @@ export default function PublicStatelessAppPage() {
         setSpec(parsed);
         const key = `ic_app_${parsed.appName.replace(/\W+/g, '_')}`;
         const saved = JSON.parse(localStorage.getItem(key) || 'null');
-        setItems(saved?.items || parsed.items || []);
-        setCart(saved?.cart || []);
-        setLogs([`[${new Date().toLocaleTimeString()}] GET /api/items -> 200 OK`]);
+        setItems(saved?.items || parsed.items || new Array<AppItem>());
+        setCart(saved?.cart || new Array<{ id: string; qty: number }>());
+        setLogs(new Array(`[${new Date().toLocaleTimeString()}] GET /api/items -> 200 OK`));
       } catch {
         setError(true);
       }
     } else {
       setLegacyHtml(raw);
     }
-  }, []);
+  }, new Array());
 
-  function sync(nextItems: AppItem[], nextCart: Array<{ id: string; qty: number }>, msg: string) {
+  function sync(nextItems: Array<AppItem>, nextCart: Array<{ id: string; qty: number }>, msg: string) {
     if (!spec) return;
     const key = `ic_app_${spec.appName.replace(/\W+/g, '_')}`;
     localStorage.setItem(key, JSON.stringify({ items: nextItems, cart: nextCart }));
@@ -105,7 +105,7 @@ export default function PublicStatelessAppPage() {
       const it = items.find((i) => i.id === c.id);
       return it ? { ...it, qty: c.qty } : null;
     })
-    .filter(Boolean) as (AppItem & { qty: number })[];
+    .filter(Boolean) as Array<AppItem & { qty: number }>;
   const total = cartList.reduce((s, c) => s + Number(c.price) * c.qty, 0);
 
   function addCart(id: string) {
@@ -124,9 +124,10 @@ export default function PublicStatelessAppPage() {
   }
 
   function checkout() {
-    setCart(new Array());
+    const empty = new Array<{ id: string; qty: number }>();
+    setCart(empty);
     setModal('none');
-    sync(items, new Array(), 'POST /api/checkout -> 201 Created');
+    sync(items, empty, 'POST /api/checkout -> 201 Created');
     notify('Order confirmed!');
   }
 
@@ -204,9 +205,3 @@ export default function PublicStatelessAppPage() {
                 <button type="button" onClick={() => setModal('create')} className="px-5 py-2.5 rounded-xl bg-indigo-500/40 border border-white/30 text-white font-semibold text-sm">+ Create Entry</button>
               </div>
             </div>
-            <img src={getPhoto(spec.heroImageKey)} alt="Hero" className="w-full md:w-80 h-48 rounded-2xl object-cover border border-white/20" />
-          </div>
-        </section>
-      )}
-
-      <main className="max-w-7xl mx-auto px-4 py-8 flex-1 w-full">
