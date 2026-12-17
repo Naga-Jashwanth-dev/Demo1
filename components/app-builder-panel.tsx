@@ -67,8 +67,7 @@ export function AppBuilderPanel({ isSignedIn, membership, onManageMembership }: 
       setSelectedId(payload.app.id)
       setPrompt('')
       setTitle('')
-      await mutate()
-      await refreshSelected()
+      await mutate({ apps: [payload.app, ...(data?.apps ?? [])] }, false)
     } catch (caught) {
       setFormError(caught instanceof Error ? caught.message : 'The app could not be started.')
     } finally {
@@ -87,7 +86,7 @@ export function AppBuilderPanel({ isSignedIn, membership, onManageMembership }: 
   }
 
   const apps = data?.apps ?? []
-  const currentApp = selectedData?.app ?? apps.find((app) => app.id === selectedId) ?? null
+  const currentApp = apps.find((app) => app.id === selectedId) ?? selectedData?.app ?? null
   const isWorking = currentApp?.status === 'generating' || currentApp?.status === 'deploying'
   const hasAppBuilderQuota = !membership || (membership.plan.allowAppBuilder && membership.plan.monthlyAppLimit > membership.usage.appGenerations)
   const statusText = currentApp?.status === 'generating'
