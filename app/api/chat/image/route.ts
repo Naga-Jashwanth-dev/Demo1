@@ -45,8 +45,13 @@ async function generateProfessionalImage(prompt: string) {
 
   const qualityPrompt = `Create a polished, professional image that closely follows this creative brief. Make the composition intentional, the lighting and materials convincing, and the details crisp. Avoid adding captions, watermarks, or unrelated elements unless the brief asks for them.\n\nCreative brief: ${prompt}`
 
+    const cfUrl =
+    'https://cloudflare.com' +
+    encodeURIComponent(accountId) +
+    '/ai/run/@cf/black-forest-labs/flux-1-schnell'
+
   const response = await fetch(
-    `https://cloudflare.com{encodeURIComponent(accountId)}/ai/run/@cf/black-forest-labs/flux-1-schnell`,
+    cfUrl,
     {
       method: 'POST',
       headers: { Authorization: `Bearer ${apiToken}`, 'Content-Type': 'application/json' },
@@ -201,6 +206,9 @@ export async function POST(request: Request) {
       name: error instanceof Error ? error.name : 'UnknownError',
       message: error instanceof Error ? error.message : 'Unknown error',
     })
-    return NextResponse.json({ error: 'Image generation failed. Please try again.' }, { status: 502 })
+        return NextResponse.json(
+      { error: error instanceof Error ? error.message : 'Image generation failed. Please try again.' },
+      { status: 502 }
+    )
   }
 }
