@@ -37,45 +37,38 @@ function validateGeneratedImage(bytes: Uint8Array, mediaType: string) {
 }
 
 async function generateProfessionalImage(prompt: string) {
-  const qualityPrompt = `Create a polished, professional image that closely follows this creative brief. Make the composition intentional, the lighting and materials convincing, and the details crisp. Avoid adding captions, watermarks, or unrelated elements unless the brief asks for them.\n\nCreative brief: ${prompt}`
-  try {
-    const { image } = await generateImage({
-      model: 'openai/gpt-image-2',
-      prompt: qualityPrompt,
-      size: '1024x1024',
-      abortSignal: AbortSignal.timeout(40_000),
-    })
-    return { imageBytes: validateGeneratedImage(image.uint8Array, image.mediaType), mediaType: image.mediaType }
-  } catch (primaryError) {
-    const accountId = process.env.CLOUDFLARE_ACCOUNT_ID?.trim()
-    const apiToken = process.env.CLOUDFLARE_API_TOKEN?.trim()
-    if (!accountId || !apiToken) throw primaryError
-
-    console.warn('Primary image provider failed; trying the configured backup provider.', {
-      name: primaryError instanceof Error ? primaryError.name : 'UnknownError',
-    })
-    const fallbackResponse = await fetch(
-      `https://api.cloudflare.com/client/v4/accounts/${encodeURIComponent(accountId)}/ai/run/@cf/black-forest-labs/flux-1-schnell`,
-      {
-        method: 'POST',
-        headers: { Authorization: `Bearer ${apiToken}`, 'Content-Type': 'application/json' },
-        body: JSON.stringify({ prompt: qualityPrompt }),
-        signal: AbortSignal.timeout(15_000),
-      },
-    )
-    const responseText = await fallbackResponse.text()
-    if (!fallbackResponse.ok || responseText.length > 14_000_000) {
-      throw new Error(`Backup image provider failed with status ${fallbackResponse.status}.`)
-    }
-    const result = JSON.parse(responseText) as { success?: boolean; result?: { image?: unknown } }
-    const encodedImage = result.success === true ? result.result?.image : undefined
-    if (typeof encodedImage !== 'string' || encodedImage.length > 14_000_000) {
-      throw new Error('Backup image provider returned an invalid or oversized image.')
-    }
-    const imageBytes = Buffer.from(encodedImage, 'base64')
-    const mediaType = imageBytes[0] === 0x89 && imageBytes[1] === 0x50 ? 'image/png' : 'image/jpeg'
-    return { imageBytes: validateGeneratedImage(imageBytes, mediaType), mediaType }
+  const accountId = process.env.CLOUDFLARE_ACCOUNT_ID?.trim()
+  const apiToken = process.env.CLOUDFLARE_API_TOKEN?.trim()
+  if (!accountId || !apiToken) {
+    throw new Error('CLOUDFLARE_ACCOUNT_ID or CLOUDFLARE_API_TOKEN is missing in Vercel.')
   }
+
+  const qualityPrompt = `Create a polished, professional image that closely follows this creative brief. Make the composition intentional, the lighting and materials convincing, and the details crisp. Avoid adding captions, watermarks, or unrelated elements unless the brief asks for them.\n\nCreative brief: ${prompt}`
+
+  const response = await fetch(
+    `https://cloudflare.com{encodeURIComponent(accountId)}/ai/run/@cf/black-forest-labs/flux-1-schnell`,
+    {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${apiToken}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ prompt: qualityPrompt, steps: 3 }),
+      signal: AbortSignal.timeout(25_000),
+    },
+  )
+
+  const responseText = await response.text()
+  if (!response.ok || responseText.length > 14_000_000) {
+    throw new Error(`Cloudflare image provider failed with status ${response.status}: ${responseText.slice(0, 120)}`)
+  }
+
+  const result = JSON.parse(responseText) as { success?: boolean; result?: { image?: unknown } }
+  const encodedImage = result.success === true ? result.result?.image : undefined
+  if (typeof encodedImage !== 'string' || encodedImage.length > 14_000_000) {
+    throw new Error('Cloudflare returned an invalid or oversized image.')
+  }
+
+  const imageBytes = Buffer.from(encodedImage, 'base64')
+  const mediaType = imageBytes[0] === 0x89 && imageBytes[1] === 0x50 ? 'image/png' : 'image/jpeg'
+  return { imageBytes: validateGeneratedImage(imageBytes, mediaType), mediaType }
 }
 
 export async function POST(request: Request) {
