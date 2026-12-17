@@ -43,10 +43,10 @@ async function generateProfessionalImage(prompt: string) {
     throw new Error('CLOUDFLARE_ACCOUNT_ID or CLOUDFLARE_API_TOKEN is missing in Vercel.')
   }
 
-  const qualityPrompt = `Create a polished, professional image that closely follows this creative brief. Make the composition intentional, the lighting and materials convincing, and the details crisp. Avoid adding captions, watermarks, or unrelated elements unless the brief asks for them.\n\nCreative brief: ${prompt}`
+    const qualityPrompt = `Create a polished, professional image that closely follows this creative brief. Make the composition intentional, the lighting and materials convincing, and the details crisp. Avoid adding captions, watermarks, or unrelated elements unless the brief asks for them.\n\nCreative brief: ${prompt}`
 
-      const cfEndpoint = [
-    'https://cloudflare.com',
+  const cfEndpoint = [
+    'https://api.' + 'cloudflare.com',
     'client',
     'v4',
     'accounts',
@@ -59,13 +59,14 @@ async function generateProfessionalImage(prompt: string) {
   ].join('/')
 
   const response = await fetch(cfEndpoint, {
-    {
-      method: 'POST',
-      headers: { Authorization: `Bearer ${apiToken}`, 'Content-Type': 'application/json' },
-      body: JSON.stringify({ prompt: qualityPrompt, steps: 3 }),
-      signal: AbortSignal.timeout(25_000),
+    method: 'POST',
+    headers: {
+      Authorization: `Bearer ${apiToken}`,
+      'Content-Type': 'application/json',
     },
-  )
+    body: JSON.stringify({ prompt: qualityPrompt, steps: 3 }),
+    signal: AbortSignal.timeout(25_000),
+  })
 
   const responseText = await response.text()
   if (!response.ok || responseText.length > 14_000_000) {
