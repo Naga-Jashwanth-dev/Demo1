@@ -18,13 +18,13 @@ type Props = {
   setModal: (m: 'none' | 'cart' | 'create' | 'backend') => void;
   actionLabel: string;
   cartCount: number;
-  cartList: (AppItem & { qty: number })[];
+  cartList: Array<AppItem & { qty: number }>;
   total: number;
   stepCart: (id: string, delta: number) => void;
   checkout: () => void;
   addRecord: (e: React.FormEvent<HTMLFormElement>) => void;
-  logs: string[];
-  items: AppItem[];
+  logs: Array<string>;
+  items: Array<AppItem>;
   selected: AppItem | null;
   setSelected: (it: AppItem | null) => void;
   addCart: (id: string) => void;
@@ -38,7 +38,7 @@ export function AppModals(props: Props) {
   } = props;
 
   return (
-    <>
+    <React.Fragment>
       {modal === 'cart' && (
         <div className="fixed inset-0 z-50 bg-black/50 flex justify-end">
           <div className="w-full max-w-md bg-white h-full p-6 flex flex-col justify-between shadow-2xl">
@@ -146,6 +146,6 @@ export function AppModals(props: Props) {
           </div>
         </div>
       )}
-    </>
+    </React.Fragment>
   );
 }
