@@ -36,11 +36,11 @@ export function AppBuilderPanel({ isSignedIn, membership, onManageMembership }: 
   const { data, error, mutate } = useSWR<AppListResponse>(isSignedIn ? '/api/apps' : null, fetchJson, {
     refreshInterval: (latest) => latest?.apps.some((app) => app.status === 'generating' || app.status === 'deploying') ? 6000 : 0,
   })
-   const { data: selectedData, error: selectedError } = useSWR<AppResponse>(
+    const { data: selectedData, error: selectedError, mutate: refreshSelected } = useSWR<AppResponse>(
     null,
     fetchJson,
   )
-
+  
   useEffect(() => {
     if (!selectedId && data?.apps[0]) setSelectedId(data.apps[0].id)
   }, [data, selectedId])
