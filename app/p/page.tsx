@@ -100,15 +100,30 @@ export default function PublicStatelessAppPage() {
   }
 
   if (error) {
-    return <div className="min-h-screen flex items-center justify-center bg-slate-950 text-slate-400 text-sm">Invalid or empty public app link.</div>;
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-slate-950 text-slate-400 text-sm">
+        Invalid or empty public app link.
+      </div>
+    );
   }
 
   if (legacyHtml) {
-    return <iframe srcDoc={legacyHtml} title="Live App" sandbox="allow-scripts allow-forms allow-popups allow-modals" className="w-screen h-screen border-0 block" />;
+    return (
+      <iframe
+        srcDoc={legacyHtml}
+        title="Live App"
+        sandbox="allow-scripts allow-forms allow-popups allow-modals"
+        className="w-screen h-screen border-0 block"
+      />
+    );
   }
 
   if (!spec) {
-    return <div className="min-h-screen flex items-center justify-center bg-slate-950 text-slate-300 text-sm">Loading INFINITY CODERS AI App...</div>;
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-slate-950 text-slate-300 text-sm">
+        Loading INFINITY CODERS AI App...
+      </div>
+    );
   }
 
   const categories = ['All', ...Array.from(new Set(items.map((i) => i.category).filter(Boolean)))];
@@ -169,8 +184,17 @@ export default function PublicStatelessAppPage() {
     <div className="min-h-screen flex flex-col bg-slate-50 text-slate-900">
       <header className="sticky top-0 z-30 bg-white border-b border-slate-200 shadow-sm">
         <div className="max-w-7xl mx-auto px-4 h-16 flex items-center justify-between gap-3">
-          <button onClick={() => { setTab('Home'); setCategory('All'); }} className="flex items-center gap-2 font-extrabold text-xl text-slate-900">
-            <span className="w-9 h-9 rounded-xl bg-indigo-600 text-white flex items-center justify-center text-sm font-black">IC</span>
+          <button
+            type="button"
+            onClick={() => {
+              setTab('Home');
+              setCategory('All');
+            }}
+            className="flex items-center gap-2 font-extrabold text-xl text-slate-900"
+          >
+            <span className="w-9 h-9 rounded-xl bg-indigo-600 text-white flex items-center justify-center text-sm font-black">
+              IC
+            </span>
             <span>{spec.appName}</span>
           </button>
 
@@ -183,11 +207,43 @@ export default function PublicStatelessAppPage() {
           />
 
           <div className="flex items-center gap-2">
-            <button onClick={() => setTab('Home')} className={`px-3 py-1.5 rounded-lg text-sm font-medium ${tab === 'Home' ? 'bg-indigo-50 text-indigo-700' : 'text-slate-600 hover:bg-slate-100'}`}>Home</button>
-            <button onClick={() => setTab('Explore')} className={`px-3 py-1.5 rounded-lg text-sm font-medium ${tab === 'Explore' ? 'bg-indigo-50 text-indigo-700' : 'text-slate-600 hover:bg-slate-100'}`}>Explore</button>
-            <button onClick={() => setCreateOpen(true)} className="px-3 py-1.5 rounded-lg text-sm font-medium bg-slate-900 text-white hover:bg-slate-800">+ Add</button>
-            <button onClick={() => setBackendOpen(true)} className="px-3 py-1.5 rounded-lg text-sm font-medium border border-slate-300 text-slate-700 hover:bg-slate-50">API & DB</button>
-            <button onClick={() => setCartOpen(true)} className="px-3.5 py-2 rounded-xl bg-indigo-600 text-white text-sm font-semibold hover:bg-indigo-500">
+            <button
+              type="button"
+              onClick={() => setTab('Home')}
+              className={`px-3 py-1.5 rounded-lg text-sm font-medium ${
+                tab === 'Home' ? 'bg-indigo-50 text-indigo-700' : 'text-slate-600 hover:bg-slate-100'
+              }`}
+            >
+              Home
+            </button>
+            <button
+              type="button"
+              onClick={() => setTab('Explore')}
+              className={`px-3 py-1.5 rounded-lg text-sm font-medium ${
+                tab === 'Explore' ? 'bg-indigo-50 text-indigo-700' : 'text-slate-600 hover:bg-slate-100'
+              }`}
+            >
+              Explore
+            </button>
+            <button
+              type="button"
+              onClick={() => setCreateOpen(true)}
+              className="px-3 py-1.5 rounded-lg text-sm font-medium bg-slate-900 text-white hover:bg-slate-800"
+            >
+              + Add
+            </button>
+            <button
+              type="button"
+              onClick={() => setBackendOpen(true)}
+              className="px-3 py-1.5 rounded-lg text-sm font-medium border border-slate-300 text-slate-700 hover:bg-slate-50"
+            >
+              API &amp; DB
+            </button>
+            <button
+              type="button"
+              onClick={() => setCartOpen(true)}
+              className="px-3.5 py-2 rounded-xl bg-indigo-600 text-white text-sm font-semibold hover:bg-indigo-500"
+            >
               {spec.actionLabel || 'Cart'} ({cartCount})
             </button>
           </div>
@@ -198,9 +254,12 @@ export default function PublicStatelessAppPage() {
         <div className="max-w-7xl mx-auto flex gap-2 overflow-x-auto">
           {categories.map((cat) => (
             <button
+              type="button"
               key={cat}
               onClick={() => setCategory(cat)}
-              className={`px-4 py-1.5 rounded-full text-sm font-medium whitespace-nowrap ${category === cat ? 'bg-indigo-600 text-white' : 'bg-slate-100 text-slate-700 hover:bg-slate-200'}`}
+              className={`px-4 py-1.5 rounded-full text-sm font-medium whitespace-nowrap ${
+                category === cat ? 'bg-indigo-600 text-white' : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
+              }`}
             >
               {cat}
             </button>
@@ -210,10 +269,3 @@ export default function PublicStatelessAppPage() {
 
       {tab === 'Home' && (
         <section className="max-w-7xl mx-auto px-4 pt-6 w-full">
-          <div className="rounded-3xl bg-gradient-to-r from-indigo-600 via-violet-600 to-purple-700 text-white p-6 sm:p-10 flex flex-col md:flex-row items-center justify-between gap-6 shadow-lg">
-            <div className="space-y-3 max-w-xl">
-              <span className="inline-block px-3 py-1 rounded-full bg-white/20 text-xs font-semibold uppercase">{spec.heroBadge || 'Featured'}</span>
-              <h1 className="text-3xl sm:text-4xl font-extrabold">{spec.heroTitle}</h1>
-              <p className="text-indigo-100 text-sm sm:text-base">{spec.heroSubtitle}</p>
-              <div className="pt-2 flex gap-3">
-                <button onClick={() => setTab('Explore')} className="px-5 py-2.5 rounded-xl bg-white text-indigo-700 font-bold text-sm hover:bg-indigo-50">Explore All</button>
