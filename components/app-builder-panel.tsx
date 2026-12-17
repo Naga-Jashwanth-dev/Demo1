@@ -36,10 +36,9 @@ export function AppBuilderPanel({ isSignedIn, membership, onManageMembership }: 
   const { data, error, mutate } = useSWR<AppListResponse>(isSignedIn ? '/api/apps' : null, fetchJson, {
     refreshInterval: (latest) => latest?.apps.some((app) => app.status === 'generating' || app.status === 'deploying') ? 6000 : 0,
   })
-  const { data: selectedData, error: selectedError, mutate: refreshSelected } = useSWR<AppResponse>(
-    selectedId ? `/api/apps/${selectedId}` : null,
+   const { data: selectedData, error: selectedError } = useSWR<AppResponse>(
+    null,
     fetchJson,
-    { refreshInterval: (latest) => latest?.app.status === 'generating' || latest?.app.status === 'deploying' ? 6000 : 0, refreshWhenHidden: false, refreshWhenOffline: false },
   )
 
   useEffect(() => {
