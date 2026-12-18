@@ -526,7 +526,14 @@
 .agent-history-toggle,.app-builder-history-toggle { display:inline-flex; align-items:center; justify-content:center; gap:7px; min-height:34px; margin-top:14px; padding:7px 11px; border:1px solid var(--line); border-radius:9px; color:var(--ink); background:var(--paper); font:inherit; font-size:11px; font-weight:650; cursor:pointer; }
 .agent-history-toggle span,.app-builder-history-toggle span { color:var(--muted-ink); }
 .agent-history-toggle:focus-visible,.app-builder-history-toggle:focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
-.portfolio-builder-history {  margin:30px 0 24px; padding:16px; border:1px solid var(--line); border-radius:14px; background:var(--paper); text-align:left; }
+.portfolio-builder-dashboard-bar,.app-builder-dashboard-bar { display:flex; align-items:center; justify-content:space-between; gap:16px; margin-top:28px; padding:12px 14px; border:1px solid var(--line); border-radius:12px; background:var(--paper); text-align:left; }
+.portfolio-builder-dashboard-bar h2 { margin:0; color:var(--ink); font-size:13px; font-weight:650; }
+.portfolio-builder-dashboard-bar .agent-history-toggle,.app-builder-dashboard-bar .app-builder-history-toggle { flex:0 0 auto; margin-top:0; }
+.app-builder-dashboard-bar { align-items:flex-start; }
+.app-builder-dashboard-bar .agent-eyebrow { margin-bottom:8px; }
+.app-builder-dashboard-bar h1 { margin:0; color:var(--ink); font-size:clamp(23px,3vw,30px); font-weight:650; line-height:1.2; }
+.app-builder-dashboard-bar .dashboard-option-description { max-width:650px; margin:8px 0 0; text-align:left; }
+.portfolio-builder-history {  margin:12px 0 24px; padding:16px; border:1px solid var(--line); border-radius:14px; background:var(--paper); text-align:left; }
 .portfolio-builder-history-heading { display:flex; align-items:center; justify-content:space-between; gap:12px; }
 .portfolio-builder-history-heading h2 { margin:0; color:var(--ink); font-size:13px; font-weight:650; }
 .portfolio-builder-history-heading > span { color:var(--muted-ink); font-size:11px; }
@@ -780,6 +787,8 @@
   .app-builder-form-footer { align-items:flex-end; }
   .app-builder-submit { padding:0 10px; font-size:11px; }
   .app-builder-live-link { align-items:flex-start; flex-direction:column; }
+  .portfolio-builder-dashboard-bar,.app-builder-dashboard-bar { align-items:flex-start; flex-direction:column; gap:10px; }
+  .portfolio-builder-dashboard-bar .agent-history-toggle,.app-builder-dashboard-bar .app-builder-history-toggle { align-self:flex-start; }
 }
 
 @media (max-width:760px) {

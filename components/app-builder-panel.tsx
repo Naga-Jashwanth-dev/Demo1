@@ -102,10 +102,14 @@ export function AppBuilderPanel({ isSignedIn, membership, onManageMembership }: 
   return (
     <section className="dashboard-option-panel app-builder-panel" aria-labelledby="dashboard-option-title">
       <div className="dashboard-option-icon"><WandSparkles aria-hidden="true" size={22} /></div>
-      <p className="agent-eyebrow">FROM IDEA TO LIVE APP</p>
-      <h1 id="dashboard-option-title">APP BUILDER AGENT</h1>
-      <p className="dashboard-option-description">Describe a website, application, or AI agent. INFINITY CODERS AI builds it and gives you a public share link on this site—without creating a separate Vercel project for each app.</p>
-      <button className="app-builder-history-toggle" type="button" onClick={() => setIsHistoryOpen((open) => !open)} aria-expanded={isHistoryOpen} aria-controls="app-builder-history"><Clock3 aria-hidden="true" size={16} /> {isHistoryOpen ? 'Hide history' : 'History'} <span>{apps.length}</span></button>
+      <div className="app-builder-dashboard-bar">
+        <div>
+          <p className="agent-eyebrow">FROM IDEA TO LIVE APP</p>
+          <h1 id="dashboard-option-title">APP BUILDER AGENT</h1>
+          <p className="dashboard-option-description">Describe a website, application, or AI agent. INFINITY CODERS AI builds it and gives you a public share link on this site—without creating a separate Vercel project for each app.</p>
+        </div>
+        <button className="app-builder-history-toggle" type="button" onClick={() => setIsHistoryOpen((open) => !open)} aria-expanded={isHistoryOpen} aria-controls="app-builder-history"><Clock3 aria-hidden="true" size={16} /> {isHistoryOpen ? 'Hide history' : 'History'} <span>{apps.length}</span></button>
+      </div>
 
       {!isSignedIn && <p className="app-builder-signin" role="status">Sign in to build apps and keep their shareable links in your library. <a href="/login">Sign in or create an account</a></p>}
       <form className="app-builder-form" onSubmit={createApp}>
