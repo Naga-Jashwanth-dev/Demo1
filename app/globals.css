@@ -528,7 +528,7 @@
 .portfolio-builder-history li a { flex:0 0 auto; color:var(--accent); font-size:10px; font-weight:650; text-decoration:none; }
 .portfolio-builder-history li a:hover { text-decoration:underline; }
 .portfolio-builder-history li a:focus-visible { outline:2px solid var(--accent); outline-offset:3px; }
-.portfolio-builder-history-actions { display:flex; flex:0 0 auto; align-items:center; gap:10px; }
+.portfolio-builder-history li > .portfolio-builder-history-actions { display:flex; flex:0 0 auto; align-items:center; gap:10px; }
 .portfolio-builder-history-actions button { padding:6px 8px; border:1px solid var(--line); border-radius:7px; color:var(--ink); background:transparent; font:inherit; font-size:10px; cursor:pointer; }
 .portfolio-builder-history-actions button:disabled { opacity:.6; cursor:wait; }
 .agent-history-status { margin:12px 0 0; }
