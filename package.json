@@ -10,6 +10,7 @@
     "test": "node --experimental-strip-types --test tests/*.test.mjs"
   },
   "dependencies": {
+    "@ai-sdk/google": "^4.0.143",
     "@ai-sdk/groq": "^4.0.85",
     "@base-ui/react": "^1.5.0",
     "@neon/neon-js": "^0.10.2",
