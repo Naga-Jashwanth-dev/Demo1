@@ -2,7 +2,7 @@
 
 import { useEffect, useState, type FormEvent } from 'react'
 import useSWR from 'swr'
-import { Check, Copy, ExternalLink, Globe2, LoaderCircle, WandSparkles } from 'lucide-react'
+import { Check, Clock3, Copy, ExternalLink, Globe2, LoaderCircle, WandSparkles } from 'lucide-react'
 import type { MembershipSummary } from '@/lib/membership-types'
 
 type GeneratedApp = {
@@ -33,7 +33,7 @@ export function AppBuilderPanel({ isSignedIn, membership, onManageMembership }: 
   const [submitting, setSubmitting] = useState(false)
   const [formError, setFormError] = useState('')
   const [copied, setCopied] = useState(false)
-  const { data, error, mutate } = useSWR<AppListResponse>(isSignedIn ? '/api/apps' : null, fetchJson, {
+  const { data, error, isLoading, mutate } = useSWR<AppListResponse>(isSignedIn ? '/api/apps' : null, fetchJson, {
     refreshInterval: (latest) => latest?.apps.some((app) => app.status === 'generating' || app.status === 'deploying') ? 6000 : 0,
   })
     const { data: selectedData, error: selectedError } = useSWR<AppResponse>(
@@ -109,7 +109,7 @@ export function AppBuilderPanel({ isSignedIn, membership, onManageMembership }: 
         </div>
       </div>
 
-      {!isSignedIn && <p className="app-builder-signin" role="status">Sign in to build apps and keep their shareable links in your library. <a href="/login">Sign in or create an account</a></p>}
+      {!isSignedIn && <p className="app-builder-signin" role="status">Sign in to build apps and keep their history in this section. <a href="/login">Sign in or create an account</a></p>}
       <form className="app-builder-form" onSubmit={createApp}>
         <label className="app-builder-label" htmlFor="app-builder-title">Project name <span>Optional</span></label>
         <input id="app-builder-title" className="app-builder-title-input" value={title} onChange={(event) => setTitle(event.target.value)} maxLength={100} placeholder="e.g. Studio booking site" disabled={submitting || !isSignedIn} />
@@ -128,6 +128,18 @@ export function AppBuilderPanel({ isSignedIn, membership, onManageMembership }: 
       {formError && <p className="dashboard-option-status is-error" role="alert">{formError}</p>}
       {error && <p className="dashboard-option-status is-error" role="alert">Your app library could not be loaded.</p>}
       {selectedError && <p className="dashboard-option-status is-error" role="alert">{selectedError.message}</p>}
+
+      {isSignedIn && <section className="app-builder-history" aria-labelledby="app-builder-history-title">
+        <div className="app-builder-history-heading"><h2 id="app-builder-history-title"><Clock3 aria-hidden="true" size={15} /> App history</h2><span>{apps.length} saved</span></div>
+        {isLoading ? <p className="dashboard-option-status" role="status">Loading app history…</p> : apps.length ? <ul>{apps.map((app) => (
+          <li key={app.id}>
+            <button type="button" onClick={() => setSelectedId(app.id)} aria-current={app.id === selectedId ? 'true' : undefined} title={`Open ${app.title}`}>
+              <span>{app.title}</span><small>{new Intl.DateTimeFormat('en', { dateStyle: 'medium' }).format(new Date(app.createdAt))} · {app.status}</small>
+            </button>
+            {app.status === 'ready' && app.deploymentUrl && <a href={app.deploymentUrl} target="_blank" rel="noopener noreferrer" aria-label={`Open public app ${app.title}`}><ExternalLink aria-hidden="true" size={14} /></a>}
+          </li>
+        ))}</ul> : <p className="dashboard-option-status">Apps you create will appear here.</p>}
+      </section>}
 
       {currentApp && <div className={`app-builder-result ${currentApp.status === 'failed' ? 'is-error' : ''}`} aria-live="polite">
         <div className="app-builder-result-heading">
