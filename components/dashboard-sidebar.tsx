@@ -1,7 +1,7 @@
 'use client'
 
 import Image from 'next/image'
-import { BadgeCheck, Clock3, FileText, House, Info, Library, Pin, Settings, Trash2, X } from 'lucide-react'
+import { BadgeCheck, Clock3, House, Info, Library, Pin, Settings, Trash2, X } from 'lucide-react'
 import { useState } from 'react'
 import useSWR from 'swr'
 import type { MembershipSummary } from '@/lib/membership-types'
@@ -10,23 +10,12 @@ export type DashboardOption = 'home' | 'new-chat' | 'images' | 'scheduled' | 'li
 
 type PinnedConversation = { id: string; title: string; isPinned: boolean }
 type ChatHistoryResponse = { conversations: PinnedConversation[] }
-type ResumeHistoryResponse = { resumes: Array<{ id: string; title: string; updatedAt: string }> }
-type PortfolioHistoryResponse = { portfolios: Array<{ id: string; name: string; title: string; createdAt: string }> }
-type AppHistoryResponse = { apps: Array<{ id: string; title: string; createdAt: string }> }
-type GeneratedDocument = { id: string; title: string; kind: string; date: string; option: DashboardOption }
 
 async function fetchChatHistory(url: string): Promise<ChatHistoryResponse> {
   const response = await fetch(url, { credentials: 'same-origin', cache: 'no-store' })
   const payload = await response.json().catch(() => null)
   if (!response.ok) throw new Error(payload?.error || 'Chat history could not be loaded.')
   return payload as ChatHistoryResponse
-}
-
-async function fetchDocumentHistory<T>(url: string): Promise<T> {
-  const response = await fetch(url, { credentials: 'same-origin', cache: 'no-store' })
-  const payload = await response.json().catch(() => null)
-  if (!response.ok) throw new Error(payload?.error || 'Document history could not be loaded.')
-  return payload as T
 }
 
 const navigationOptions = [
@@ -64,22 +53,11 @@ export function DashboardSidebar({
   onOpenProfileSettings: () => void
 }) {
   const showChatHistory = selectedOption === 'new-chat' || selectedOption === 'images'
-  const showDocumentHistory = !showChatHistory
   const { data, error, isLoading, mutate } = useSWR<ChatHistoryResponse>(isSignedIn && showChatHistory ? '/api/chat' : null, fetchChatHistory)
-  const { data: resumeHistory, error: resumeHistoryError, isLoading: isLoadingResumes } = useSWR<ResumeHistoryResponse>(isSignedIn && showDocumentHistory ? '/api/resumes' : null, fetchDocumentHistory)
-  const { data: portfolioHistory, error: portfolioHistoryError, isLoading: isLoadingPortfolios } = useSWR<PortfolioHistoryResponse>(isSignedIn && showDocumentHistory ? '/api/portfolios' : null, fetchDocumentHistory)
-  const { data: appHistory, error: appHistoryError, isLoading: isLoadingApps } = useSWR<AppHistoryResponse>(isSignedIn && showDocumentHistory ? '/api/apps' : null, fetchDocumentHistory)
   const [workingConversationId, setWorkingConversationId] = useState<string | null>(null)
   const [actionError, setActionError] = useState('')
   const pinnedConversations = data?.conversations.filter((conversation) => conversation.isPinned) ?? []
   const recentConversations = data?.conversations.filter((conversation) => !conversation.isPinned).slice(0, 8) ?? []
-  const generatedDocuments: GeneratedDocument[] = [
-    ...(resumeHistory?.resumes ?? []).map((resume) => ({ id: `resume-${resume.id}`, title: resume.title, kind: 'Resume', date: resume.updatedAt, option: 'resume-builder' as const })),
-    ...(portfolioHistory?.portfolios ?? []).map((portfolio) => ({ id: `portfolio-${portfolio.id}`, title: portfolio.name || portfolio.title, kind: 'Portfolio', date: portfolio.createdAt, option: 'library' as const })),
-    ...(appHistory?.apps ?? []).map((app) => ({ id: `app-${app.id}`, title: app.title, kind: 'App', date: app.createdAt, option: 'app-builder' as const })),
-  ].sort((first, second) => new Date(second.date).getTime() - new Date(first.date).getTime()).slice(0, 8)
-  const isLoadingDocuments = isLoadingResumes || isLoadingPortfolios || isLoadingApps
-  const documentHistoryError = resumeHistoryError || portfolioHistoryError || appHistoryError
   const visibleNavigationOptions = isAdmin === true
     ? navigationOptions.filter((option) => option.id !== 'membership')
     : navigationOptions
@@ -172,20 +150,6 @@ export function DashboardSidebar({
               </button>
             ))}
           </nav>
-
-          {showDocumentHistory && <section className="dashboard-sidebar-documents" aria-labelledby="dashboard-documents-title">
-            <h2 id="dashboard-documents-title"><FileText aria-hidden="true" size={15} /> Created documents</h2>
-            {documentHistoryError ? <p className="dashboard-sidebar-empty" role="alert">Document history could not be loaded.</p>
-              : isLoadingDocuments ? <p className="dashboard-sidebar-empty" role="status">Loading documents…</p>
-                : generatedDocuments.length ? <ul>{generatedDocuments.map((document) => (
-                  <li key={document.id}>
-                    <button className="dashboard-document-open" type="button" onClick={() => onSelectOption(document.option)} title={document.title}>
-                      <span>{document.title}</span><small>{document.kind}</small>
-                    </button>
-                  </li>
-                ))}</ul>
-                  : <p className="dashboard-sidebar-empty">{isSignedIn ? 'Your saved resumes, portfolios, and apps will appear here.' : 'Sign in to see your created documents.'}</p>}
-          </section>}
 
           {showChatHistory && <>
           <section className="dashboard-sidebar-pinned" aria-labelledby="dashboard-pinned-title">

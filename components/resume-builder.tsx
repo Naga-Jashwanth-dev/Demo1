@@ -1,7 +1,7 @@
 'use client'
 
 import { useEffect, useRef, useState, type ChangeEvent, type FormEvent } from 'react'
-import { Check, Clock3, FileText, LoaderCircle, Plus, Save, Sparkles, Target, Trash2, X } from 'lucide-react'
+import { Check, FileText, LoaderCircle, Plus, Save, Sparkles, Target, Trash2, X } from 'lucide-react'
 import useSWR from 'swr'
 import { calculateKeywordCoverage, emptyResumeContent, resumeContentSchema, type ResumeContent } from '@/lib/resume-builder'
 import { supportedResumeExtensions } from '@/lib/resume-file-types'
@@ -36,8 +36,8 @@ async function fetchResumes(url: string): Promise<ResumeResponse> {
   return result as ResumeResponse
 }
 
-export function ResumeBuilder({ userId, isAdmin }: { userId?: string | null; isAdmin: boolean }) {
-  const { data, error: loadError, isLoading, mutate } = useSWR<ResumeResponse>(userId ? '/api/resumes' : null, fetchResumes)
+export function ResumeBuilder({ userId, isAdmin, initialResumeId }: { userId?: string | null; isAdmin: boolean; initialResumeId?: string | null }) {
+  const { data, mutate } = useSWR<ResumeResponse>(userId && (isAdmin || initialResumeId) ? '/api/resumes' : null, fetchResumes)
   const [ownerUserId, setOwnerUserId] = useState(userId ?? '')
   const [selectedId, setSelectedId] = useState('')
   const [title, setTitle] = useState('Untitled resume')
@@ -47,32 +47,38 @@ export function ResumeBuilder({ userId, isAdmin }: { userId?: string | null; isA
   const [sourceNotes, setSourceNotes] = useState('')
   const [resumeFile, setResumeFile] = useState<File | null>(null)
   const resumeFileInputRef = useRef<HTMLInputElement>(null)
+  const loadedResumeIdRef = useRef<string | null>(null)
   const [template, setTemplate] = useState<'modern' | 'classic' | 'fresher'>('modern')
   const [activeStep, setActiveStep] = useState(1)
   const [busy, setBusy] = useState<'generate' | 'save' | 'delete' | 'pdf' | 'docx' | 'objective' | 'summary' | null>(null)
   const [error, setError] = useState('')
   const [notice, setNotice] = useState('')
-  const [isHistoryOpen, setIsHistoryOpen] = useState(true)
 
   useEffect(() => {
     if (isAdmin && !ownerUserId && data?.accounts.length) setOwnerUserId(data.accounts[0].id)
     if (!isAdmin && userId && ownerUserId !== userId) setOwnerUserId(userId)
   }, [data?.accounts, isAdmin, ownerUserId, userId])
 
-  const visibleResumes = (data?.resumes ?? []).filter((resume) => !isAdmin || resume.ownerUserId === ownerUserId)
-  const liveAtsScore = calculateKeywordCoverage(jobDescription, content)
-  const exportTemplate = template === 'fresher' ? 'modern' : template
-
-  function loadResume(resume: SavedResume) {
-    setSelectedId(resume.id)
-    setTitle(resume.title)
-    const parsedContent = resumeContentSchema.parse(resume.content)
+  useEffect(() => {
+    const savedResume = data?.resumes.find((resume) => resume.id === initialResumeId)
+    if (!savedResume || loadedResumeIdRef.current === savedResume.id) return
+    const parsedContent = resumeContentSchema.parse(savedResume.content)
+    loadedResumeIdRef.current = savedResume.id
+    if (isAdmin) setOwnerUserId(savedResume.ownerUserId)
+    setSelectedId(savedResume.id)
+    setTitle(savedResume.title)
     setContent(parsedContent)
     setCommaSeparatedInputs(toCommaSeparatedInputs(parsedContent))
-    setJobDescription(resume.jobDescription ?? '')
+    setJobDescription(savedResume.jobDescription ?? '')
+    setSourceNotes('')
+    setResumeFile(null)
+    if (resumeFileInputRef.current) resumeFileInputRef.current.value = ''
     setError('')
     setNotice('')
-  }
+  }, [data?.resumes, initialResumeId, isAdmin])
+
+  const liveAtsScore = calculateKeywordCoverage(jobDescription, content)
+  const exportTemplate = template === 'fresher' ? 'modern' : template
 
   function startNewResume(targetOwnerId = ownerUserId) {
     const account = isAdmin ? data?.accounts.find((item) => item.id === targetOwnerId) : undefined
@@ -266,7 +272,6 @@ export function ResumeBuilder({ userId, isAdmin }: { userId?: string | null; isA
         </div>
         <div className="resume-builder-hero-art" aria-hidden="true"><div className="resume-builder-art-sheet"><FileText /><i /><i /><i /></div><div className="resume-builder-art-spark"><Sparkles /></div></div>
         <div className="resume-builder-header-actions">
-          <button className="resume-builder-button resume-builder-button-secondary" type="button" onClick={() => setIsHistoryOpen((open) => !open)} aria-expanded={isHistoryOpen} aria-controls="resume-builder-history"><Clock3 aria-hidden="true" /> {isHistoryOpen ? 'Hide history' : 'History'} <span>{visibleResumes.length}</span></button>
           <button className="resume-builder-button resume-builder-button-secondary" type="button" onClick={() => startNewResume()}><Plus aria-hidden="true" /> New resume</button>
         </div>
       </header>
@@ -292,24 +297,7 @@ export function ResumeBuilder({ userId, isAdmin }: { userId?: string | null; isA
         ))}
       </nav>
 
-      <div className={`resume-builder-layout${isHistoryOpen ? '' : ' is-history-hidden'}`}>
-        <aside hidden={!isHistoryOpen} className="resume-builder-library" id="resume-builder-history" aria-label="Saved resumes">
-          <div className="resume-builder-library-heading"><h2>Resume history</h2><span>{visibleResumes.length}</span></div>
-          {loadError ? <p className="resume-builder-status is-error" role="alert">{loadError.message}</p>
-            : isLoading ? <p className="resume-builder-status" role="status">Loading saved resumes…</p>
-              : visibleResumes.length ? (
-                <ul>{visibleResumes.map((resume) => (
-                  <li key={resume.id}>
-                    <button type="button" className={`resume-builder-saved-item ${selectedId === resume.id ? 'is-selected' : ''}`} onClick={() => loadResume(resume)}>
-                      <FileText aria-hidden="true" />
-                      <span><strong>{resume.title}</strong><small>{isAdmin ? `${resume.ownerName || 'User'} · ` : ''}{new Intl.DateTimeFormat('en', { dateStyle: 'medium' }).format(new Date(resume.updatedAt))}</small></span>
-                    </button>
-                  </li>
-                ))}</ul>
-              ) : <p className="resume-builder-status">{isAdmin && !ownerUserId ? 'Choose an account to see its saved resumes.' : 'Saved resumes for this account will appear here.'}</p>}
-          {isAdmin && ownerUserId && !visibleResumes.length && data?.accounts.length === 0 && <p className="resume-builder-status">No accounts are available.</p>}
-        </aside>
-
+      <div className="resume-builder-layout">
         <div className="resume-builder-workspace">
           <form className="resume-builder-generator" onSubmit={generateResume}>
             <div className="resume-builder-section-heading"><div><Sparkles aria-hidden="true" /><h2>Generate a first draft</h2></div><span>Free</span></div>
