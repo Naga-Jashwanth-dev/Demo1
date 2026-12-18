@@ -19,6 +19,7 @@ import useSWR from 'swr'
 import {
   ArrowUp,
   BadgeCheck,
+  Clock3,
   Check,
   Download,
   FileText,
@@ -226,6 +227,7 @@ export function AgentWorkspace({ authBaseUrl }: { authBaseUrl?: string }) {
   const [signingOut, setSigningOut] = useState(false)
   const [signOutError, setSignOutError] = useState('')
   const [portfolio, setPortfolio] = useState<Portfolio | null>(null)
+  const [showPortfolioHistory, setShowPortfolioHistory] = useState(false)
   const [visibilityUpdatingId, setVisibilityUpdatingId] = useState<string | null>(null)
   const [visibilityError, setVisibilityError] = useState('')
   const [downloadError, setDownloadError] = useState('')
@@ -697,8 +699,11 @@ export function AgentWorkspace({ authBaseUrl }: { authBaseUrl?: string }) {
 
             <div className="portfolio-builder-dashboard-bar">
               <h2>Portfolio dashboard</h2>
+              <button className="agent-history-toggle" type="button" onClick={() => setShowPortfolioHistory((open) => !open)} aria-expanded={showPortfolioHistory} aria-controls="portfolio-history-panel">
+                <Clock3 aria-hidden="true" size={15} /> History
+              </button>
             </div>
-            <section className="portfolio-builder-history" aria-labelledby="portfolio-history-title">
+            {showPortfolioHistory && <section id="portfolio-history-panel" className="portfolio-builder-history" aria-labelledby="portfolio-history-title">
               <div className="portfolio-builder-history-heading">
                 <h2 id="portfolio-history-title">Portfolio history</h2>
                 <span>{portfolioHistoryData?.portfolios.length ?? 0} saved</span>
@@ -717,7 +722,7 @@ export function AgentWorkspace({ authBaseUrl }: { authBaseUrl?: string }) {
                     ))}
                   </ul> : <p className="agent-history-status">Portfolios you create will appear here.</p>}
               {visibilityError && <p className="agent-history-status is-error" role="alert">{visibilityError}</p>}
-            </section>
+            </section>}
 
               {!candidate && !isCheckingSession && <div className="agent-auth-required"><span>Create your account first</span><p>Sign in or register to save your portfolio in your account. The administrator can then manage it from the central dashboard.</p><a href="/login">Sign in or create an account</a></div>}
             <div className="agent-prompt-chips" aria-label="Suggested portfolio directions">{prompts.map((prompt) => <button key={prompt} type="button" onClick={() => { setNote(prompt); inputRef.current?.focus() }}>{prompt}<ArrowUp size={13} className="agent-prompt-arrow" /></button>)}</div>

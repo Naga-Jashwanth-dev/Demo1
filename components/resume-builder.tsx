@@ -50,6 +50,7 @@ export function ResumeBuilder({ userId, isAdmin, initialResumeId }: { userId?: s
   const loadedResumeIdRef = useRef<string | null>(null)
   const [template, setTemplate] = useState<'modern' | 'classic' | 'fresher'>('modern')
   const [activeStep, setActiveStep] = useState(1)
+  const [showHistory, setShowHistory] = useState(false)
   const [busy, setBusy] = useState<'generate' | 'save' | 'delete' | 'pdf' | 'docx' | 'objective' | 'summary' | null>(null)
   const [error, setError] = useState('')
   const [notice, setNotice] = useState('')
@@ -276,11 +277,12 @@ export function ResumeBuilder({ userId, isAdmin, initialResumeId }: { userId?: s
         </div>
         <div className="resume-builder-hero-art" aria-hidden="true"><div className="resume-builder-art-sheet"><FileText /><i /><i /><i /></div><div className="resume-builder-art-spark"><Sparkles /></div></div>
         <div className="resume-builder-header-actions">
+          <button className="resume-builder-button resume-builder-button-secondary" type="button" onClick={() => setShowHistory((open) => !open)} aria-expanded={showHistory} aria-controls="resume-history-panel"><Clock3 aria-hidden="true" /> History</button>
           <button className="resume-builder-button resume-builder-button-secondary" type="button" onClick={() => startNewResume()}><Plus aria-hidden="true" /> New resume</button>
         </div>
       </header>
 
-      <section className="resume-builder-history" aria-labelledby="resume-history-title">
+      {showHistory && <section id="resume-history-panel" className="resume-builder-history" aria-labelledby="resume-history-title">
         <div className="resume-builder-history-heading"><h2 id="resume-history-title"><Clock3 aria-hidden="true" /> Resume history</h2><span>{data?.resumes.length ?? 0} saved</span></div>
         {historyError ? <p className="resume-builder-history-status is-error" role="alert">Resume history could not be loaded. Refresh to try again.</p>
           : isLoadingHistory ? <p className="resume-builder-history-status" role="status">Loading resume history…</p>
@@ -291,7 +293,7 @@ export function ResumeBuilder({ userId, isAdmin, initialResumeId }: { userId?: s
                 </button>
               </li>
             ))}</ul> : <p className="resume-builder-history-status">Resumes you save will appear here.</p>}
-      </section>
+      </section>}
 
       {isAdmin && (
         <label className="resume-builder-field resume-builder-account">

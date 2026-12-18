@@ -33,6 +33,7 @@ export function AppBuilderPanel({ isSignedIn, membership, onManageMembership }: 
   const [submitting, setSubmitting] = useState(false)
   const [formError, setFormError] = useState('')
   const [copied, setCopied] = useState(false)
+  const [showHistory, setShowHistory] = useState(false)
   const { data, error, isLoading, mutate } = useSWR<AppListResponse>(isSignedIn ? '/api/apps' : null, fetchJson, {
     refreshInterval: (latest) => latest?.apps.some((app) => app.status === 'generating' || app.status === 'deploying') ? 6000 : 0,
   })
@@ -107,6 +108,7 @@ export function AppBuilderPanel({ isSignedIn, membership, onManageMembership }: 
           <h1 id="dashboard-option-title">APP BUILDER AGENT</h1>
           <p className="dashboard-option-description">Describe a website, application, or AI agent. INFINITY CODERS AI builds it and gives you a public share link on this site—without creating a separate Vercel project for each app.</p>
         </div>
+        {isSignedIn && <button className="app-builder-history-toggle" type="button" onClick={() => setShowHistory((open) => !open)} aria-expanded={showHistory} aria-controls="app-builder-history-panel"><Clock3 aria-hidden="true" size={15} /> History</button>}
       </div>
 
       {!isSignedIn && <p className="app-builder-signin" role="status">Sign in to build apps and keep their history in this section. <a href="/login">Sign in or create an account</a></p>}
@@ -129,7 +131,7 @@ export function AppBuilderPanel({ isSignedIn, membership, onManageMembership }: 
       {error && <p className="dashboard-option-status is-error" role="alert">Your app library could not be loaded.</p>}
       {selectedError && <p className="dashboard-option-status is-error" role="alert">{selectedError.message}</p>}
 
-      {isSignedIn && <section className="app-builder-history" aria-labelledby="app-builder-history-title">
+      {isSignedIn && showHistory && <section id="app-builder-history-panel" className="app-builder-history" aria-labelledby="app-builder-history-title">
         <div className="app-builder-history-heading"><h2 id="app-builder-history-title"><Clock3 aria-hidden="true" size={15} /> App history</h2><span>{apps.length} saved</span></div>
         {isLoading ? <p className="dashboard-option-status" role="status">Loading app history…</p> : apps.length ? <ul>{apps.map((app) => (
           <li key={app.id}>
