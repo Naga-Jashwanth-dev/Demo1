@@ -9,7 +9,7 @@ importers:
   .:
     dependencies:
       '@ai-sdk/google':
-        specifier: ^4.0.143
+        specifier: ^4.0.139
         version: 4.0.143(zod@4.6.7)
       '@ai-sdk/groq':
         specifier: ^4.0.85
