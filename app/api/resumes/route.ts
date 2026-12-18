@@ -6,6 +6,7 @@ import { getCurrentAccount } from '@/lib/auth/admin'
 import { isSameOriginRequest } from '@/lib/membership-billing'
 import { getFeatureUpgradeMessage, getMembershipContext, getUsageLimitMessage, releaseMonthlyUsage, reserveMonthlyUsage, synchronizeSavedResumeUsage } from '@/lib/membership'
 import { db } from '@/lib/db'
+import { google } from '@ai-sdk/google'
 import { authUsers, resumes } from '@/lib/db/schema'
 import { calculateKeywordCoverage, resumeContentSchema } from '@/lib/resume-builder'
 
