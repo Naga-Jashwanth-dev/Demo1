@@ -528,6 +528,9 @@
 .portfolio-builder-history li a { flex:0 0 auto; color:var(--accent); font-size:10px; font-weight:650; text-decoration:none; }
 .portfolio-builder-history li a:hover { text-decoration:underline; }
 .portfolio-builder-history li a:focus-visible { outline:2px solid var(--accent); outline-offset:3px; }
+.portfolio-builder-history-actions { display:flex; flex:0 0 auto; align-items:center; gap:10px; }
+.portfolio-builder-history-actions button { padding:6px 8px; border:1px solid var(--line); border-radius:7px; color:var(--ink); background:transparent; font:inherit; font-size:10px; cursor:pointer; }
+.portfolio-builder-history-actions button:disabled { opacity:.6; cursor:wait; }
 .agent-history-status { margin:12px 0 0; }
 .agent-history-status.is-error { color:#e07a80; }
 .agent-admin-roster { display:flex; align-items:flex-start; flex-direction:column; gap:8px; width:100%; max-width:455px; margin:18px auto 0; padding:12px 15px; border:1px solid var(--line); border-radius:12px; background:var(--paper); text-align:left; }
@@ -1949,6 +1952,20 @@
 .resume-builder-header-actions { display:flex; flex:0 0 auto; flex-wrap:wrap; gap:8px; }
 .resume-builder-header h1 { margin:0; color:#f5f6f8; font-size:clamp(27px,4vw,38px); letter-spacing:-.045em; }
 .resume-builder-header p:last-child { max-width:640px; margin:8px 0 0; color:#a6abb4; font-size:12px; line-height:1.7; }
+.resume-builder-history { margin:0 0 18px; padding:14px; border:1px solid #363a42; border-radius:12px; background:#202329; }
+.resume-builder-history-heading { display:flex; align-items:center; justify-content:space-between; gap:12px; }
+.resume-builder-history-heading h2 { display:flex; align-items:center; gap:8px; margin:0; color:#f0f1f3; font-size:13px; }
+.resume-builder-history-heading h2 svg { width:15px; height:15px; color:#62d9ff; }
+.resume-builder-history-heading>span,.resume-builder-history-status { color:#a6abb4; font-size:11px; }
+.resume-builder-history ul { display:grid; grid-template-columns:repeat(auto-fill,minmax(min(100%,240px),1fr)); gap:7px; margin:12px 0 0; padding:0; list-style:none; }
+.resume-builder-history li button { display:flex; width:100%; min-width:0; align-items:center; gap:9px; padding:10px; border:1px solid #363a42; border-radius:9px; color:#e4e6e9; background:#1b1d21; text-align:left; cursor:pointer; }
+.resume-builder-history li button:hover,.resume-builder-history li button.is-selected { border-color:#3b5266; background:#252d35; }
+.resume-builder-history li button>svg { flex:0 0 16px; width:16px; height:16px; color:#62d9ff; }
+.resume-builder-history li button span { display:flex; min-width:0; flex-direction:column; gap:4px; }
+.resume-builder-history li button strong { overflow:hidden; font-size:11px; text-overflow:ellipsis; white-space:nowrap; }
+.resume-builder-history li button small { color:#969ba4; font-size:9px; line-height:1.45; }
+.resume-builder-history-status { margin:12px 0 0; }
+.resume-builder-history-status.is-error { color:#ff9a91; }
 .resume-builder-kicker { margin:0 0 7px; color:#62d9ff; font-size:9px; font-weight:750; letter-spacing:.15em; }
 .resume-builder-account { max-width:430px; margin-bottom:16px; }
 .resume-builder-layout { display:grid; grid-template-columns:minmax(0,1fr); gap:16px; align-items:start; }

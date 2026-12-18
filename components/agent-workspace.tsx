@@ -642,13 +642,6 @@ export function AgentWorkspace({ authBaseUrl }: { authBaseUrl?: string }) {
             isAdmin={accountProfileData?.profile.isAdmin ?? false}
             resumeId={resumeToOpenId}
             membership={membershipData?.membership}
-            onOpenResumeBuilder={(resumeId) => { setResumeToOpenId(resumeId); selectDashboardOption('resume-builder') }}
-            portfolios={portfolioHistoryData?.portfolios ?? []}
-            isLoadingHistory={isLoadingHistory}
-            historyError={Boolean(portfolioHistoryError)}
-            visibilityError={visibilityError}
-            visibilityUpdatingId={visibilityUpdatingId}
-            onToggleVisibility={(id, published) => void updatePortfolioVisibility(id, published)}
           />
         ) : selectedDashboardOption === 'home' ? (
           <DashboardHome onSelectOption={selectDashboardOption} />
@@ -705,6 +698,26 @@ export function AgentWorkspace({ authBaseUrl }: { authBaseUrl?: string }) {
             <div className="portfolio-builder-dashboard-bar">
               <h2>Portfolio dashboard</h2>
             </div>
+            <section className="portfolio-builder-history" aria-labelledby="portfolio-history-title">
+              <div className="portfolio-builder-history-heading">
+                <h2 id="portfolio-history-title">Portfolio history</h2>
+                <span>{portfolioHistoryData?.portfolios.length ?? 0} saved</span>
+              </div>
+              {isLoadingHistory ? <p className="agent-history-status" role="status">Loading portfolio history…</p>
+                : portfolioHistoryError ? <p className="agent-history-status is-error" role="alert">Portfolio history could not be loaded.</p>
+                  : portfolioHistoryData?.portfolios.length ? <ul>
+                    {portfolioHistoryData.portfolios.map((item) => (
+                      <li key={item.id}>
+                        <div><strong>{item.name}</strong><span>{item.title}{item.location ? ` · ${item.location}` : ''}</span><small>{new Intl.DateTimeFormat('en', { dateStyle: 'medium' }).format(new Date(item.createdAt))} · {item.published ? 'Public' : 'Private'}</small></div>
+                        <div className="portfolio-builder-history-actions">
+                          {item.publicUrl && <a href={item.publicUrl} target="_blank" rel="noreferrer">Open</a>}
+                          <button type="button" onClick={() => void updatePortfolioVisibility(item.id, !item.published)} disabled={visibilityUpdatingId === item.id}>{visibilityUpdatingId === item.id ? 'Saving…' : item.published ? 'Make private' : 'Publish'}</button>
+                        </div>
+                      </li>
+                    ))}
+                  </ul> : <p className="agent-history-status">Portfolios you create will appear here.</p>}
+              {visibilityError && <p className="agent-history-status is-error" role="alert">{visibilityError}</p>}
+            </section>
 
               {!candidate && !isCheckingSession && <div className="agent-auth-required"><span>Create your account first</span><p>Sign in or register to save your portfolio in your account. The administrator can then manage it from the central dashboard.</p><a href="/login">Sign in or create an account</a></div>}
             <div className="agent-prompt-chips" aria-label="Suggested portfolio directions">{prompts.map((prompt) => <button key={prompt} type="button" onClick={() => { setNote(prompt); inputRef.current?.focus() }}>{prompt}<ArrowUp size={13} className="agent-prompt-arrow" /></button>)}</div>

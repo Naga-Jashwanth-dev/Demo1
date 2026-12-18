@@ -1,7 +1,7 @@
 'use client'
 
 import { useEffect, useRef, useState, type ChangeEvent, type FormEvent } from 'react'
-import { Check, FileText, LoaderCircle, Plus, Save, Sparkles, Target, Trash2, X } from 'lucide-react'
+import { Check, Clock3, FileText, LoaderCircle, Plus, Save, Sparkles, Target, Trash2, X } from 'lucide-react'
 import useSWR from 'swr'
 import { calculateKeywordCoverage, emptyResumeContent, resumeContentSchema, type ResumeContent } from '@/lib/resume-builder'
 import { supportedResumeExtensions } from '@/lib/resume-file-types'
@@ -37,7 +37,7 @@ async function fetchResumes(url: string): Promise<ResumeResponse> {
 }
 
 export function ResumeBuilder({ userId, isAdmin, initialResumeId }: { userId?: string | null; isAdmin: boolean; initialResumeId?: string | null }) {
-  const { data, mutate } = useSWR<ResumeResponse>(userId && (isAdmin || initialResumeId) ? '/api/resumes' : null, fetchResumes)
+  const { data, error: historyError, isLoading: isLoadingHistory, mutate } = useSWR<ResumeResponse>(userId ? '/api/resumes' : null, fetchResumes)
   const [ownerUserId, setOwnerUserId] = useState(userId ?? '')
   const [selectedId, setSelectedId] = useState('')
   const [title, setTitle] = useState('Untitled resume')
@@ -54,14 +54,7 @@ export function ResumeBuilder({ userId, isAdmin, initialResumeId }: { userId?: s
   const [error, setError] = useState('')
   const [notice, setNotice] = useState('')
 
-  useEffect(() => {
-    if (isAdmin && !ownerUserId && data?.accounts.length) setOwnerUserId(data.accounts[0].id)
-    if (!isAdmin && userId && ownerUserId !== userId) setOwnerUserId(userId)
-  }, [data?.accounts, isAdmin, ownerUserId, userId])
-
-  useEffect(() => {
-    const savedResume = data?.resumes.find((resume) => resume.id === initialResumeId)
-    if (!savedResume || loadedResumeIdRef.current === savedResume.id) return
+  function openSavedResume(savedResume: SavedResume) {
     const parsedContent = resumeContentSchema.parse(savedResume.content)
     loadedResumeIdRef.current = savedResume.id
     if (isAdmin) setOwnerUserId(savedResume.ownerUserId)
@@ -75,6 +68,17 @@ export function ResumeBuilder({ userId, isAdmin, initialResumeId }: { userId?: s
     if (resumeFileInputRef.current) resumeFileInputRef.current.value = ''
     setError('')
     setNotice('')
+  }
+
+  useEffect(() => {
+    if (isAdmin && !ownerUserId && data?.accounts.length) setOwnerUserId(data.accounts[0].id)
+    if (!isAdmin && userId && ownerUserId !== userId) setOwnerUserId(userId)
+  }, [data?.accounts, isAdmin, ownerUserId, userId])
+
+  useEffect(() => {
+    const savedResume = data?.resumes.find((resume) => resume.id === initialResumeId)
+    if (!savedResume || loadedResumeIdRef.current === savedResume.id) return
+    openSavedResume(savedResume)
   }, [data?.resumes, initialResumeId, isAdmin])
 
   const liveAtsScore = calculateKeywordCoverage(jobDescription, content)
@@ -275,6 +279,19 @@ export function ResumeBuilder({ userId, isAdmin, initialResumeId }: { userId?: s
           <button className="resume-builder-button resume-builder-button-secondary" type="button" onClick={() => startNewResume()}><Plus aria-hidden="true" /> New resume</button>
         </div>
       </header>
+
+      <section className="resume-builder-history" aria-labelledby="resume-history-title">
+        <div className="resume-builder-history-heading"><h2 id="resume-history-title"><Clock3 aria-hidden="true" /> Resume history</h2><span>{data?.resumes.length ?? 0} saved</span></div>
+        {historyError ? <p className="resume-builder-history-status is-error" role="alert">Resume history could not be loaded. Refresh to try again.</p>
+          : isLoadingHistory ? <p className="resume-builder-history-status" role="status">Loading resume history…</p>
+            : data?.resumes.length ? <ul>{data.resumes.map((savedResume) => (
+              <li key={savedResume.id}>
+                <button type="button" className={selectedId === savedResume.id ? 'is-selected' : ''} aria-current={selectedId === savedResume.id ? 'true' : undefined} onClick={() => openSavedResume(savedResume)}>
+                  <FileText aria-hidden="true" /><span><strong>{savedResume.title}</strong><small>Updated {new Intl.DateTimeFormat('en', { dateStyle: 'medium' }).format(new Date(savedResume.updatedAt))}{isAdmin && savedResume.ownerName ? ` · ${savedResume.ownerName}` : ''}</small></span>
+                </button>
+              </li>
+            ))}</ul> : <p className="resume-builder-history-status">Resumes you save will appear here.</p>}
+      </section>
 
       {isAdmin && (
         <label className="resume-builder-field resume-builder-account">
