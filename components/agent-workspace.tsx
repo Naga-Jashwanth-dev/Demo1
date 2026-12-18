@@ -699,6 +699,10 @@ export function AgentWorkspace({ authBaseUrl }: { authBaseUrl?: string }) {
               <p className="agent-eyebrow">YOUR CAREER, CLEARLY TOLD</p>
               <h1>INFINITY CODERS AI</h1>
               <p className="agent-intro">Let&apos;s build your next opportunity. I&apos;m your portfolio partner. Upload your resume and a photo, add any direction you like, and I&apos;ll turn your experience into a polished, shareable portfolio.</p>
+            </div>
+
+            <div className="portfolio-builder-dashboard-bar">
+              <h2>Portfolio dashboard</h2>
               <button className="agent-history-toggle" type="button" onClick={() => { setIsPortfolioHistoryOpen((open) => !open); if (!isPortfolioHistoryOpen) void refreshPortfolioHistory() }} aria-expanded={isPortfolioHistoryOpen} aria-controls="portfolio-builder-history">
                 <Clock3 aria-hidden="true" size={16} /> {isPortfolioHistoryOpen ? 'Hide history' : 'History'} <span>{portfolioHistoryData?.portfolios.length ?? 0}</span>
               </button>
