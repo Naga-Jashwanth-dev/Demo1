@@ -51,12 +51,14 @@ export function DashboardOptionPanel({
   isAdmin,
   membership,
   onOpenResumeBuilder,
+  resumeId,
 }: {
   option: DashboardPanelOption
   userId?: string | null
+  resumeId?: string | null
   isAdmin?: boolean
   membership?: MembershipSummary | null
-  onOpenResumeBuilder?: () => void
+  onOpenResumeBuilder?: (resumeId: string) => void
   portfolios: PortfolioHistoryItem[]
   isLoadingHistory: boolean
   historyError: boolean
@@ -100,7 +102,7 @@ export function DashboardOptionPanel({
       <LegalPolicyLinks className="agent-legal-links" />
     </section>
   )
-  if (option === 'resume-builder') return <ResumeBuilder userId={userId} isAdmin={Boolean(isAdmin)} />
+  if (option === 'resume-builder') return <ResumeBuilder userId={userId} isAdmin={Boolean(isAdmin)} initialResumeId={resumeId} />
   if (option === 'app-builder') return <AppBuilderPanel isSignedIn={Boolean(userId)} membership={membership} />
 
   if (option === 'library') {
@@ -115,7 +117,7 @@ export function DashboardOptionPanel({
             : (
               <>
               {portfolios.length > 0 && <>
-                <h2 className="dashboard-library-heading">Portfolio history</h2>
+                <h2 className="dashboard-library-heading">Saved portfolios</h2>
                 <ul className="dashboard-library-list">
                 {portfolios.map((portfolio) => (
                   <li key={portfolio.id}>
@@ -158,7 +160,7 @@ export function DashboardOptionPanel({
                       </div>
                       <div className="dashboard-library-actions">
                         <FileText aria-hidden="true" size={18} />
-                        <button className="dashboard-library-visibility" type="button" onClick={onOpenResumeBuilder}>Open resume builder</button>
+                        <button className="dashboard-library-visibility" type="button" onClick={() => onOpenResumeBuilder?.(resume.id)}>Open resume builder</button>
                       </div>
                     </li>
                   ))}

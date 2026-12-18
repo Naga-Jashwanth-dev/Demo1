@@ -20,7 +20,6 @@ import {
   ArrowUp,
   BadgeCheck,
   Check,
-  Clock3,
   Download,
   FileText,
   Globe2,
@@ -233,10 +232,10 @@ export function AgentWorkspace({ authBaseUrl }: { authBaseUrl?: string }) {
   const [downloadingPortfolio, setDownloadingPortfolio] = useState(false)
   const [copied, setCopied] = useState(false)
   const [copyLinkError, setCopyLinkError] = useState('')
-  const [isPortfolioHistoryOpen, setIsPortfolioHistoryOpen] = useState(false)
   const [mobileMenu, setMobileMenu] = useState(false)
   const [selectedDashboardOption, setSelectedDashboardOption] = useState<DashboardOption>('home')
   const [dashboardPanel, setDashboardPanel] = useState<'scheduled' | 'library' | 'plugins' | 'resume-builder' | 'app-builder' | 'membership' | 'about' | 'profile-settings' | null>(null)
+  const [resumeToOpenId, setResumeToOpenId] = useState<string | null>(null)
   const [membershipCheckoutNotice, setMembershipCheckoutNotice] = useState<'success' | null>(null)
   const [membershipInitialTab, setMembershipInitialTab] = useState<'usage' | 'plans'>('plans')
   const [chatbotDashboardRequest, setChatbotDashboardRequest] = useState<ChatbotDashboardRequest>({ action: 'new-chat', token: 0 })
@@ -478,6 +477,7 @@ export function AgentWorkspace({ authBaseUrl }: { authBaseUrl?: string }) {
 
   function selectDashboardOption(option: DashboardOption, membershipTab: 'usage' | 'plans' = 'plans') {
     if (option === 'library') void refreshPortfolioHistory().catch(() => undefined)
+    if (option !== 'resume-builder') setResumeToOpenId(null)
     if (option === 'membership') setMembershipInitialTab(membershipTab)
     if ((option === 'membership' || option === 'profile-settings') && !candidate) {
       window.location.assign('/login')
@@ -640,8 +640,9 @@ export function AgentWorkspace({ authBaseUrl }: { authBaseUrl?: string }) {
             option={dashboardPanel}
             userId={candidate?.id}
             isAdmin={accountProfileData?.profile.isAdmin ?? false}
+            resumeId={resumeToOpenId}
             membership={membershipData?.membership}
-            onOpenResumeBuilder={() => selectDashboardOption('resume-builder')}
+            onOpenResumeBuilder={(resumeId) => { setResumeToOpenId(resumeId); selectDashboardOption('resume-builder') }}
             portfolios={portfolioHistoryData?.portfolios ?? []}
             isLoadingHistory={isLoadingHistory}
             historyError={Boolean(portfolioHistoryError)}
@@ -703,22 +704,7 @@ export function AgentWorkspace({ authBaseUrl }: { authBaseUrl?: string }) {
 
             <div className="portfolio-builder-dashboard-bar">
               <h2>Portfolio dashboard</h2>
-              <button className="agent-history-toggle" type="button" onClick={() => { setIsPortfolioHistoryOpen((open) => !open); if (!isPortfolioHistoryOpen) void refreshPortfolioHistory() }} aria-expanded={isPortfolioHistoryOpen} aria-controls="portfolio-builder-history">
-                <Clock3 aria-hidden="true" size={16} /> {isPortfolioHistoryOpen ? 'Hide history' : 'History'} <span>{portfolioHistoryData?.portfolios.length ?? 0}</span>
-              </button>
             </div>
-
-            <section hidden={!isPortfolioHistoryOpen} className="portfolio-builder-history" id="portfolio-builder-history" aria-labelledby="portfolio-builder-history-title">
-              <div className="portfolio-builder-history-heading"><h2 id="portfolio-builder-history-title">Portfolio history</h2><span>{portfolioHistoryData?.portfolios.length ?? 0} saved</span></div>
-              {isLoadingHistory ? <p className="agent-history-status" role="status">Loading your portfolios…</p>
-                : portfolioHistoryError ? <p className="agent-history-status is-error" role="alert">Portfolio history could not be loaded. Try again.</p>
-                  : portfolioHistoryData?.portfolios.length ? <ul>{portfolioHistoryData.portfolios.map((savedPortfolio) => (
-                    <li key={savedPortfolio.id}>
-                      <div><strong>{savedPortfolio.name}</strong><span>{savedPortfolio.title}{savedPortfolio.location ? ` · ${savedPortfolio.location}` : ''}</span><small>{new Intl.DateTimeFormat('en', { dateStyle: 'medium' }).format(new Date(savedPortfolio.createdAt))} · {savedPortfolio.published ? 'Public' : 'Private'}</small></div>
-                      {savedPortfolio.published && <a href={savedPortfolio.publicUrl ?? `/${savedPortfolio.slug}`} target="_blank" rel="noreferrer">Open portfolio</a>}
-                    </li>
-                  ))}</ul> : <p className="agent-history-status">Your saved portfolios will appear here.</p>}
-            </section>
 
               {!candidate && !isCheckingSession && <div className="agent-auth-required"><span>Create your account first</span><p>Sign in or register to save your portfolio in your account. The administrator can then manage it from the central dashboard.</p><a href="/login">Sign in or create an account</a></div>}
             <div className="agent-prompt-chips" aria-label="Suggested portfolio directions">{prompts.map((prompt) => <button key={prompt} type="button" onClick={() => { setNote(prompt); inputRef.current?.focus() }}>{prompt}<ArrowUp size={13} className="agent-prompt-arrow" /></button>)}</div>
