@@ -12,6 +12,14 @@ test('guides unspecified ecommerce requests toward a truthful storefront prototy
   assert.match(APP_BUILDER_SYSTEM_PROMPT, /Do not pause to request external tools/i)
 })
 
+test('directs app generation to match each product domain instead of defaulting to a storefront', () => {
+  assert.match(APP_BUILDER_SYSTEM_PROMPT, /identify the app's actual domain, audience, primary task, and interaction model/i)
+  assert.match(APP_BUILDER_SYSTEM_PROMPT, /Use commerce patterns only when the user explicitly asks/i)
+  assert.match(APP_BUILDER_SYSTEM_PROMPT, /Do not add product grids, shopping categories, cart buttons, checkout, or storefront copy to unrelated apps/i)
+  assert.match(APP_BUILDER_SYSTEM_PROMPT, /Do not force every app into the same hero-plus-categories-plus-grid structure/i)
+  assert.match(APP_BUILDER_SYSTEM_PROMPT, /a game should feel and behave like a game/i)
+})
+
 test('requires only the v0 API key and does not require Vercel deployment credentials', () => {
   assert.match(getAppGenerationConfigurationError({}), /V0_API_KEY/)
   assert.equal(getAppGenerationConfigurationError({ V0_API_KEY: 'configured' }), null)
