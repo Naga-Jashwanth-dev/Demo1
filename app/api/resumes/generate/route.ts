@@ -1,4 +1,3 @@
-import { google } from '@ai-sdk/google'
 import { generateText, Output } from 'ai'
 import { eq } from 'drizzle-orm'
 import { NextResponse } from 'next/server'
