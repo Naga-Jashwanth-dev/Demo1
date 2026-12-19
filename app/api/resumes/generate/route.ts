@@ -85,14 +85,18 @@ export async function POST(request: Request) {
       'Build a polished, editable resume. Preserve role and date accuracy, keep sections distinct, and do not include facts absent from the sources.',
     ].join('\n\n')
 
-   const result = await generateText({
+const result = await generateText({
   model: groq('openai/gpt-oss-120b'),
+  providerOptions: {
+    groq: {
+      strictJsonSchema: false,
+    },
+  },
   output: Output.object({ schema: resumeContentSchema }),
   system: '...', // keep your existing system string untouched
   prompt: generationPrompt,
   maxOutputTokens: 7000,
 })
-
 
     if (!result.output) throw new Error('Resume generation returned no content.')
     const parsedContent = resumeContentSchema.parse(result.output)
