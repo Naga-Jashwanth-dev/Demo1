@@ -86,12 +86,13 @@ export async function POST(request: Request) {
     ].join('\n\n')
 
    const result = await generateText({
-  model: groq('llama-3.3-70b-versatile'),
+  model: groq('openai/gpt-oss-120b'),
   output: Output.object({ schema: resumeContentSchema }),
-  system: '...', // keep your existing system string
+  system: '...', // keep your existing system string untouched
   prompt: generationPrompt,
   maxOutputTokens: 7000,
 })
+
 
     if (!result.output) throw new Error('Resume generation returned no content.')
     const parsedContent = resumeContentSchema.parse(result.output)
