@@ -78,7 +78,7 @@ export function LoginAccessPanel({ authBaseUrl, initialMode = 'login', adminOnly
           <LoginProviderButtons authBaseUrl={authBaseUrl} termsAccepted={termsAccepted} />
           <div className="login-provider-note" id="login-provider-note" role="note">
             <span className="login-note-dot" aria-hidden="true" />
-            <span><strong>Google sign-in is ready.</strong> GitHub requires OAuth credentials; phone sign-in uses India (+91) numbers and requires SMS delivery setup plus an existing account with a linked phone number.</span>
+            <span>Google sign-in will ask you to choose an account. GitHub requires OAuth credentials to be configured.</span>
           </div>
         </>
       ) : null}

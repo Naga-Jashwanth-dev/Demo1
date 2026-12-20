@@ -3,7 +3,7 @@ import Link from 'next/link'
 import { LoginAccessPanel } from '@/components/login-access-panel'
 import { LegalPolicyLinks } from '@/components/legal-policy-page'
 
-export function LoginPage({ authBaseUrl, initialMode = 'login', adminOnly = false }: { authBaseUrl?: string; initialMode?: 'login' | 'register'; adminOnly?: boolean }) {
+export function LoginPage({ authBaseUrl, initialMode = 'login', adminOnly = false, adminAccountRejected = false }: { authBaseUrl?: string; initialMode?: 'login' | 'register'; adminOnly?: boolean; adminAccountRejected?: boolean }) {
   return (
     <main className="login-shell">
       <header className="login-header">
@@ -29,6 +29,11 @@ export function LoginPage({ authBaseUrl, initialMode = 'login', adminOnly = fals
         </div>
 
         <div className="login-card">
+          {adminAccountRejected && (
+            <p className="login-auth-error" role="status">
+              That account is reserved for administrator access. Choose a different account to continue as a user.
+            </p>
+          )}
           <LoginAccessPanel authBaseUrl={authBaseUrl} initialMode={initialMode} adminOnly={adminOnly} />
         </div>
       </section>
