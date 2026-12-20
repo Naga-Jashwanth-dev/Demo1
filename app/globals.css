@@ -251,6 +251,11 @@
   .dashboard-home-heading h1 { margin:0; font-size:clamp(30px,5vw,46px); line-height:1.12; letter-spacing:-.045em; }
   .dashboard-home-heading > p:last-child { margin:14px 0 0; color:var(--muted-ink); font-size:14px; line-height:1.6; }
   .dashboard-home-grid { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:14px; }
+  .dashboard-home-account-actions { display:flex; flex-wrap:wrap; align-items:center; justify-content:center; gap:9px; margin:0 auto 22px; }
+  .dashboard-home-account-action { display:inline-flex; min-height:40px; align-items:center; justify-content:center; gap:8px; padding:0 14px; border:1px solid #41454e; border-radius:10px; color:var(--ink); background:#24272d; font:inherit; font-size:12px; font-weight:600; text-decoration:none; cursor:pointer; }
+  .dashboard-home-account-action:hover:not(:disabled) { border-color:#1dbbf3; background:#2a2e35; }
+  .dashboard-home-account-action:focus-visible { outline:2px solid #1dbbf3; outline-offset:3px; }
+  .dashboard-home-account-action:disabled { cursor:wait; opacity:.7; }
     .dashboard-home-card { width:100%; min-width:0; min-height:112px; display:flex; align-items:center; gap:13px; padding:18px; border:1px solid var(--line); border-radius:16px; color:var(--ink); background:color-mix(in srgb,var(--paper) 94%,#fff 6%); box-shadow:0 8px 24px rgb(0 0 0 / 12%); text-align:left; cursor:pointer; transition:border-color .18s ease, transform .18s ease, background-color .18s ease, box-shadow .18s ease; }
   .dashboard-home-card:hover { border-color:#1dbbf3; background:color-mix(in srgb,var(--paper) 91%,#1dbbf3 9%); box-shadow:0 12px 28px rgb(0 0 0 / 18%); transform:translateY(-2px); }
   .dashboard-home-card:focus-visible { outline:2px solid #1dbbf3; outline-offset:3px; }
@@ -806,8 +811,7 @@
   .agent-topbar { gap:6px; padding-right:10px; }
   .agent-topbar-account-actions { gap:5px; }
   .agent-topbar-right,.agent-account-identity { display:none; }
-  .agent-sign-out-button span { display:none; }
-  .agent-sign-out-button { width:32px; height:32px; justify-content:center; padding:0; }
+  .agent-sign-out-button { width:auto; height:32px; justify-content:center; padding:0 9px; }
   .agent-profile-dialog { padding:18px; }
   .agent-profile-details { grid-template-columns:1fr; }
   .agent-topbar-right { margin-left:auto; font-size:9px; }
@@ -918,6 +922,10 @@
 
 .agent-sign-in-link,
 .agent-register-link {
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  gap:6px;
   margin-left:16px;
   padding:7px 11px;
   border:1px solid #e2e5e9;
@@ -2228,6 +2236,7 @@
 @media (max-width:460px) {
   .agent-topbar { min-height:calc(56px + env(safe-area-inset-top,0px)); height:calc(56px + env(safe-area-inset-top,0px)); flex:0 0 auto; flex-wrap:nowrap; gap:5px; padding:env(safe-area-inset-top,0px) 8px 0; }
   .agent-menu-button,.agent-home-button { width:36px; height:36px; flex:0 0 36px; border:1px solid #3b4049; border-radius:10px; color:#e5e7eb; background:#24272e; box-shadow:none; }
+  .dashboard-home-account-action { min-height:44px; }
   .agent-menu-button:hover,.agent-home-button:hover { border-color:#4a515b; background:#2d3138; }
   .agent-menu-button:focus-visible,.agent-home-button:focus-visible { outline:2px solid #1dbbf3; outline-offset:2px; }
   .agent-model-select { min-width:0; flex:1 1 auto; overflow:hidden; color:#eef0f4; font-size:11px; letter-spacing:.04em; text-overflow:ellipsis; white-space:nowrap; }
@@ -2235,10 +2244,10 @@
   .agent-topbar-account-actions { min-width:0; flex:0 0 auto; justify-content:flex-end; gap:4px; margin:0 0 0 auto; padding:0; border:0; background:transparent; }
   .agent-membership-shortcut { width:36px; height:36px; flex:0 0 36px; justify-content:center; padding:0; border-color:#28586b; border-radius:11px; background:#162b34; }
   .agent-membership-shortcut svg { width:16px; height:16px; }
-  .agent-membership-shortcut span,.agent-sign-out-button span { display:none; }
+  .agent-membership-shortcut span { display:none; }
   .agent-profile-menu-button { width:36px; height:36px; border-color:#454b55; border-radius:12px; color:#e5e7eb; background:#292d34; }
   .agent-profile-menu-button:hover,.agent-profile-menu-button[aria-expanded="true"] { border-color:#5b6674; background:#343943; }
-  .agent-sign-out-button { width:36px; min-height:36px; justify-content:center; margin-left:0; padding:0; border-color:#424852; border-radius:10px; color:#dce0e6; background:#292d34; font-size:10px; }
+  .agent-sign-out-button { width:auto; min-height:36px; justify-content:center; margin-left:0; padding:0 9px; border-color:#424852; border-radius:10px; color:#dce0e6; background:#292d34; font-size:10px; }
   .agent-sign-out-button:hover:not(:disabled) { border-color:#5b6674; background:#343943; }
   .agent-topbar-account-actions > .agent-sign-in-link { margin-left:auto; }
   .agent-admin-link { display:none; }

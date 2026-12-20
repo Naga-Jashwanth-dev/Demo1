@@ -15,7 +15,7 @@ import { calculateKeywordCoverage, resumeContentSchema } from '@/lib/resume-buil
 
 export const runtime = 'nodejs'
 export const dynamic = 'force-dynamic'
-export const maxDuration = 60
+export const maxDuration = 120
 
 const maxResumeBytes = 3 * 1024 * 1024
 

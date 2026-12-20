@@ -142,12 +142,25 @@ export function ResumeBuilder({ userId, isAdmin, initialResumeId }: { userId?: s
     setError('')
     setNotice('')
     try {
-      const form = new FormData()
-      if (resumeFile) form.set('resume', resumeFile)
-      form.set('notes', sourceNotes)
-      form.set('jobDescription', jobDescription)
-      if (isAdmin && ownerUserId) form.set('ownerUserId', ownerUserId)
-      const response = await fetch('/api/resumes/generate', { method: 'POST', credentials: 'same-origin', body: form })
+      const makeFormData = () => {
+        const form = new FormData()
+        if (resumeFile) form.set('resume', resumeFile)
+        form.set('notes', sourceNotes)
+        form.set('jobDescription', jobDescription)
+        if (isAdmin && ownerUserId) form.set('ownerUserId', ownerUserId)
+        return form
+      }
+      let response: Response | undefined
+      for (let attempt = 0; attempt < 2; attempt += 1) {
+        try {
+          response = await fetch('/api/resumes/generate', { method: 'POST', credentials: 'same-origin', body: makeFormData() })
+          break
+        } catch (caught) {
+          if (!(caught instanceof TypeError) || attempt === 1) throw caught
+          await new Promise((resolve) => window.setTimeout(resolve, 800))
+        }
+      }
+      if (!response) throw new Error('The resume service could not be reached. Your selected file is still attached; check your connection and try again.')
       const result = await response.json().catch(() => null) as GeneratedResume & { error?: string } | null
       if (!response.ok || !result?.content) throw new Error(result?.error || 'Resume generation failed. Try again.')
       setContent(result.content)
@@ -157,7 +170,7 @@ export function ResumeBuilder({ userId, isAdmin, initialResumeId }: { userId?: s
       setNotice(result.atsScore === null ? 'Draft generated. Save this resume to keep it in your account.' : `Draft generated. Keyword coverage: ${result.atsScore}%. Save this resume to keep it in your account.`)
     } catch (caught) {
       setError(caught instanceof TypeError
-        ? 'The resume service could not be reached. Check your connection and try again; your uploaded file has not been saved.'
+        ? 'The resume service could not be reached after retrying. Your selected file is still attached; check your connection and try again.'
         : caught instanceof Error ? caught.message : 'Resume generation failed. Try again.')
     } finally {
       setBusy(null)

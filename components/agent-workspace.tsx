@@ -28,6 +28,7 @@ import {
   ImagePlus,
   Link2,
   LoaderCircle,
+  LogIn,
   LogOut,
   PanelLeft,
   Plus,
@@ -114,8 +115,8 @@ async function optimizePortfolioPortrait(file: File) {
 
     if (!image.naturalWidth || !image.naturalHeight) throw new Error('This photo could not be opened. Choose a different image.')
 
-    let scale = Math.min(1, 1800 / Math.max(image.naturalWidth, image.naturalHeight))
-    let quality = 0.88
+    let scale = Math.min(1, 1400 / Math.max(image.naturalWidth, image.naturalHeight))
+    let quality = 0.82
 
     for (let attempt = 0; attempt < 6; attempt += 1) {
       const canvas = document.createElement('canvas')
@@ -345,7 +346,7 @@ export function AgentWorkspace({ authBaseUrl }: { authBaseUrl?: string }) {
       let portraitPath = uploadedPortrait?.file === portrait ? uploadedPortrait.path : ''
       if (!portraitPath) {
         const portraitForm = new FormData()
-        const portraitToUpload = portrait.size > portfolioPortraitMaxBytes ? await optimizePortfolioPortrait(portrait) : portrait
+        const portraitToUpload = await optimizePortfolioPortrait(portrait)
         portraitForm.set('portrait', portraitToUpload)
         const portraitResponse = await fetch('/api/portfolios/photo', {
           method: 'POST',
@@ -601,12 +602,12 @@ export function AgentWorkspace({ authBaseUrl }: { authBaseUrl?: string }) {
                 <BadgeCheck aria-hidden="true" /><span>{membershipData?.membership?.plan.displayName ?? 'Free'}</span>
               </button>
             )}
-            {!candidate && !isCheckingSession && <a className="agent-sign-in-link" href="/login?section=register">Login</a>}
+            {!candidate && !isCheckingSession && <a className="agent-sign-in-link" href="/login?section=register"><LogIn aria-hidden="true" size={15} /><span>Login</span></a>}
             {candidateRole === 'admin' && <a className="agent-admin-link" href="/admin">Admin console</a>}
             {candidate && (
               <button className="agent-sign-out-button" type="button" onClick={signOut} disabled={signingOut} aria-label={signingOut ? 'Signing out' : 'Sign out'}>
                 <LogOut size={14} aria-hidden="true" />
-                <span>{signingOut ? 'Signing out…' : 'Sign out'}</span>
+                <span>{signingOut ? 'Logging out…' : 'LogOut'}</span>
               </button>
             )}
           </div>
@@ -646,7 +647,13 @@ export function AgentWorkspace({ authBaseUrl }: { authBaseUrl?: string }) {
             membership={membershipData?.membership}
           />
         ) : selectedDashboardOption === 'home' ? (
-          <DashboardHome onSelectOption={selectDashboardOption} />
+          <DashboardHome
+            onSelectOption={selectDashboardOption}
+            isSignedIn={Boolean(candidate)}
+            isAdmin={accountProfileData?.profile.isAdmin === true}
+            signingOut={signingOut}
+            onSignOut={() => void signOut()}
+          />
         ) : activeAgent === 'chatbot' ? (
           <ChatbotAgent
             isSignedIn={Boolean(candidate)}
