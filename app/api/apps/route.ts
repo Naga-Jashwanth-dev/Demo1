@@ -20,23 +20,10 @@ const promptSchema = z.object({
 }).strict()
 
 const appSpecSchema = z.object({
-  appName: z.string().trim().min(1).max(100),
-  heroBadge: z.string().max(100).optional(),
-  heroTitle: z.string().max(180).optional(),
-  heroSubtitle: z.string().max(500).optional(),
-  heroImageKey: z.string().max(40).optional(),
-  actionLabel: z.string().max(40).optional(),
-  items: z.array(z.object({
-    id: z.union([z.string(), z.number()]).transform(String),
-    title: z.string().trim().min(1).max(140),
-    category: z.string().trim().max(80),
-    price: z.number().finite().min(0).max(1_000_000),
-    rating: z.string().max(20).optional(),
-    badge: z.string().max(40).optional(),
-    imageKey: z.string().max(40).optional(),
-    description: z.string().trim().max(500),
-  }).passthrough()).min(1).max(40),
-}).passthrough()
+  appName: z.string().min(1).max(120),
+  html: z.string().min(50),
+})
+
 
 export async function GET() {
   const sessionResult = await getAuth().getSession()
@@ -100,24 +87,26 @@ export async function POST(request: Request) {
     const models = getChatGroqModels(membershipContext.isAdmin || membershipContext.membership.plan.allowAdvancedModels)
     if (!models.length) throw new Error('The app generation service is not configured.')
 
-    const { text } = await generateText({
+        const { text } = await generateText({
       model: models[0],
-      maxOutputTokens: 3000,
-      temperature: 0.6,
-      system: `You are INFINITY CODERS AI. Return ONLY a valid JSON object (no markdown fences) describing a rich application tailored to the user's prompt.
-      Allowed imageKey values: "headphones", "laptop", "phone", "watch", "shoes", "fashion", "home", "food", "fitness", "books".
-      JSON schema:
-      {
-        "appName": "string",
-        "heroBadge": "string",
-        "heroTitle": "string",
-        "heroSubtitle": "string",
-        "heroImageKey": "one of the allowed imageKey values",
-        "actionLabel": "Cart or Saved or Bookings",
-        "items": [{ "id": "1", "title": "string", "category": "string", "price": 99.99, "rating": "4.8", "badge": "New", "imageKey": "matching allowed imageKey", "description": "1-sentence description" }]
-      }
-      Generate 8 rich items matching the user's prompt.`,
-      prompt: `Generate the complete JSON specification for: ${parsed.data.prompt}`,
+      maxOutputTokens: 8000,
+      temperature: 0.75,
+      system: `You are INFINITY CODERS AI, an elite UI/UX designer and full-stack frontend engineer.
+Return ONLY a valid JSON object (no markdown fences, no commentary) with two keys: "appName" and "html".
+Inside "html", write a complete, standalone, single-file HTML5 document (<!DOCTYPE html>...) with embedded <style> and <script> that builds the EXACT interactive web application requested by the user.
+
+CRITICAL DESIGN & FUNCTIONALITY RULES:
+1. NEVER use a generic e-commerce or identical dark SaaS template unless the user specifically asks for one.
+2. Match the layout, color palette, typography, and UX to the user's exact request:
+   - Games / Quizzes -> playable game canvas/board, live score, timer, levels, restart button, visual feedback.
+   - Calculators / Converters / Tools -> real mathematical formulas, instant live inputs/sliders, history log, copy buttons.
+   - Dashboards / Trackers -> interactive charts (using SVG or Canvas), filters, add/edit/delete data persisted in localStorage, light or dark editorial styling.
+   - Portfolios / Landing Pages / Blogs -> custom hero sections, smooth navigation, interactive modals/galleries, distinct color themes (warm cream, crisp light, vibrant neo-brutalist, glassmorphism, etc.).
+   - Storefronts / Booking Apps -> category filters, working cart/booking drawer, dynamic totals.
+3. Every button, tab, form, filter, and interactive control MUST actually work with vanilla JavaScript—no dead buttons or "Coming soon" placeholders.
+4. Make it 100% responsive on mobile and desktop with polished spacing and clean inline SVG icons.
+5. Ensure valid JSON escaping inside the "html" string.`,
+      prompt: `Build a unique, fully interactive web application for this user requirement:\n${parsed.data.prompt}`,
     })
 
     const start = text.indexOf('{')
