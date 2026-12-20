@@ -647,13 +647,7 @@ export function AgentWorkspace({ authBaseUrl }: { authBaseUrl?: string }) {
             membership={membershipData?.membership}
           />
         ) : selectedDashboardOption === 'home' ? (
-          <DashboardHome
-            onSelectOption={selectDashboardOption}
-            isSignedIn={Boolean(candidate)}
-            isAdmin={accountProfileData?.profile.isAdmin === true}
-            signingOut={signingOut}
-            onSignOut={() => void signOut()}
-          />
+          <DashboardHome onSelectOption={selectDashboardOption} />
         ) : activeAgent === 'chatbot' ? (
           <ChatbotAgent
             isSignedIn={Boolean(candidate)}
