@@ -9,12 +9,10 @@ import {
   Library,
   MessageSquareText,
   Info,
-  LogIn,
-  LogOut,
-  ShieldCheck,
   UserRound,
   WandSparkles,
 } from 'lucide-react'
+import { LegalPolicyLinks } from '@/components/legal-policy-page'
 import type { DashboardOption } from '@/components/dashboard-sidebar'
 
 const homeOptions: Array<{
@@ -35,16 +33,8 @@ const homeOptions: Array<{
 
 export function DashboardHome({
   onSelectOption,
-  isSignedIn,
-  isAdmin,
-  signingOut,
-  onSignOut,
 }: {
   onSelectOption: (option: DashboardOption) => void
-  isSignedIn: boolean
-  isAdmin: boolean
-  signingOut: boolean
-  onSignOut: () => void
 }) {
   return (
     <section className="dashboard-home" aria-labelledby="dashboard-home-title">
@@ -53,30 +43,6 @@ export function DashboardHome({
         <p className="agent-eyebrow">YOUR CREATIVE WORKSPACE</p>
         <h1 id="dashboard-home-title">INFINITY CODERS AI</h1>
         <p>Choose a workspace to get started. Your tools are all in one place.</p>
-      </div>
-      <div className="dashboard-home-account-actions" aria-label="Account actions">
-        {isSignedIn ? (
-          <button className="dashboard-home-account-action" type="button" onClick={onSignOut} disabled={signingOut}>
-            <LogOut aria-hidden="true" size={18} />
-            <span>{signingOut ? 'Logging out…' : 'LogOut'}</span>
-          </button>
-        ) : (
-          <a className="dashboard-home-account-action" href="/login?section=register">
-            <LogIn aria-hidden="true" size={18} />
-            <span>Login</span>
-          </a>
-        )}
-        {isAdmin ? (
-          <a className="dashboard-home-account-action" href="/admin">
-            <ShieldCheck aria-hidden="true" size={18} />
-            <span>Admin console</span>
-          </a>
-        ) : !isSignedIn ? (
-          <a className="dashboard-home-account-action" href="/admin/login">
-            <ShieldCheck aria-hidden="true" size={18} />
-            <span>Administrator sign in</span>
-          </a>
-        ) : null}
       </div>
       <div className="dashboard-home-grid" aria-label="Workspace options">
         {homeOptions.map(({ id, title, description, icon: Icon }) => (
@@ -90,6 +56,10 @@ export function DashboardHome({
           </button>
         ))}
       </div>
+      <footer className="dashboard-home-footer">
+        <p>A thoughtful space for your next opportunity.</p>
+        <LegalPolicyLinks />
+      </footer>
     </section>
   )
 }
