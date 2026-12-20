@@ -2,7 +2,9 @@
 
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import Image from 'next/image'
+import Link from 'next/link'
 import { getResumeFileExtension, supportedResumeExtensions } from '@/lib/resume-file-types'
+import { ADMIN_EMAIL } from '@/lib/auth/admin-policy'
 import { createAppAuthClient } from '@/lib/auth/client'
 import { ChatbotAgent, type ChatbotDashboardRequest } from '@/components/chatbot-agent'
 import { DashboardSidebar, type DashboardOption } from '@/components/dashboard-sidebar'
@@ -32,6 +34,7 @@ import {
   LogOut,
   PanelLeft,
   Plus,
+  ShieldCheck,
   X,
 } from 'lucide-react'
 
@@ -549,6 +552,8 @@ export function AgentWorkspace({ authBaseUrl }: { authBaseUrl?: string }) {
   }
 
   const candidateRole = (candidate as { role?: string } | null | undefined)?.role
+  const accountProfile = accountProfileData?.profile
+  const isAdminAccount = Boolean(accountProfile && accountProfile.isAdmin && accountProfile.email.trim().toLowerCase() === ADMIN_EMAIL)
   const candidateName = candidateRole === 'admin'
     ? 'INFINITY CODERS'
     : candidate?.name?.trim() || candidate?.email?.split('@')[0] || 'Candidate'
@@ -565,7 +570,7 @@ export function AgentWorkspace({ authBaseUrl }: { authBaseUrl?: string }) {
       <DashboardSidebar
         isOpen={mobileMenu}
         isSignedIn={Boolean(candidate)}
-        isAdmin={accountProfileData?.profile.isAdmin}
+        isAdmin={isAdminAccount}
         selectedOption={selectedDashboardOption}
         userName={candidate ? candidateName : isCheckingSession ? 'Checking account…' : 'Candidate workspace'}
         userEmail={candidate?.email || 'Private until you publish'}
@@ -594,7 +599,10 @@ export function AgentWorkspace({ authBaseUrl }: { authBaseUrl?: string }) {
             title="Home"
             onClick={() => selectDashboardOption('home')}
           ><House size={18} aria-hidden="true" /></button>
-          <div className="agent-model-select">INFINITY CODERS AI</div>
+          <div className="agent-model-select">
+            <span className="agent-model-select-full">INFINITY CODERS AI</span>
+            <span className="agent-model-select-short">INFINITY</span>
+          </div>
           <div className="agent-topbar-right"><span className="agent-status-dot" /> <span>AI workspace</span></div>
           <div className="agent-topbar-account-actions">
             {candidate && accountProfileData?.profile.isAdmin === false && (
@@ -603,7 +611,12 @@ export function AgentWorkspace({ authBaseUrl }: { authBaseUrl?: string }) {
               </button>
             )}
             {!candidate && !isCheckingSession && <a className="agent-sign-in-link" href="/login?section=register"><LogIn aria-hidden="true" size={15} /><span>Login</span></a>}
-            {candidateRole === 'admin' && <a className="agent-admin-link" href="/admin">Admin console</a>}
+            {candidate && isAdminAccount && (
+              <Link className="agent-admin-link" href="/admin" aria-label="Open Admin Console" title="Open Admin Console">
+                <ShieldCheck aria-hidden="true" size={14} />
+                <span>Admin Console</span>
+              </Link>
+            )}
             {candidate && (
               <button className="agent-sign-out-button" type="button" onClick={signOut} disabled={signingOut} aria-label={signingOut ? 'Signing out' : 'Sign out'}>
                 <LogOut size={14} aria-hidden="true" />
@@ -642,7 +655,7 @@ export function AgentWorkspace({ authBaseUrl }: { authBaseUrl?: string }) {
           <DashboardOptionPanel
             option={dashboardPanel}
             userId={candidate?.id}
-            isAdmin={accountProfileData?.profile.isAdmin ?? false}
+            isAdmin={isAdminAccount}
             resumeId={resumeToOpenId}
             membership={membershipData?.membership}
           />
@@ -651,7 +664,7 @@ export function AgentWorkspace({ authBaseUrl }: { authBaseUrl?: string }) {
         ) : activeAgent === 'chatbot' ? (
           <ChatbotAgent
             isSignedIn={Boolean(candidate)}
-            isAdmin={accountProfileData?.profile.isAdmin}
+            isAdmin={isAdminAccount}
             membership={membershipData?.membership}
             onMembershipRefresh={() => void refreshMembership().catch(() => undefined)}
             dashboardRequest={chatbotDashboardRequest}
