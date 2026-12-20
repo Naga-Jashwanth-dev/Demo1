@@ -3,7 +3,6 @@
 import { useState } from 'react'
 import { createAppAuthClient } from '@/lib/auth/client'
 import { Button } from '@/components/ui/button'
-import { PhoneNumberSignIn } from '@/components/phone-number-sign-in'
 
 type LoginProviderButtonsProps = {
   authBaseUrl?: string
@@ -37,6 +36,7 @@ export function LoginProviderButtons({ authBaseUrl, termsAccepted }: LoginProvid
       const result = await auth.signIn.social({
         provider,
         callbackURL: new URL('/auth/callback', window.location.origin).toString(),
+        ...(provider === 'google' ? { additionalParams: { prompt: 'select_account' } } : {}),
       })
 
       if (result.error) {
@@ -51,7 +51,6 @@ export function LoginProviderButtons({ authBaseUrl, termsAccepted }: LoginProvid
 
   return (
     <div className="login-providers" aria-describedby="login-provider-note">
-      <PhoneNumberSignIn authBaseUrl={authBaseUrl} termsAccepted={termsAccepted} />
       <Button
         className="login-provider"
         variant="outline"

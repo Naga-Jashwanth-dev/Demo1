@@ -354,7 +354,7 @@ export function EmailPasswordAuthForm({
         </div>
       )}
 
-      {mode === 'login' && !isForgotPassword && (
+      {mode === 'login' && audience !== 'admin' && !isForgotPassword && (
         <button
           className="login-register-note"
           type="button"

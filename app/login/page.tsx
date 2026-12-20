@@ -6,7 +6,13 @@ export const metadata: Metadata = {
   description: 'Sign in or create an account for the INFINITY CODERS AI.',
 }
 
-export default async function Page({ searchParams }: { searchParams: Promise<{ section?: string }> }) {
-  const { section } = await searchParams
-  return <LoginPage authBaseUrl="/api/auth" initialMode={section === 'register' ? 'register' : 'login'} />
+export default async function Page({ searchParams }: { searchParams: Promise<{ section?: string; error?: string }> }) {
+  const { section, error } = await searchParams
+  return (
+    <LoginPage
+      authBaseUrl="/api/auth"
+      initialMode={section === 'register' ? 'register' : 'login'}
+      adminAccountRejected={error === 'admin-account'}
+    />
+  )
 }

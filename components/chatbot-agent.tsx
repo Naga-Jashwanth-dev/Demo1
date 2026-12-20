@@ -213,8 +213,6 @@ export function ChatbotAgent({
     setIsStreaming(true)
     ;[fileInputRef, photoInputRef, cameraInputRef].forEach((ref) => { if (ref.current) ref.current.value = '' })
 
-    let isGeneratedOutputRequest = false
-    let shouldRestorePrompt = false
     try {
       const documentFormat = !submittedEditMessageId && (!submittedAttachment || submittedAttachment.kind === 'file')
         ? getDocumentGenerationFormat(trimmedPrompt)
@@ -224,7 +222,6 @@ export function ChatbotAgent({
         && !documentFormat
         && isImageGenerationPrompt(trimmedPrompt)
       const generateDocumentRequest = Boolean(documentFormat)
-      isGeneratedOutputRequest = generateImageRequest || generateDocumentRequest
       const response = await fetch(
         generateImageRequest ? '/api/chat/image' : generateDocumentRequest ? '/api/chat/document' : submittedEditMessageId ? '/api/chat/edit' : '/api/chat',
         {
@@ -251,7 +248,6 @@ export function ChatbotAgent({
       )
       if (!response.ok) {
         const payload = await response.json().catch(() => null)
-        shouldRestorePrompt = response.status === 401 || payload?.code === 'SESSION_UNAVAILABLE' || payload?.code === 'ACCOUNT_UNAVAILABLE'
         if (response.status === 401) {
           throw new Error('Your session could not be verified. Sign out and sign in again, then retry your message.')
         }
@@ -293,11 +289,11 @@ export function ChatbotAgent({
 
     } catch (caught) {
       const message = caught instanceof Error ? caught.message : 'The assistant could not reply. Please try again.'
-      if ((isGeneratedOutputRequest || shouldRestorePrompt) && !submittedEditMessageId) {
+      if (!submittedEditMessageId) {
         setPrompt(trimmedPrompt)
-        if (shouldRestorePrompt) setAttachment(submittedAttachment)
+        setAttachment(submittedAttachment)
         setError(`${message} Your prompt is back in the composer so you can edit or retry it.`)
-        setMessages((current) => current.filter((item) => item.id !== userMessage.id && (item.content || item.role !== 'assistant')))
+        setMessages((current) => current.filter((item) => item.id !== userMessage.id && item.id !== assistantId))
       } else if (submittedEditMessageId && message === 'This message is not available to edit.') {
         setEditingMessageId(null)
         setPrompt(trimmedPrompt)
