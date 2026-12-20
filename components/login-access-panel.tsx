@@ -78,7 +78,7 @@ export function LoginAccessPanel({ authBaseUrl, initialMode = 'login', adminOnly
           <LoginProviderButtons authBaseUrl={authBaseUrl} termsAccepted={termsAccepted} />
           <div className="login-provider-note" id="login-provider-note" role="note">
             <span className="login-note-dot" aria-hidden="true" />
-            <span>Google sign-in will ask you to choose an account. GitHub requires OAuth credentials to be configured.</span>
+            <span>Google and GitHub sign-in depend on OAuth providers configured for this workspace.</span>
           </div>
         </>
       ) : null}

@@ -1,28 +1,8 @@
 'use client'
 
 import { useEffect, useState, type FormEvent } from 'react'
-import LZString from 'lz-string'
+import { decodeAppLink, type CatalogItem, type CatalogSpec } from '@/lib/app-builder-link'
 
-type CatalogItem = {
-  id: string
-  title: string
-  category: string
-  price: number
-  rating?: string
-  badge?: string
-  imageKey?: string
-  description: string
-}
-
-type CatalogSpec = {
-  appName: string
-  actionLabel?: string
-  heroBadge?: string
-  heroTitle?: string
-  heroSubtitle?: string
-  heroImageKey?: string
-  items?: CatalogItem[]
-}
 
 const photoBaseUrl = 'https://images.pexels.com'
 const photos: Record<string, string> = {
@@ -45,8 +25,9 @@ function getPhoto(key?: string) {
 export default function PublicStatelessAppPage() {
   const [spec, setSpec] = useState<CatalogSpec | null>(null)
   const [legacyHtml, setLegacyHtml] = useState<string | null>(null)
+  const [generatedHtml, setGeneratedHtml] = useState<{ appName: string; html: string } | null>(null)
   const [error, setError] = useState(false)
-  const [items, setItems] = useState<CatalogItem[]>([])
+  const [items, setItems] = useState<CatalogSpec['items']>([])
   const [cart, setCart] = useState<Array<{ id: string; qty: number }>>([])
   const [logs, setLogs] = useState<string[]>([])
   const [tab, setTab] = useState<'Home' | 'Explore'>('Home')
@@ -62,27 +43,27 @@ export default function PublicStatelessAppPage() {
       return
     }
 
-    const raw = LZString.decompressFromEncodedURIComponent(hash)
-    if (!raw) {
+    const decoded = decodeAppLink(hash)
+    if (!decoded) {
       setError(true)
       return
     }
 
-    if (!raw.trim().startsWith('{')) {
-      setLegacyHtml(raw)
+    if (decoded.type === 'legacy-html') {
+      setLegacyHtml(decoded.html)
+      return
+    }
+    if (decoded.type === 'html') {
+      setGeneratedHtml({ appName: decoded.appName, html: decoded.html })
       return
     }
 
     try {
-      const parsed = JSON.parse(raw) as CatalogSpec
-      if (!parsed || typeof parsed !== 'object' || !Array.isArray(parsed.items)) {
-        setError(true)
-        return
-      }
-      setSpec(parsed)
-      const storageKey = `ic_app_${String(parsed.appName || 'app').replace(/\W+/g, '_')}`
-      const saved = JSON.parse(localStorage.getItem(storageKey) || 'null') as { items?: CatalogItem[]; cart?: Array<{ id: string; qty: number }> } | null
-      setItems(saved?.items || parsed.items || [])
+      const catalog = decoded.spec
+      setSpec(catalog)
+      const storageKey = `ic_app_${String(catalog.appName || 'app').replace(/\W+/g, '_')}`
+      const saved = JSON.parse(localStorage.getItem(storageKey) || 'null') as { items?: CatalogSpec['items']; cart?: Array<{ id: string; qty: number }> } | null
+      setItems(saved?.items || catalog.items || [])
       setCart(saved?.cart || [])
       setLogs([`[${new Date().toLocaleTimeString()}] GET /api/items -> 200 OK`])
     } catch {
@@ -139,6 +120,7 @@ export default function PublicStatelessAppPage() {
 
   if (error) return <main className="flex min-h-screen items-center justify-center bg-slate-950 p-6 text-slate-300">Invalid app link.</main>
   if (legacyHtml) return <iframe srcDoc={legacyHtml} title="Live App" sandbox="allow-scripts allow-forms allow-popups allow-modals" className="block h-screen w-screen border-0" />
+  if (generatedHtml) return <iframe srcDoc={generatedHtml.html} title={`${generatedHtml.appName} app`} sandbox="allow-scripts allow-forms allow-popups allow-modals" referrerPolicy="no-referrer" className="block h-screen w-screen border-0" />
   if (!spec) return <main className="flex min-h-screen items-center justify-center bg-slate-950 text-slate-300">Loading INFINITY CODERS AI App…</main>
 
   const categories = ['All', ...Array.from(new Set(items.map((item) => item.category).filter(Boolean)))]
