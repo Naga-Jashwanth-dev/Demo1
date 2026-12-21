@@ -5,6 +5,7 @@ import { Check, Clock3, FileText, LoaderCircle, Plus, Save, Sparkles, Target, Tr
 import useSWR from 'swr'
 import { calculateKeywordCoverage, emptyResumeContent, resumeContentSchema, type ResumeContent } from '@/lib/resume-builder'
 import { supportedResumeExtensions } from '@/lib/resume-file-types'
+import type { MembershipSummary } from '@/lib/membership-types'
 
 type ResumeAccount = { id: string; name: string; email: string }
 type SavedResume = {
@@ -36,7 +37,8 @@ async function fetchResumes(url: string): Promise<ResumeResponse> {
   return result as ResumeResponse
 }
 
-export function ResumeBuilder({ userId, isAdmin, initialResumeId }: { userId?: string | null; isAdmin: boolean; initialResumeId?: string | null }) {
+export function ResumeBuilder({ userId, isAdmin, initialResumeId, membership }: { userId?: string | null; isAdmin: boolean; initialResumeId?: string | null; membership?: MembershipSummary | null }) {
+  const planLabel = membership?.plan.displayName ?? 'Free'
   const { data, error: historyError, isLoading: isLoadingHistory, mutate } = useSWR<ResumeResponse>(userId ? '/api/resumes' : null, fetchResumes)
   const [ownerUserId, setOwnerUserId] = useState(userId ?? '')
   const [selectedId, setSelectedId] = useState('')
@@ -284,9 +286,9 @@ export function ResumeBuilder({ userId, isAdmin, initialResumeId }: { userId?: s
       <header className="resume-builder-header">
         <div>
           <p className="resume-builder-kicker">INFINITY CODERS AI · CAREER TOOLS</p>
-          <h1 id="resume-builder-title">INFINITY CODERS – ATS Free Resume Builder</h1>
+          <h1 id="resume-builder-title">INFINITY CODERS – ATS Resume Builder</h1>
           <p>Build a professional, ATS-ready resume with a polished template and editable live preview. Your details stay in your account.</p>
-          <ul className="resume-builder-benefits" aria-label="Resume builder features"><li><Check aria-hidden="true" /> ATS-friendly</li><li><Check aria-hidden="true" /> Professional templates</li><li><Check aria-hidden="true" /> PDF & Word downloads</li><li><Check aria-hidden="true" /> Free forever</li></ul>
+          <ul className="resume-builder-benefits" aria-label="Resume builder features"><li><Check aria-hidden="true" /> ATS-friendly</li><li><Check aria-hidden="true" /> Professional templates</li><li><Check aria-hidden="true" /> PDF & Word downloads</li><li><Check aria-hidden="true" /> Saved in your account</li></ul>
         </div>
         <div className="resume-builder-hero-art" aria-hidden="true"><div className="resume-builder-art-sheet"><FileText /><i /><i /><i /></div><div className="resume-builder-art-spark"><Sparkles /></div></div>
         <div className="resume-builder-header-actions">
@@ -332,7 +334,7 @@ export function ResumeBuilder({ userId, isAdmin, initialResumeId }: { userId?: s
       <div className="resume-builder-layout">
         <div className="resume-builder-workspace">
           <form className="resume-builder-generator" onSubmit={generateResume}>
-            <div className="resume-builder-section-heading"><div><Sparkles aria-hidden="true" /><h2>Generate a first draft</h2></div><span>Free</span></div>
+            <div className="resume-builder-section-heading"><div><Sparkles aria-hidden="true" /><h2>Generate a first draft</h2></div><span aria-label={`Current plan: ${planLabel}`}>{planLabel}</span></div>
             <label className="resume-builder-field">
               <span>Upload an existing resume <small>(optional)</small></span>
               <input ref={resumeFileInputRef} type="file" accept={supportedResumeExtensions.map((extension) => `.${extension}`).join(',')} onChange={onFileChange} />
