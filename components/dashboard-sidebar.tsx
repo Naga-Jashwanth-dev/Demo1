@@ -130,7 +130,7 @@ export function DashboardSidebar({
         <div className="agent-sidebar-content">
           <div className="agent-brand-row">
             <a className="agent-brand" href="/" aria-label="INFINITY CODERS AI home">
-              <Image className="agent-brand-mark" src="/infinity-coders-logo.png" alt="" aria-hidden="true" width={48} height={48} />
+              <Image className="agent-brand-mark" src="/agent-logo.jpg" alt="" aria-hidden="true" width={48} height={48} />
               <span>INFINITY CODERS <span className="agent-brand-ai">AI</span></span>
             </a>
             <button className="agent-icon-button agent-close-menu" type="button" aria-label="Close menu" onClick={onClose}><X size={18} /></button>

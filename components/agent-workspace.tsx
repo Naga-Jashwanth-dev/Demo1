@@ -1,18 +1,22 @@
 'use client'
 
 import { useEffect, useRef, useState, type FormEvent } from 'react'
+import dynamic from 'next/dynamic'
 import Image from 'next/image'
 import Link from 'next/link'
 import { getResumeFileExtension, supportedResumeExtensions } from '@/lib/resume-file-types'
 import { ADMIN_EMAIL } from '@/lib/auth/admin-policy'
 import { createAppAuthClient } from '@/lib/auth/client'
-import { ChatbotAgent, type ChatbotDashboardRequest } from '@/components/chatbot-agent'
+import type { ChatbotDashboardRequest } from '@/components/chatbot-agent'
 import { DashboardSidebar, type DashboardOption } from '@/components/dashboard-sidebar'
-import { DashboardOptionPanel } from '@/components/dashboard-option-panel'
 import { DashboardHome } from '@/components/dashboard-home'
-import { MembershipDashboard } from '@/components/membership-dashboard'
 import { LegalPolicyLinks } from '@/components/legal-policy-page'
-import { ProfileSettingsPanel } from '@/components/profile-settings-panel'
+
+const panelLoading = () => <div className="agent-panel-loading" role="status">Loading…</div>
+const ChatbotAgent = dynamic(() => import('@/components/chatbot-agent').then((mod) => mod.ChatbotAgent), { loading: panelLoading })
+const DashboardOptionPanel = dynamic(() => import('@/components/dashboard-option-panel').then((mod) => mod.DashboardOptionPanel), { loading: panelLoading })
+const MembershipDashboard = dynamic(() => import('@/components/membership-dashboard').then((mod) => mod.MembershipDashboard), { loading: panelLoading })
+const ProfileSettingsPanel = dynamic(() => import('@/components/profile-settings-panel').then((mod) => mod.ProfileSettingsPanel), { loading: panelLoading })
 import type { MembershipResponse } from '@/lib/membership-types'
 import { isSupportedPortfolioPortraitFile, portfolioPortraitMaxBytes, portfolioPortraitSourceMaxBytes, portfolioResumeMaxBytes } from '@/lib/portfolio-upload-limits'
 import { copyTextToClipboard } from '@/lib/copy-to-clipboard'
@@ -170,7 +174,7 @@ function PortfolioGenerationScreen({ elapsedSeconds }: { elapsedSeconds: number 
   return (
     <main className="agent-generation-screen" aria-busy="true">
       <header className="agent-generation-header">
-        <Image src="/infinity-coders-logo.png" alt="" aria-hidden="true" width={36} height={36} />
+        <Image src="/agent-logo.jpg" alt="" aria-hidden="true" width={36} height={36} />
         <span>INFINITY CODERS</span>
       </header>
       <div className="agent-generation-content">
@@ -207,7 +211,7 @@ export function AgentWorkspace({ authBaseUrl }: { authBaseUrl?: string }) {
   const { data: membershipData, error: membershipError, isLoading: isLoadingMembership, mutate: refreshMembership } = useSWR<MembershipResponse>(
     candidate?.id ? '/api/membership' : null,
     fetchMembership,
-    { revalidateOnFocus: true, refreshInterval: 30_000 },
+    { revalidateOnFocus: true, refreshInterval: 60_000 },
   )
   const {
     data: portfolioHistoryData,
@@ -705,7 +709,7 @@ export function AgentWorkspace({ authBaseUrl }: { authBaseUrl?: string }) {
         ) : (
           <div className="agent-content">
             <div className="agent-greeting">
-              <Image className="agent-greeting-mark" src="/infinity-coders-logo.png" alt="" aria-hidden="true" width={86} height={86} />
+              <Image className="agent-greeting-mark" src="/agent-logo.jpg" alt="" aria-hidden="true" width={86} height={86} />
               <p className="agent-eyebrow">YOUR CAREER, CLEARLY TOLD</p>
               <h1>INFINITY CODERS AI</h1>
               <p className="agent-intro">Let&apos;s build your next opportunity. I&apos;m your portfolio partner. Upload your resume and a photo, add any direction you like, and I&apos;ll turn your experience into a polished, shareable portfolio.</p>

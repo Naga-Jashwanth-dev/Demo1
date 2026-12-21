@@ -39,7 +39,7 @@ export function DashboardHome({
   return (
     <section className="dashboard-home" aria-labelledby="dashboard-home-title">
       <div className="dashboard-home-heading">
-        <Image className="dashboard-home-mark" src="/infinity-coders-logo.png" alt="" aria-hidden="true" width={72} height={72} />
+        <Image className="dashboard-home-mark" src="/agent-logo.jpg" alt="" aria-hidden="true" width={72} height={72} loading="eager" />
         <p className="agent-eyebrow">YOUR CREATIVE WORKSPACE</p>
         <h1 id="dashboard-home-title">INFINITY CODERS AI</h1>
         <p>Choose a workspace to get started. Your tools are all in one place.</p>

@@ -8,7 +8,13 @@ import { parsePendingActionsMarker, type PendingChatAction } from '@/lib/chat-ac
 import { readAgentResponse } from '@/lib/chat-response'
 import { getDocumentGenerationFormat } from '@/lib/chat-document-intent'
 import { detectSpeechLocale, getVoicesForLocale } from '@/lib/speech-language'
+import { copyTextToClipboard } from '@/lib/copy-to-clipboard'
 import type { MembershipSummary } from '@/lib/membership-types'
+
+function createClientId() {
+  if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') return crypto.randomUUID()
+  return `msg-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`
+}
 
 type ChatMessage = {
   id: string
@@ -194,14 +200,14 @@ export function ChatbotAgent({
     if (submittedEditMessageId && editIndex < 0) return
 
     const userMessage: ChatMessage = {
-      id: crypto.randomUUID(),
+      id: createClientId(),
       role: 'user',
       content: trimmedPrompt,
       attachmentName: attachment?.name,
       attachmentKind: attachment?.kind,
     }
     const submittedAttachment = attachment
-    const assistantId = crypto.randomUUID()
+    const assistantId = createClientId()
     const nextMessages = editIndex >= 0
       ? [...messages.slice(0, editIndex), { ...messages[editIndex], content: trimmedPrompt, attachmentName: undefined, attachmentKind: undefined }, { id: assistantId, role: 'assistant' as const, content: '' }]
       : [...messages, userMessage, { id: assistantId, role: 'assistant' as const, content: '' }]
@@ -276,9 +282,21 @@ export function ChatbotAgent({
         setMessages((current) => current.map((message) => message.id === optimisticUserMessageId ? { ...message, id: savedUserMessageId } : message))
       }
 
+      let pendingAnswer = ''
+      let streamFrame = 0
+      const flushStream = () => {
+        streamFrame = 0
+        const nextContent = pendingAnswer
+        setMessages((current) => current.map((message) => message.id === assistantId ? { ...message, content: nextContent } : message))
+      }
       const answer = await readAgentResponse(response, (streamedAnswer) => {
-        setMessages((current) => current.map((message) => message.id === assistantId ? { ...message, content: streamedAnswer } : message))
+        pendingAnswer = streamedAnswer
+        if (!streamFrame) streamFrame = window.requestAnimationFrame(flushStream)
       })
+      if (streamFrame) {
+        window.cancelAnimationFrame(streamFrame)
+        streamFrame = 0
+      }
       if (!answer.trim()) throw new Error('The assistant returned an empty reply. Please try again.')
       const actionMessage = parsePendingActionsMarker(answer)
       setMessages((current) => current.map((message) => message.id === assistantId
@@ -715,13 +733,13 @@ export function ChatbotAgent({
   }
 
   async function copyMessage(message: ChatMessage) {
-    try {
-      await navigator.clipboard.writeText(messageTextForSharing(message))
-      setCopiedId(message.id)
-      window.setTimeout(() => setCopiedId(null), 1600)
-    } catch {
+    const copied = await copyTextToClipboard(messageTextForSharing(message))
+    if (!copied) {
       setError('Clipboard access is unavailable in this browser.')
+      return
     }
+    setCopiedId(message.id)
+    window.setTimeout(() => setCopiedId(null), 1600)
   }
 
   async function shareMessage(message: ChatMessage) {
@@ -770,12 +788,8 @@ export function ChatbotAgent({
 
   async function copyChatShare() {
     if (!shareUrl) return
-    try {
-      await navigator.clipboard.writeText(shareUrl)
-      setShareStatus('Link copied to clipboard.')
-    } catch {
-      setShareStatus('Clipboard access is unavailable in this browser.')
-    }
+    const copied = await copyTextToClipboard(shareUrl)
+    setShareStatus(copied ? 'Link copied to clipboard.' : 'Clipboard access is unavailable in this browser.')
   }
 
   async function revokeChatShare() {
@@ -854,7 +868,7 @@ export function ChatbotAgent({
     <section className="chatbot-view" aria-label="AI chatbot">
       <div className="chatbot-header">
         <div className="chatbot-title-group">
-          <span className="chatbot-mark"><img src="https://hebbkx1anhila5yf.public.blob.vercel-storage.com/Gradient%20Infinity%20Code%20Emblem-5Baq6sqQ4Ct92Yw38r4tn623gqZOug.png" alt="" /></span>
+          <span className="chatbot-mark"><img src="/agent-logo.jpg" alt="" loading="lazy" decoding="async" /></span>
           <div><p>INFINITY CODERS AI</p><h1>AI CHATBOT</h1></div>
         </div>
         <div className="chatbot-header-actions">
@@ -871,7 +885,7 @@ export function ChatbotAgent({
         <div className={`chatbot-thread ${messages.length ? 'has-messages' : ''}`} ref={threadRef} aria-live="polite" aria-label="Conversation">
             {!messages.length ? (
               <div className="chatbot-welcome">
-                <span className="chatbot-welcome-mark"><img src="https://hebbkx1anhila5yf.public.blob.vercel-storage.com/Gradient%20Infinity%20Code%20Emblem-5Baq6sqQ4Ct92Yw38r4tn623gqZOug.png" alt="" /></span>
+                <span className="chatbot-welcome-mark"><img src="/agent-logo.jpg" alt="" decoding="async" /></span>
                 <h2>What can I help with?</h2>
                 <div className="chatbot-starters">
                   {starters.map((starter) => (
@@ -896,7 +910,7 @@ export function ChatbotAgent({
 
                   return (
                     <article className={`chatbot-message ${message.role}`} key={message.id}>
-                      {message.role === 'assistant' && <span className="chatbot-message-avatar"><img src="https://hebbkx1anhila5yf.public.blob.vercel-storage.com/Gradient%20Infinity%20Code%20Emblem-i4mbYmZ4c7AYIE0AR2bZkARF0IVHBQ.png" alt="" /></span>}
+                      {message.role === 'assistant' && <span className="chatbot-message-avatar"><img src="/agent-logo.jpg" alt="" loading="lazy" decoding="async" /></span>}
                       <div className="chatbot-message-body">
                         {message.attachmentName && <div className="chatbot-message-attachment"><FileText aria-hidden="true" />{message.attachmentName}</div>}
                         {message.content ? message.role === 'assistant' ? <div className="chatbot-reply-markdown"><ChatbotMarkdown content={actionMessage.content} conversationId={conversationId} messageId={actionMessageId} /></div> : <p>{message.content}</p> : isStreaming && message.role === 'assistant' ? <span className="chatbot-typing" role="status">Thinking<span>.</span><span>.</span><span>.</span></span> : null}
