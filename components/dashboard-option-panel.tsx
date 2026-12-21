@@ -36,7 +36,7 @@ export function DashboardOptionPanel({
       <LegalPolicyLinks className="agent-legal-links" />
     </section>
   )
-  if (option === 'resume-builder') return <ResumeBuilder userId={userId} isAdmin={Boolean(isAdmin)} initialResumeId={resumeId} />
+  if (option === 'resume-builder') return <ResumeBuilder userId={userId} isAdmin={Boolean(isAdmin)} initialResumeId={resumeId} membership={membership} />
   if (option === 'app-builder') return <AppBuilderPanel isSignedIn={Boolean(userId)} membership={membership} />
 
   if (option === 'library') {
