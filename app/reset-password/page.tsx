@@ -22,7 +22,7 @@ export default async function ResetPasswordPage({ searchParams }: ResetPasswordP
         <Link className="login-brand" href="/" aria-label="INFINITY CODERS AI home">
           <Image
             className="login-brand-mark"
-            src="/infinity-coders-logo.png"
+            src="/agent-logo.jpg"
             alt=""
             aria-hidden="true"
             width={48}

@@ -1,9 +1,18 @@
 import { Analytics } from '@vercel/analytics/next'
 import type { Metadata, Viewport } from 'next'
+import { Noto_Sans_Telugu } from 'next/font/google'
 import { AppLoadingGate } from '@/components/app-loading-gate'
+import { AppProviders } from '@/components/app-providers'
 import { productionPortfolioOrigin } from '@/lib/portfolio-origin'
 import '../node_modules/katex/dist/katex.min.css'
 import './globals.css'
+
+const notoSansTelugu = Noto_Sans_Telugu({
+  subsets: ['latin', 'telugu'],
+  weight: ['400', '500', '600', '700'],
+  display: 'swap',
+  variable: '--font-telugu',
+})
 
 export const metadata: Metadata = {
   metadataBase: new URL(productionPortfolioOrigin),
@@ -32,7 +41,7 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="en" className="bg-background">
-      <body className="antialiased">
+      <body className={`antialiased ${notoSansTelugu.variable}`}>
         <script
           type="application/ld+json"
           dangerouslySetInnerHTML={{
@@ -58,7 +67,9 @@ export default function RootLayout({
             }),
           }}
         />
-        <AppLoadingGate>{children}</AppLoadingGate>
+        <AppProviders>
+          <AppLoadingGate>{children}</AppLoadingGate>
+        </AppProviders>
         {process.env.NODE_ENV === 'production' && <Analytics />}
       </body>
     </html>

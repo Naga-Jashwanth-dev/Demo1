@@ -4,7 +4,8 @@ import Image from 'next/image'
 import { usePathname } from 'next/navigation'
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 
-const loadingDuration = 700
+const initialLoadingDuration = 300
+const routeLoadingDuration = 180
 
 const loadingMessages = [
   'Initializing AI Agent...',
@@ -41,13 +42,11 @@ export function AppLoadingGate({ children }: { children: ReactNode }) {
     routeTimer.current = window.setTimeout(() => {
       routeTimer.current = null
       setIsReady(true)
-    }, loadingDuration)
+    }, routeLoadingDuration)
   }, [])
 
   useEffect(() => {
     let isFinished = false
-    let resourcesLoaded = document.readyState === 'complete'
-    let minimumDurationElapsed = false
     let revealFrame = 0
     let secondRevealFrame = 0
 
@@ -58,39 +57,26 @@ export function AppLoadingGate({ children }: { children: ReactNode }) {
       window.clearTimeout(minimumDurationTimer)
       window.clearTimeout(fallbackTimer)
       window.clearInterval(messageTimer)
-      window.removeEventListener('load', handleWindowLoad)
       window.removeEventListener('error', handleResourceError, true)
       revealFrame = window.requestAnimationFrame(() => {
         secondRevealFrame = window.requestAnimationFrame(() => setIsReady(true))
       })
     }
 
-    const revealWhenReady = () => {
-      if (resourcesLoaded && minimumDurationElapsed) finishLoading()
-    }
-    const handleWindowLoad = () => {
-      resourcesLoaded = true
-      revealWhenReady()
-    }
     const handleResourceError = () => setHasLoadIssue(true)
-    const minimumDurationTimer = window.setTimeout(() => {
-      minimumDurationElapsed = true
-      revealWhenReady()
-    }, loadingDuration)
-    const fallbackTimer = window.setTimeout(finishLoading, 10_000)
+    const minimumDurationTimer = window.setTimeout(finishLoading, initialLoadingDuration)
+    const fallbackTimer = window.setTimeout(finishLoading, 4_000)
     const messageTimer = window.setInterval(() => {
       setMessageIndex((currentIndex) => (currentIndex + 1) % loadingMessages.length)
     }, 1_700)
 
     window.addEventListener('error', handleResourceError, true)
-    if (!resourcesLoaded) window.addEventListener('load', handleWindowLoad, { once: true })
 
     return () => {
       isFinished = true
       window.clearTimeout(minimumDurationTimer)
       window.clearTimeout(fallbackTimer)
       window.clearInterval(messageTimer)
-      window.removeEventListener('load', handleWindowLoad)
       window.removeEventListener('error', handleResourceError, true)
       window.cancelAnimationFrame(revealFrame)
       window.cancelAnimationFrame(secondRevealFrame)
@@ -138,7 +124,7 @@ export function AppLoadingGate({ children }: { children: ReactNode }) {
           <div className="app-loading-logo-shell">
             <Image
               className="app-loading-logo"
-              src="/infinity-coders-ai-emblem.png"
+              src="/agent-logo.jpg"
               alt=""
               aria-hidden="true"
               width={240}

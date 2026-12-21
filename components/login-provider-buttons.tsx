@@ -58,7 +58,7 @@ export function LoginProviderButtons({ authBaseUrl, termsAccepted }: LoginProvid
         onClick={() => signInWith('google')}
         disabled={startingProvider !== null || !authBaseUrl || !termsAccepted}
       >
-        <img src="https://thesvg.org/icons/google/default.svg" alt="" aria-hidden="true" />
+        <img src="/google-icon.svg" alt="" aria-hidden="true" />
         <span>{startingProvider === 'google' ? 'Connecting to Google…' : 'Sign in with Google'}</span>
       </Button>
       <Button
@@ -68,7 +68,7 @@ export function LoginProviderButtons({ authBaseUrl, termsAccepted }: LoginProvid
         onClick={() => signInWith('github')}
         disabled={startingProvider !== null || !authBaseUrl || !termsAccepted}
       >
-        <img src="https://thesvg.org/icons/github/default.svg" alt="" aria-hidden="true" />
+        <img src="/github-icon.svg" alt="" aria-hidden="true" />
         <span>{startingProvider === 'github' ? 'Connecting to GitHub…' : 'Sign in with GitHub'}</span>
       </Button>
       {startingProvider && (
