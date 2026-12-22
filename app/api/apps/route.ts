@@ -113,8 +113,9 @@ export async function POST(request: Request) {
     const models = getChatGroqModels(membershipContext.isAdmin || membershipContext.membership.plan.allowAdvancedModels)
     if (!models.length) throw new Error('The app generation service is not configured.')
 
-        const models = getChatGroqModels(true)
-    if (!models.length) throw new Error('The app generation service is not configured.')
+        // KEEP ONLY THIS ONE:
+const models = getChatGroqModels(true)
+if (!models.length) throw new Error('The app generation service is not configured.')
 
     const { text } = await generateText({
       model: models[0],
