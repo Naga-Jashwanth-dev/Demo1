@@ -1,4 +1,4 @@
-import { and, desc, eq } from 'drizzle-orm'
+import { desc, eq } from 'drizzle-orm'
 import { generateText } from 'ai'
 import LZString from 'lz-string'
 import { NextResponse } from 'next/server'
@@ -25,6 +25,25 @@ const promptSchema = z.object({
   prompt: z.string().trim().min(20).max(12_000),
   title: z.string().trim().max(100).optional(),
 }).strict()
+
+const BASE_POLISH_CSS = `
+<style id="ic-base-polish">
+  *, *::before, *::after { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+    -webkit-font-smoothing: antialiased;
+    line-height: 1.5;
+  }
+  button {
+    cursor: pointer;
+    font-family: inherit;
+    transition: transform 0.12s ease, opacity 0.15s ease, background-color 0.15s ease;
+  }
+  button:active { transform: scale(0.97); }
+  input, select, textarea { font-family: inherit; }
+</style>
+`
 
 export async function GET() {
   const sessionResult = await getAuth().getSession()
@@ -98,42 +117,36 @@ export async function POST(request: Request) {
       model: models[0],
       maxOutputTokens: 8000,
       temperature: 0.65,
-      system: `You are INFINITY CODERS AI, a principal product designer and senior frontend engineer.
-Output ONLY raw, valid HTML5 starting directly with <!DOCTYPE html> and ending with </html>.
-CRITICAL FORMATTING RULES:
-- DO NOT wrap the output in JSON (no {"html": ...}).
-- DO NOT output markdown code fences (\`\`\`html).
-- DO NOT output literal \\n or \\" escape sequences—write real newlines and real HTML quotes.
+      system: `You are INFINITY CODERS AI, an elite UI/UX product designer and senior frontend engineer.
+Output ONLY raw, complete, self-contained HTML5 starting directly with <!DOCTYPE html> and ending with </html>.
 
-DESIGN & INTERACTIVITY STANDARDS (MANDATORY FOR EVERY APP):
-1. Include <script src="https://tailwindcss.com"></script> and Google Font 'Inter' in <head> so every element has crisp modern typography, spacing, shadows, and rounded corners.
-2. Center the main app cleanly in a responsive container with rich visual hierarchy, polished cards, hover transitions, and high-contrast colors tailored to the app's topic:
-   - Games (e.g. Car Racer, Snake, Arcade) -> Styled dark game arena, crisp HTML5 <canvas> with smooth 60fps requestAnimationFrame loop, keyboard (Arrow keys / WASD) + on-screen touch controls, live HUD (Score, Speed/Level, Best Score), Start/Restart overlay modal, and visual particle/road effects.
-   - Calculators / Converters -> Sleek physical device or modern glass card UI, large digital display with expression history, color-coded operator/action buttons, keyboard support, and clear grid alignment.
-   - Dashboards / Trackers / Stores -> Clean header, interactive filters, working forms/modals, live state updates saved in localStorage, and realistic domain data.
-3. Every single button, key, slider, and game control MUST work completely in vanilla JavaScript inside a <script> tag before </body>.`,
-      prompt: `Build a complete, visually stunning, user-friendly interactive web application for:\n${parsed.data.prompt}`,
+STRICT TECHNICAL & STYLING RULES (CRITICAL):
+1. NEVER use external CSS frameworks or CDN scripts (NO Tailwind classes, NO external <script src="...">, NO external <link> stylesheets). Every single style MUST be written inside an embedded <style>...</style> tag in <head>.
+2. DO NOT wrap output in JSON or markdown fences (\`\`\`html). Write real newlines and standard HTML quotes.
+3. Build a modern, commercially polished, app-store-grade interface using CSS Grid, Flexbox, CSS variables, border-radius (12px–24px), layered box-shadows, smooth hover transitions, and refined color palettes:
+   - Calculators / Utilities -> Sleek modern glass/dark card centered on viewport (max-width: 400px, min-height: 100vh flex center), large right-aligned digital display with live expression history, 4-column CSS Grid keypad with distinct colors for digits (#1e293b), operators (#3b82f6), and equals/clear, plus full physical keyboard support.
+   - Games (Car Racer, Snake, Arcade, Puzzle) -> Full-viewport dark studio arena, crisp HTML5 <canvas> with smooth 60fps animation, glowing neon/modern sprites, top HUD bar (Score, Speed/Level, Best Score), Start/Game-Over glass overlay card, and both keyboard (Arrow/WASD) + clickable touch buttons.
+   - Dashboards / Trackers / Planners / Stores -> Responsive sidebar or top navbar, summary stat cards, interactive filters/search, modal or inline add/edit forms, localStorage persistence, and realistic sample data.
+4. Every single button, input, tab, and keyboard shortcut MUST be 100% functional in vanilla JavaScript inside <script> before </body>.`,
+      prompt: `Build a complete, modern, visually polished, user-friendly interactive web application for:\n${parsed.data.prompt}`,
     })
 
-    // 1. Strip markdown fences if present
     let cleanHtml = text
       .replace(/^```html\s*/i, '')
       .replace(/^```\s*/i, '')
       .replace(/```\s*$/i, '')
       .trim()
 
-    // 2. If the model still returned JSON like {"html": "..."}, extract the html field properly
     if (cleanHtml.startsWith('{')) {
       try {
         const parsedJson = JSON.parse(cleanHtml) as { html?: string; code?: string }
         if (typeof parsedJson.html === 'string') cleanHtml = parsedJson.html
         else if (typeof parsedJson.code === 'string') cleanHtml = parsedJson.code
       } catch {
-        // Fallback if malformed JSON wrapper
+        // Ignore malformed JSON wrapper
       }
     }
 
-    // 3. Fix literal escaped \n, \t, and \" if they leaked into the raw string
     if (cleanHtml.includes('\\n') && !cleanHtml.includes('\n<!DOCTYPE')) {
       cleanHtml = cleanHtml
         .replace(/\\n/g, '\n')
@@ -145,9 +158,17 @@ DESIGN & INTERACTIVITY STANDARDS (MANDATORY FOR EVERY APP):
       throw new Error('The generated app did not contain valid HTML.')
     }
 
+    // Inject base reset & polish CSS inside <head> (or prepend) so styling never breaks
+    if (cleanHtml.includes('</head>')) {
+      cleanHtml = cleanHtml.replace('</head>', `${BASE_POLISH_CSS}\n</head>`)
+    } else {
+      cleanHtml = `${BASE_POLISH_CSS}\n${cleanHtml}`
+    }
+
     const appTitle = parsed.data.title || parsed.data.prompt.slice(0, 60).trim()
     const compressed = LZString.compressToEncodedURIComponent(cleanHtml)
-    const deploymentUrl = `https://www.infinitycoders-ai.cv/p#${compressed}`
+    const deploymentUrl = `https://infinitycoders-ai.cv{compressed}`
+
     const [saved] = await db.insert(appBuilderHistory).values({
       userId: user.id,
       title: appTitle,
