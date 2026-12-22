@@ -8,7 +8,14 @@ import { getAuth } from '@/lib/auth/server'
 import { db } from '@/lib/db'
 import { appBuilderHistory } from '@/lib/db/schema'
 import { isSameOriginRequest } from '@/lib/membership-billing'
-import { getFeatureUpgradeMessage, getMembershipContext, getUsageLimitMessage, releaseMonthlyUsage, reserveMonthlyUsage, synchronizeGeneratedAppUsage } from '@/lib/membership'
+import {
+  getFeatureUpgradeMessage,
+  getMembershipContext,
+  getUsageLimitMessage,
+  releaseMonthlyUsage,
+  reserveMonthlyUsage,
+  synchronizeGeneratedAppUsage,
+} from '@/lib/membership'
 
 export const runtime = 'nodejs'
 export const dynamic = 'force-dynamic'
@@ -18,12 +25,6 @@ const promptSchema = z.object({
   prompt: z.string().trim().min(20).max(12_000),
   title: z.string().trim().max(100).optional(),
 }).strict()
-
-const appSpecSchema = z.object({
-  appName: z.string().min(1).max(120),
-  html: z.string().min(50),
-})
-
 
 export async function GET() {
   const sessionResult = await getAuth().getSession()
@@ -65,7 +66,10 @@ export async function POST(request: Request) {
 
   const parsed = promptSchema.safeParse(await request.json().catch(() => null))
   if (!parsed.success) {
-    return NextResponse.json({ error: 'Enter an app description between 20 and 12,000 characters and a title under 100 characters.' }, { status: 400 })
+    return NextResponse.json(
+      { error: 'Enter an app description between 20 and 12,000 characters and a title under 100 characters.' },
+      { status: 400 }
+    )
   }
 
   let usageReserved = false
@@ -79,7 +83,10 @@ export async function POST(request: Request) {
       await synchronizeGeneratedAppUsage(user.id)
       const reservation = await reserveMonthlyUsage(user.id, 'app_generations', plan.monthlyAppLimit)
       if (!reservation.allowed) {
-        return NextResponse.json({ error: getUsageLimitMessage(plan.code, 'app builds', plan.monthlyAppLimit) }, { status: 429 })
+        return NextResponse.json(
+          { error: getUsageLimitMessage(plan.code, 'app builds', plan.monthlyAppLimit) },
+          { status: 429 }
+        )
       }
       usageReserved = true
     }
@@ -87,7 +94,7 @@ export async function POST(request: Request) {
     const models = getChatGroqModels(membershipContext.isAdmin || membershipContext.membership.plan.allowAdvancedModels)
     if (!models.length) throw new Error('The app generation service is not configured.')
 
-            const { text } = await generateText({
+    const { text } = await generateText({
       model: models[0],
       maxOutputTokens: 8000,
       temperature: 0.65,
@@ -140,20 +147,10 @@ DESIGN & INTERACTIVITY STANDARDS (MANDATORY FOR EVERY APP):
 
     const appTitle = parsed.data.title || parsed.data.prompt.slice(0, 60).trim()
     const compressed = LZString.compressToEncodedURIComponent(cleanHtml)
-
-
-    const start = text.indexOf('{')
-    const end = text.lastIndexOf('}')
-    const jsonText = start !== -1 && end !== -1 ? text.slice(start, end + 1) : text
-    const spec = appSpecSchema.safeParse(JSON.parse(jsonText))
-    if (!spec.success) throw new Error('The generated app did not match the expected format.')
-
-    if (parsed.data.title) spec.data.appName = parsed.data.title
-    const compressed = LZString.compressToEncodedURIComponent(JSON.stringify(spec.data))
     const deploymentUrl = `https://www.infinitycoders-ai.cv/p#${compressed}`
     const [saved] = await db.insert(appBuilderHistory).values({
       userId: user.id,
-      title: spec.data.appName,
+      title: appTitle,
       prompt: parsed.data.prompt,
       deploymentUrl,
       status: 'ready',
