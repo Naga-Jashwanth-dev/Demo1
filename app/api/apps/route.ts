@@ -167,7 +167,7 @@ STRICT TECHNICAL & STYLING RULES (CRITICAL):
 
     const appTitle = parsed.data.title || parsed.data.prompt.slice(0, 60).trim()
     const compressed = LZString.compressToEncodedURIComponent(cleanHtml)
-const deploymentUrl = 'https://infinitycoders-ai.cv' + compressed
+const deploymentUrl = 'https://infinitycoders-ai.cv/p#${compressed}'
 
     const [saved] = await db.insert(appBuilderHistory).values({
       userId: user.id,
