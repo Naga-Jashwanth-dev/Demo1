@@ -110,12 +110,8 @@ export async function POST(request: Request) {
       usageReserved = true
     }
 
-    const models = getChatGroqModels(membershipContext.isAdmin || membershipContext.membership.plan.allowAdvancedModels)
+    const models = getChatGroqModels(true)
     if (!models.length) throw new Error('The app generation service is not configured.')
-
-        // KEEP ONLY THIS ONE:
-const models = getChatGroqModels(true)
-if (!models.length) throw new Error('The app generation service is not configured.')
 
     const { text } = await generateText({
       model: models[0],
@@ -138,8 +134,8 @@ CRITICAL JAVASCRIPT EXECUTION RULES (SO BUTTONS & GAMES ALWAYS WORK):
 RICH UI & DOMAIN DATA STANDARDS:
 1. Build a complete, multi-section, app-store-grade interface using modern CSS Grid, Flexbox, CSS custom properties, smooth hover states, and clean SVG icons/emojis.
 2. Populate every app with rich, realistic domain data matching the user's exact request (never empty grids or blank placeholders):
-   - Storefronts / Marketplaces (e.g., ShopSphere) -> Top navbar with live search + cart badge, hero banner, category filter pills, 8+ rich product cards (with SVG/CSS visual artwork, ratings, prices, "Add to Cart" buttons), working slide-over Cart drawer with quantity +/- and checkout summary, plus an "+ Add Item" modal.
-   - Games (e.g., Car Racer, Arcade, Puzzle, Strategy) -> Full HTML5 <canvas> game engine with smooth 60fps requestAnimationFrame loop, player/enemy/obstacle rendering, collision detection, live Score/Speed/Lives HUD, working Start & Restart buttons via addEventListener, and both Arrow/WASD keyboard + clickable on-screen controls.
+   - Storefronts / Marketplaces -> Top navbar with live search + cart badge, hero banner, category filter pills, 8+ rich product cards (with SVG/CSS visual artwork, ratings, prices, "Add to Cart" buttons), working slide-over Cart drawer with quantity +/- and checkout summary, plus an "+ Add Item" modal.
+   - Games -> Full HTML5 <canvas> game engine with smooth 60fps requestAnimationFrame loop, player/enemy/obstacle rendering, collision detection, live Score/Speed/Lives HUD, working Start & Restart buttons via addEventListener, and both Arrow/WASD keyboard + clickable on-screen controls.
    - Dashboards / Trackers / Custom Tools / New App Ideas -> Summary KPI cards, interactive SVG charts or visual meters, working CRUD forms (create, filter, edit, delete items persisted in localStorage), tabs/views, and real-time calculations.
 3. Every single button, tab, search bar, filter, form, and canvas animation MUST actually work.`,
       prompt: `Build a complete, deeply functional, richly populated, visually stunning web application following every detail of the user's instructions:\n${parsed.data.prompt}`,
@@ -172,7 +168,6 @@ RICH UI & DOMAIN DATA STANDARDS:
       throw new Error('The generated app did not contain valid HTML.')
     }
 
-    // Inject base reset & polish CSS inside <head> (or prepend) so styling never breaks
     if (cleanHtml.includes('</head>')) {
       cleanHtml = cleanHtml.replace('</head>', `${BASE_POLISH_CSS}\n</head>`)
     } else {
@@ -181,7 +176,7 @@ RICH UI & DOMAIN DATA STANDARDS:
 
     const appTitle = parsed.data.title || parsed.data.prompt.slice(0, 60).trim()
     const compressed = LZString.compressToEncodedURIComponent(cleanHtml)
-const deploymentUrl = 'https://www.infinitycoders-ai.cv/p#' + compressed
+    const deploymentUrl = 'https://infinitycoders-ai.cv' + compressed
 
     const [saved] = await db.insert(appBuilderHistory).values({
       userId: user.id,
