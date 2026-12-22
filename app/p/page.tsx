@@ -118,8 +118,18 @@ export default function PublicStatelessAppPage() {
     notify('Saved to your app')
   }
 
-  if (error) return <main className="flex min-h-screen items-center justify-center bg-slate-950 p-6 text-slate-300">Invalid app link.</main>
-  if (legacyHtml) return <iframe srcDoc={legacyHtml} title="Live App" sandbox="allow-scripts allow-forms allow-popups allow-modals" className="block h-screen w-screen border-0" />
+  if (error) return <main className="flex min-h-screen items-center justify-center bg-slate-950 p-6 text-slate-300">Invalid app link.</main>  
+    if (legacyHtml) {
+    return (
+      <iframe
+        srcDoc={legacyHtml}
+        title="Live App"
+        sandbox="allow-scripts allow-forms allow-popups allow-modals allow-same-origin"
+        className="block h-screen w-screen border-0"
+      />
+    )
+  }
+
   if (generatedHtml) return <iframe srcDoc={generatedHtml.html} title={`${generatedHtml.appName} app`} sandbox="allow-scripts allow-forms allow-popups allow-modals" referrerPolicy="no-referrer" className="block h-screen w-screen border-0" />
   if (!spec) return <main className="flex min-h-screen items-center justify-center bg-slate-950 text-slate-300">Loading INFINITY CODERS AI App…</main>
 
