@@ -87,27 +87,60 @@ export async function POST(request: Request) {
     const models = getChatGroqModels(membershipContext.isAdmin || membershipContext.membership.plan.allowAdvancedModels)
     if (!models.length) throw new Error('The app generation service is not configured.')
 
-        const { text } = await generateText({
+            const { text } = await generateText({
       model: models[0],
       maxOutputTokens: 8000,
-      temperature: 0.75,
-      system: `You are INFINITY CODERS AI, an elite UI/UX designer and full-stack frontend engineer.
-Return ONLY a valid JSON object (no markdown fences, no commentary) with two keys: "appName" and "html".
-Inside "html", write a complete, standalone, single-file HTML5 document (<!DOCTYPE html>...) with embedded <style> and <script> that builds the EXACT interactive web application requested by the user.
+      temperature: 0.65,
+      system: `You are INFINITY CODERS AI, a principal product designer and senior frontend engineer.
+Output ONLY raw, valid HTML5 starting directly with <!DOCTYPE html> and ending with </html>.
+CRITICAL FORMATTING RULES:
+- DO NOT wrap the output in JSON (no {"html": ...}).
+- DO NOT output markdown code fences (\`\`\`html).
+- DO NOT output literal \\n or \\" escape sequences—write real newlines and real HTML quotes.
 
-CRITICAL DESIGN & FUNCTIONALITY RULES:
-1. NEVER use a generic e-commerce or identical dark SaaS template unless the user specifically asks for one.
-2. Match the layout, color palette, typography, and UX to the user's exact request:
-   - Games / Quizzes -> playable game canvas/board, live score, timer, levels, restart button, visual feedback.
-   - Calculators / Converters / Tools -> real mathematical formulas, instant live inputs/sliders, history log, copy buttons.
-   - Dashboards / Trackers -> interactive charts (using SVG or Canvas), filters, add/edit/delete data persisted in localStorage, light or dark editorial styling.
-   - Portfolios / Landing Pages / Blogs -> custom hero sections, smooth navigation, interactive modals/galleries, distinct color themes (warm cream, crisp light, vibrant neo-brutalist, glassmorphism, etc.).
-   - Storefronts / Booking Apps -> category filters, working cart/booking drawer, dynamic totals.
-3. Every button, tab, form, filter, and interactive control MUST actually work with vanilla JavaScript—no dead buttons or "Coming soon" placeholders.
-4. Make it 100% responsive on mobile and desktop with polished spacing and clean inline SVG icons.
-5. Ensure valid JSON escaping inside the "html" string.`,
-      prompt: `Build a unique, fully interactive web application for this user requirement:\n${parsed.data.prompt}`,
+DESIGN & INTERACTIVITY STANDARDS (MANDATORY FOR EVERY APP):
+1. Include <script src="https://tailwindcss.com"></script> and Google Font 'Inter' in <head> so every element has crisp modern typography, spacing, shadows, and rounded corners.
+2. Center the main app cleanly in a responsive container with rich visual hierarchy, polished cards, hover transitions, and high-contrast colors tailored to the app's topic:
+   - Games (e.g. Car Racer, Snake, Arcade) -> Styled dark game arena, crisp HTML5 <canvas> with smooth 60fps requestAnimationFrame loop, keyboard (Arrow keys / WASD) + on-screen touch controls, live HUD (Score, Speed/Level, Best Score), Start/Restart overlay modal, and visual particle/road effects.
+   - Calculators / Converters -> Sleek physical device or modern glass card UI, large digital display with expression history, color-coded operator/action buttons, keyboard support, and clear grid alignment.
+   - Dashboards / Trackers / Stores -> Clean header, interactive filters, working forms/modals, live state updates saved in localStorage, and realistic domain data.
+3. Every single button, key, slider, and game control MUST work completely in vanilla JavaScript inside a <script> tag before </body>.`,
+      prompt: `Build a complete, visually stunning, user-friendly interactive web application for:\n${parsed.data.prompt}`,
     })
+
+    // 1. Strip markdown fences if present
+    let cleanHtml = text
+      .replace(/^```html\s*/i, '')
+      .replace(/^```\s*/i, '')
+      .replace(/```\s*$/i, '')
+      .trim()
+
+    // 2. If the model still returned JSON like {"html": "..."}, extract the html field properly
+    if (cleanHtml.startsWith('{')) {
+      try {
+        const parsedJson = JSON.parse(cleanHtml) as { html?: string; code?: string }
+        if (typeof parsedJson.html === 'string') cleanHtml = parsedJson.html
+        else if (typeof parsedJson.code === 'string') cleanHtml = parsedJson.code
+      } catch {
+        // Fallback if malformed JSON wrapper
+      }
+    }
+
+    // 3. Fix literal escaped \n, \t, and \" if they leaked into the raw string
+    if (cleanHtml.includes('\\n') && !cleanHtml.includes('\n<!DOCTYPE')) {
+      cleanHtml = cleanHtml
+        .replace(/\\n/g, '\n')
+        .replace(/\\t/g, '\t')
+        .replace(/\\"/g, '"')
+    }
+
+    if (!cleanHtml.includes('<')) {
+      throw new Error('The generated app did not contain valid HTML.')
+    }
+
+    const appTitle = parsed.data.title || parsed.data.prompt.slice(0, 60).trim()
+    const compressed = LZString.compressToEncodedURIComponent(cleanHtml)
+
 
     const start = text.indexOf('{')
     const end = text.lastIndexOf('}')
