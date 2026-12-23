@@ -21,10 +21,10 @@ export const metadata: Metadata = {
   openGraph: {
     siteName: 'Infinity Coders',
   },
-  generator: 'v0.app',
-  icons: {
+    icons: {
     icon: '/agent-logo-circular.png',
-    apple: '/apple-icon.png',
+    shortcut: '/agent-logo-circular.png',
+    apple: '/agent-logo-circular.png',
   },
 }
 
