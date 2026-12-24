@@ -2,7 +2,7 @@
 
 import { useMemo, useState } from 'react'
 import useSWR from 'swr'
-import { ArrowUpRight, ExternalLink, LoaderCircle, RotateCcw, Search, ShieldCheck, SquareX, Trash2, RefreshCw } from 'lucide-react'
+import { ArrowUpRight, ExternalLink, LoaderCircle, Search, ShieldCheck, SquareX, Trash2, RefreshCw } from 'lucide-react'
 
 type AdminApp = {
   id: string
@@ -137,7 +137,6 @@ export function AdminAppManagement({ embedded = false, searchQuery = '' }: { emb
                     <button type="button" className="admin-quiet-button" onClick={() => void operate(app, 'refresh')} disabled={isPending}><RefreshCw aria-hidden="true" /> Check status</button>
                     <button type="button" className="admin-quiet-button" onClick={() => void operate(app, 'cancel')} disabled={isPending}><SquareX aria-hidden="true" /> Cancel</button>
                   </>}
-                  {app.status === 'failed' && <button type="button" className="admin-quiet-button" onClick={() => void operate(app, 'retry')} disabled={isPending}><RotateCcw aria-hidden="true" /> Retry build</button>}
                   {app.deploymentId && <button type="button" className="admin-quiet-button" onClick={() => void operate(app, 'remove-deployment')} disabled={isPending}><ExternalLink aria-hidden="true" /> Remove deployment</button>}
                   <button type="button" className="admin-delete-button" onClick={() => void operate(app, 'delete')} disabled={isPending}><Trash2 aria-hidden="true" /> Delete</button>
                   {isPending && <LoaderCircle aria-label="Operation in progress" className="agent-spin" size={16} />}

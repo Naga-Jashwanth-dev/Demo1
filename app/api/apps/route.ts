@@ -2,7 +2,7 @@ import { desc, eq } from 'drizzle-orm'
 import { NextResponse } from 'next/server'
 import { z } from 'zod'
 import { buildPublicAppUrl } from '@/lib/app-builder-html'
-import { generateProfessionalAppHtml } from '@/lib/app-builder-generator'
+import { APP_GENERATOR_CONFIGURATION_ERROR, generateProfessionalAppHtml, getAppHtmlModels } from '@/lib/app-builder-generator'
 import { getAuth } from '@/lib/auth/server'
 import { db } from '@/lib/db'
 import { appBuilderHistory } from '@/lib/db/schema'
@@ -69,6 +69,10 @@ export async function POST(request: Request) {
       { error: 'Enter an app description between 20 and 12,000 characters and a title under 100 characters.' },
       { status: 400 }
     )
+  }
+
+  if (!getAppHtmlModels().length) {
+    return NextResponse.json({ error: APP_GENERATOR_CONFIGURATION_ERROR }, { status: 503 })
   }
 
   let usageReserved = false
