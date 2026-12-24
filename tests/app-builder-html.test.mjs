@@ -2,12 +2,15 @@ import assert from 'node:assert/strict'
 import test from 'node:test'
 import {
   APP_HTML_SYSTEM_PROMPT,
+  APP_IMAGE_LIBRARY,
   buildAppHtmlPrompt,
   buildPublicAppUrl,
   cleanGeneratedHtml,
   injectAppRuntime,
   isCompleteHtmlDocument,
+  normalizeGeneratedAppImages,
   prepareGeneratedAppHtml,
+  resolveAppLibraryImage,
   sealGeneratedHtml,
 } from '../lib/app-builder-html.ts'
 import { decodeAppLink } from '../lib/app-builder-link.ts'
@@ -29,6 +32,34 @@ test('covers every app category with professional UI expectations', () => {
   assert.match(APP_HTML_SYSTEM_PROMPT, /NEVER use inline event attributes/i)
   assert.match(APP_HTML_SYSTEM_PROMPT, /\/script><\/body><\/html>/)
   assert.match(buildAppHtmlPrompt('Build a travel planner'), /Build a travel planner/)
+})
+
+test('ships a curated photo library inside the generation prompt', () => {
+  assert.ok(APP_IMAGE_LIBRARY.length >= 40)
+  for (const image of APP_IMAGE_LIBRARY) {
+    assert.ok(image.path.startsWith('/app-builder-images/'))
+    assert.ok(image.tags.length > 0)
+  }
+  assert.match(APP_HTML_SYSTEM_PROMPT, /REAL IMAGES ARE MANDATORY/i)
+  assert.match(APP_HTML_SYSTEM_PROMPT, /\/app-builder-images\/product-headphones\.webp/)
+  assert.match(APP_HTML_SYSTEM_PROMPT, /\/app-builder-images\/food-pizza\.webp/)
+})
+
+test('resolves image hints to real library photos', () => {
+  assert.equal(resolveAppLibraryImage('/app-builder-images/food-pizza.webp'), '/app-builder-images/food-pizza.webp')
+  assert.equal(resolveAppLibraryImage('https://cdn.example.com/wireless-headphones.jpg'), '/app-builder-images/product-headphones.webp')
+  assert.equal(resolveAppLibraryImage('food-sushi'), '/app-builder-images/food-sushi.webp')
+  assert.match(resolveAppLibraryImage('user-profile-photo'), /\/app-builder-images\/avatar-[1-6]\.webp$/)
+  assert.ok(APP_IMAGE_LIBRARY.some((image) => image.path === resolveAppLibraryImage('something-totally-unknown-xyz')))
+})
+
+test('rewrites foreign and invented image sources to library photos', () => {
+  const html = '<!DOCTYPE html><html><head><style>.hero{background-image:url("https://images.unsplash.com/random.jpg")}</style></head><body><img src="https://cdn.example.com/gaming-keyboard.png" alt="Mechanical keyboard"><img src="/app-builder-images/travel-beach.webp" alt="Beach"><img src="data:image/png;base64,AAA" alt="Dot"></body></html>'
+  const normalized = normalizeGeneratedAppImages(html)
+  assert.match(normalized, /<img src="\/app-builder-images\/product-keyboard\.webp" alt="Mechanical keyboard">/)
+  assert.match(normalized, /<img src="\/app-builder-images\/travel-beach\.webp" alt="Beach">/)
+  assert.match(normalized, /src="data:image\/png;base64,AAA"/)
+  assert.match(normalized, /background-image:url\("\/app-builder-images\/[a-z0-9-]+\.webp"\)/)
 })
 
 test('cleans fenced, prose-wrapped, and JSON-wrapped model output', () => {
