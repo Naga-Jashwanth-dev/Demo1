@@ -8,6 +8,7 @@ type PortfolioTemplatePickerProps = {
   selectedSlug: string
   onSelect: (slug: string) => void
   onUpgrade: () => void
+  onRetry?: () => void
   disabled?: boolean
   isLoading?: boolean
   loadError?: boolean
@@ -19,6 +20,7 @@ export function PortfolioTemplatePicker({
   selectedSlug,
   onSelect,
   onUpgrade,
+  onRetry,
   disabled = false,
   isLoading = false,
   loadError = false,
@@ -31,7 +33,10 @@ export function PortfolioTemplatePicker({
         <span>{highlightRequired ? 'Select a template to generate your portfolio.' : 'Pick the style for this generated portfolio.'}</span>
       </div>
       {loadError ? (
-        <p className="builder-template-desc" role="alert">Portfolio templates could not be loaded right now. Refresh the page to try again.</p>
+        <div className="builder-template-load-error" role="alert">
+          <p className="builder-template-desc">Portfolio templates could not be loaded right now. Try again or refresh the page.</p>
+          {onRetry && <button type="button" className="builder-template-retry" onClick={onRetry}>Try again</button>}
+        </div>
       ) : isLoading ? (
         <p className="builder-template-desc" role="status">Loading portfolio templates…</p>
       ) : (
