@@ -1,9 +1,9 @@
 import { bigint, boolean, date, index, integer, jsonb, numeric, pgSchema, pgTable, primaryKey, text, timestamp, uniqueIndex, uuid } from 'drizzle-orm/pg-core'
 import type { ResumeContent } from '@/lib/resume-builder'
+import type { PortfolioHighlight as Highlight } from '@/lib/portfolio-edit'
 
 type Experience = { role: string; company: string; dates: string; description: string }
 type Education = { degree: string; school: string; dates: string }
-type Highlight = { title: string; evidence: string; kind?: 'highlight' | 'resume-section' | 'resume-source' | 'contact' }
 
 const neonAuthSchema = pgSchema('neon_auth')
 

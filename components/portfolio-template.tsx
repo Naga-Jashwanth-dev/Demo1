@@ -2,6 +2,9 @@ import type { CSSProperties } from 'react'
 import type { InferSelectModel } from 'drizzle-orm'
 import type { portfolios } from '@/lib/db/schema'
 import { LegalPolicyLinks } from '@/components/legal-policy-page'
+import { PortfolioEditLauncher } from '@/components/portfolio-edit-launcher'
+import { getPortfolioCertificateTypeLabel } from '@/lib/portfolio-certificates'
+import { isCertificationResumeSection } from '@/lib/portfolio-edit'
 
 type Portfolio = InferSelectModel<typeof portfolios>
 
@@ -33,7 +36,9 @@ export function PortfolioTemplate({ profile }: { profile: Portfolio }) {
   const skills = profile.skills.map((skill) => skill.trim()).filter(Boolean)
   const education = profile.education.filter((item) => [item.degree, item.school, item.dates].some((value) => value.trim()))
   const highlights = entries.filter((item) => (!item.kind || item.kind === 'highlight') && item.evidence.trim())
-  const resumeSections = entries.filter((item) => item.kind === 'resume-section' && item.evidence.trim())
+  const certifications = entries.filter((item) => item.kind === 'certification' && item.title.trim())
+  const resumeSections = entries.filter((item) => item.kind === 'resume-section' && item.evidence.trim()
+    && !(certifications.length > 0 && isCertificationResumeSection(item)))
 
   const portfolioStyle = { '--portfolio-accent': profile.themeColor } as CSSProperties
 
@@ -41,7 +46,10 @@ export function PortfolioTemplate({ profile }: { profile: Portfolio }) {
     <main className="portfolio-site" style={portfolioStyle}>
       <header className="portfolio-topbar">
         <a className="portfolio-brand" href="/">INFINITY CODERS <span>AI</span></a>
-        <span className="portfolio-public"><i aria-hidden="true" /> CANDIDATE PORTFOLIO</span>
+        <div className="portfolio-topbar-actions">
+          <span className="portfolio-public"><i aria-hidden="true" /> CANDIDATE PORTFOLIO</span>
+          {profile.ownerUserId && <PortfolioEditLauncher portfolioId={profile.id} />}
+        </div>
       </header>
 
       <section className="portfolio-hero" aria-labelledby="portfolio-name">
@@ -136,6 +144,48 @@ export function PortfolioTemplate({ profile }: { profile: Portfolio }) {
                 <div><h3>{item.degree || item.school || item.dates}</h3>{item.degree && item.school && <p>{item.school}</p>}</div>{item.dates && <span>{item.dates}</span>}
               </article>
             ))}
+          </div>
+        </section>
+      )}
+
+      {certifications.length > 0 && (
+        <section className="portfolio-section" id="portfolio-certifications" aria-labelledby="portfolio-certifications-title">
+          <div className="portfolio-section-heading"><p>05 / CREDENTIALS</p><h2 id="portfolio-certifications-title">Certifications</h2></div>
+          <div className="portfolio-section-body portfolio-certifications">
+            {certifications.map((item, index) => {
+              const details = [item.issuer?.trim(), item.issueDate?.trim()].filter(Boolean).join(' · ')
+              const hasDocument = Boolean(item.certificateId && item.filePath)
+              const typeLabel = getPortfolioCertificateTypeLabel(item.fileType)
+              const key = item.certificateId || `${item.title}-${index}`
+              if (hasDocument) {
+                return (
+                  <a
+                    className="portfolio-certification"
+                    key={key}
+                    href={`/api/portfolio-certificate/${encodeURIComponent(profile.slug)}/${encodeURIComponent(item.certificateId as string)}`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    aria-label={`Open certificate document for ${item.title || 'certification'} (${typeLabel})`}
+                  >
+                    <div className="portfolio-certification-copy">
+                      <h3>{item.title || 'Certification'}</h3>
+                      {details && <p>{details}</p>}
+                      {item.fileName && <p className="portfolio-certification-filename">{item.fileName}</p>}
+                    </div>
+                    <span className="portfolio-certification-file">{typeLabel} · Open</span>
+                  </a>
+                )
+              }
+              return (
+                <article className="portfolio-certification" key={key}>
+                  <div className="portfolio-certification-copy">
+                    <h3>{item.title || 'Certification'}</h3>
+                    {details && <p>{details}</p>}
+                  </div>
+                  <span className="portfolio-certification-missing">Document not uploaded</span>
+                </article>
+              )
+            })}
           </div>
         </section>
       )}

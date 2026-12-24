@@ -1,0 +1,214 @@
+export type PortfolioHighlightKind = 'highlight' | 'resume-section' | 'resume-source' | 'contact' | 'certification'
+
+export type PortfolioHighlight = {
+  title: string
+  evidence: string
+  kind?: PortfolioHighlightKind
+  certificateId?: string
+  issuer?: string
+  issueDate?: string
+  filePath?: string
+  fileName?: string
+  fileType?: string
+  fileSize?: number
+}
+
+export type EditableContact = { label: string; value: string }
+export type EditableExperience = { role: string; company: string; dates: string; description: string }
+export type EditableEducation = { degree: string; school: string; dates: string }
+export type EditableHighlight = { title: string; evidence: string }
+export type EditableResumeSection = { title: string; entries: string[] }
+
+export type EditableCertification = {
+  certificateId: string
+  title: string
+  issuer: string
+  issueDate: string
+  filePath?: string
+  fileName?: string
+  fileType?: string
+  fileSize?: number
+}
+
+export type EditablePortfolio = {
+  id: string
+  slug: string
+  name: string
+  title: string
+  location: string
+  summary: string
+  themeColor: string
+  contacts: EditableContact[]
+  experience: EditableExperience[]
+  education: EditableEducation[]
+  skills: string[]
+  highlights: EditableHighlight[]
+  resumeSections: EditableResumeSection[]
+  certifications: EditableCertification[]
+  certificationsFromResume: boolean
+  published: boolean
+}
+
+const uuidPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
+const certificationSectionPattern = /^\s*(?:professional\s+|technical\s+)?certifications?\b/i
+
+export function isPortfolioUuid(value: unknown): value is string {
+  return typeof value === 'string' && uuidPattern.test(value)
+}
+
+export function createPortfolioCertificateId() {
+  return globalThis.crypto.randomUUID()
+}
+
+export function isCertificationSectionTitle(title: string) {
+  return certificationSectionPattern.test(title.trim())
+}
+
+export function isCertificationResumeSection(section: { title: string }) {
+  return isCertificationSectionTitle(section.title)
+}
+
+export function splitResumeSectionEntries(evidence: string) {
+  return evidence.split('\n').map((entry) => entry.trim()).filter(Boolean)
+}
+
+type PortfolioRecord = {
+  id: string
+  slug: string
+  name: string
+  title: string
+  location: string | null
+  summary: string
+  themeColor: string
+  experience: EditableExperience[]
+  skills: string[]
+  education: EditableEducation[]
+  highlights: PortfolioHighlight[]
+  published: boolean
+}
+
+function toEditableCertification(entry: PortfolioHighlight): EditableCertification {
+  const hasFile = Boolean(entry.filePath && entry.fileName && entry.fileType && typeof entry.fileSize === 'number')
+  return {
+    certificateId: isPortfolioUuid(entry.certificateId) ? entry.certificateId : createPortfolioCertificateId(),
+    title: entry.title,
+    issuer: entry.issuer ?? '',
+    issueDate: entry.issueDate ?? '',
+    ...(hasFile
+      ? { filePath: entry.filePath, fileName: entry.fileName, fileType: entry.fileType, fileSize: entry.fileSize }
+      : {}),
+  }
+}
+
+export function toEditablePortfolio(source: PortfolioRecord): EditablePortfolio {
+  const entries = source.highlights ?? []
+  const contacts = entries
+    .filter((item) => item.kind === 'contact' && (item.title.trim() || item.evidence.trim()))
+    .map((item) => ({ label: item.title, value: item.evidence }))
+  const highlights = entries
+    .filter((item) => (!item.kind || item.kind === 'highlight') && (item.title.trim() || item.evidence.trim()))
+    .map((item) => ({ title: item.title, evidence: item.evidence }))
+
+  const resumeSectionsAll = entries
+    .filter((item) => item.kind === 'resume-section' && item.title.trim())
+    .map((item) => ({ title: item.title, entries: splitResumeSectionEntries(item.evidence) }))
+  const certificationSections = resumeSectionsAll.filter(isCertificationResumeSection)
+  const resumeSections = resumeSectionsAll.filter((section) => !isCertificationResumeSection(section))
+
+  const certifications = entries.filter((item) => item.kind === 'certification' && item.title.trim()).map(toEditableCertification)
+
+  let certificationsFromResume = false
+  for (const section of certificationSections) {
+    for (const entry of section.entries) {
+      const title = entry.slice(0, 180)
+      if (!title || certifications.some((certification) => certification.title.trim().toLowerCase() === title.trim().toLowerCase())) continue
+      certifications.push({ certificateId: createPortfolioCertificateId(), title, issuer: '', issueDate: '' })
+      certificationsFromResume = true
+    }
+  }
+
+  return {
+    id: source.id,
+    slug: source.slug,
+    name: source.name,
+    title: source.title,
+    location: source.location ?? '',
+    summary: source.summary,
+    themeColor: source.themeColor,
+    contacts,
+    experience: source.experience ?? [],
+    education: source.education ?? [],
+    skills: source.skills ?? [],
+    highlights,
+    resumeSections,
+    certifications: certifications.slice(0, 50),
+    certificationsFromResume,
+    published: source.published,
+  }
+}
+
+export function buildPortfolioHighlights(
+  existing: PortfolioHighlight[],
+  input: {
+    contacts: EditableContact[]
+    highlights: EditableHighlight[]
+    resumeSections: EditableResumeSection[]
+    certifications: EditableCertification[]
+  },
+): PortfolioHighlight[] {
+  const resumeSources = existing.filter((item) => item.kind === 'resume-source')
+  const next: PortfolioHighlight[] = []
+
+  for (const item of input.highlights) {
+    const title = item.title.trim()
+    const evidence = item.evidence.trim()
+    if (!title && !evidence) continue
+    next.push({ title, evidence, kind: 'highlight' })
+  }
+
+  for (const contact of input.contacts) {
+    const label = contact.label.trim()
+    const value = contact.value.trim()
+    if (!label && !value) continue
+    next.push({ title: label, evidence: value, kind: 'contact' })
+  }
+
+  for (const section of input.resumeSections) {
+    const title = section.title.trim()
+    if (!title || isCertificationSectionTitle(title)) continue
+    const entries = section.entries.map((entry) => entry.trim()).filter(Boolean)
+    if (entries.length === 0) continue
+    next.push({ title, evidence: entries.join('\n'), kind: 'resume-section' })
+  }
+
+  const usedCertificateIds = new Set<string>()
+  for (const certification of input.certifications) {
+    const title = certification.title.trim()
+    if (!title) continue
+
+    let certificateId = isPortfolioUuid(certification.certificateId) ? certification.certificateId : createPortfolioCertificateId()
+    while (usedCertificateIds.has(certificateId)) certificateId = createPortfolioCertificateId()
+    usedCertificateIds.add(certificateId)
+
+    const entry: PortfolioHighlight = {
+      title: title.slice(0, 180),
+      evidence: '',
+      kind: 'certification',
+      certificateId,
+      issuer: certification.issuer.trim().slice(0, 180),
+      issueDate: certification.issueDate.trim().slice(0, 100),
+    }
+
+    if (certification.filePath && certification.fileName && certification.fileType && typeof certification.fileSize === 'number') {
+      entry.filePath = certification.filePath
+      entry.fileName = certification.fileName
+      entry.fileType = certification.fileType
+      entry.fileSize = certification.fileSize
+    }
+
+    next.push(entry)
+  }
+
+  next.push(...resumeSources)
+  return next
+}

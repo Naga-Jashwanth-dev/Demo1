@@ -20,11 +20,11 @@ export async function headPublicProfileBlob(pathnameOrUrl: string) {
   return head(pathnameOrUrl, profileBlobStoreOptions())
 }
 
-export async function putPrivateProfileBlob(pathname: string, file: File) {
+export async function putPrivateProfileBlob(pathname: string, file: Blob, contentType = file.type) {
   return put(pathname, file, {
     access: 'private',
     addRandomSuffix: false,
-    contentType: file.type,
+    contentType,
     ...(profileBlobStoreId ? { storeId: profileBlobStoreId } : {}),
   })
 }
