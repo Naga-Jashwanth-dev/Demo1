@@ -2248,7 +2248,7 @@
 @media (max-width:760px) {
   html,body { min-height:100%; }
   body { overflow-x:hidden; -webkit-text-size-adjust:100%; }
-  .agent-shell { min-height:100svh; }
+  .agent-shell { min-height:100vh; min-height:100svh; }
   .agent-main { min-height:0; }
   .agent-sidebar { padding-top:max(18px,env(safe-area-inset-top,0px)); padding-bottom:max(12px,env(safe-area-inset-bottom,0px)); }
   .agent-topbar { min-height:calc(53px + env(safe-area-inset-top,0px)); height:auto; flex-basis:auto; padding-top:env(safe-area-inset-top,0px); }
@@ -2827,8 +2827,8 @@ a.portfolio-certification:hover { border-color:var(--portfolio-accent); backgrou
 }
 
 /* Template chooser dialog opened from the composer send button */
-.builder-template-overlay { position:fixed; inset:0; z-index:120; display:flex; align-items:center; justify-content:center; padding:20px; overflow:auto; background:rgba(12,13,17,.55); backdrop-filter:blur(3px); animation:builder-template-fade .16s ease-out; }
-.builder-template-dialog { position:relative; width:min(980px,100%); max-height:calc(100dvh - 40px); overflow:auto; padding:22px 22px 18px; border:1px solid #e1e3e7; border-radius:18px; background:#fff; box-shadow:0 30px 80px rgba(15,17,26,.28); outline:none; animation:builder-template-rise .2s ease-out; }
+.builder-template-overlay { position:fixed; inset:0; z-index:120; display:flex; align-items:center; justify-content:center; padding:20px; overflow:auto; background:rgba(12,13,17,.55); -webkit-backdrop-filter:blur(3px); backdrop-filter:blur(3px); animation:builder-template-fade .16s ease-out; }
+.builder-template-dialog { position:relative; width:min(980px,100%); max-height:calc(100vh - 40px); max-height:calc(100dvh - 40px); overflow:auto; padding:22px 22px 18px; border:1px solid #e1e3e7; border-radius:18px; background:#fff; box-shadow:0 30px 80px rgba(15,17,26,.28); outline:none; animation:builder-template-rise .2s ease-out; }
 .builder-template-dialog .builder-template-picker { margin-top:0; padding:0; border-top:0; }
 .builder-template-dialog .builder-template-grid { grid-template-columns:repeat(auto-fit,minmax(200px,1fr)); }
 .builder-template-dialog .builder-template-picker-head { padding-right:34px; margin-bottom:14px; }
@@ -2991,7 +2991,7 @@ a.portfolio-certification:hover { border-color:var(--portfolio-accent); backgrou
 }
 @media (max-width:620px) {
   .builder-template-overlay { align-items:flex-end; padding:12px; }
-  .builder-template-dialog { width:100%; max-height:calc(100dvh - 24px); padding:18px 16px 14px; border-radius:16px; }
+  .builder-template-dialog { width:100%; max-height:calc(100vh - 24px); max-height:calc(100dvh - 24px); padding:18px 16px 14px; border-radius:16px; }
   .builder-template-dialog .builder-template-preview { height:84px; }
   .builder-template-dialog-actions { flex-direction:column-reverse; align-items:stretch; }
   .builder-template-confirm,.builder-template-cancel { width:100%; }

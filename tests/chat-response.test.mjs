@@ -34,3 +34,24 @@ test('falls back to the complete response text when stream readers are unavailab
   assert.equal(answer, 'Complete response for a browser without stream readers.')
   assert.deepEqual(updates, ['Complete response for a browser without stream readers.'])
 })
+
+test('stops waiting on a stalled stream so the user can retry', async () => {
+  let cancelled = false
+  const response = {
+    body: {
+      getReader() {
+        return {
+          read: () => new Promise(() => {}),
+          cancel: async () => { cancelled = true },
+          releaseLock: () => {},
+        }
+      },
+    },
+  }
+
+  await assert.rejects(
+    () => readAgentResponse(response, () => {}, { idleTimeoutMs: 20 }),
+    /STREAM_IDLE_TIMEOUT/,
+  )
+  assert.equal(cancelled, true)
+})

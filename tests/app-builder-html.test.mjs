@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict'
+import { existsSync } from 'node:fs'
 import test from 'node:test'
 import {
   APP_HTML_SYSTEM_PROMPT,
@@ -11,6 +12,7 @@ import {
   isCompleteHtmlDocument,
   normalizeGeneratedAppImages,
   prepareGeneratedAppHtml,
+  reMatchGeneratedAppImage,
   resolveAppLibraryImage,
   sealGeneratedHtml,
 } from '../lib/app-builder-html.ts'
@@ -52,6 +54,43 @@ test('resolves image hints to real library photos', () => {
   assert.equal(resolveAppLibraryImage('food-sushi'), '/app-builder-images/food-sushi.webp')
   assert.match(resolveAppLibraryImage('user-profile-photo'), /\/app-builder-images\/avatar-[1-6]\.webp$/)
   assert.ok(APP_IMAGE_LIBRARY.some((image) => image.path === resolveAppLibraryImage('something-totally-unknown-xyz')))
+})
+
+test('matches every menu dish to its own photo', () => {
+  assert.equal(resolveAppLibraryImage('Classic Burger'), '/app-builder-images/food-burger.webp')
+  assert.equal(resolveAppLibraryImage('Cheese Fries'), '/app-builder-images/food-fries.webp')
+  assert.equal(resolveAppLibraryImage('French Fries'), '/app-builder-images/food-fries.webp')
+  assert.equal(resolveAppLibraryImage('Milkshake'), '/app-builder-images/food-milkshake.webp')
+  assert.equal(resolveAppLibraryImage('Chocolate Shake'), '/app-builder-images/food-milkshake.webp')
+  assert.equal(resolveAppLibraryImage('Onion Rings'), '/app-builder-images/food-onion-rings.webp')
+  assert.equal(resolveAppLibraryImage('Caesar Salad'), '/app-builder-images/food-salad.webp')
+  assert.equal(resolveAppLibraryImage('Chicken Wings'), '/app-builder-images/food-chicken.webp')
+  assert.equal(resolveAppLibraryImage('Margherita Pizza'), '/app-builder-images/food-pizza.webp')
+  assert.equal(resolveAppLibraryImage('Chocolate Brownie'), '/app-builder-images/food-dessert.webp')
+  assert.match(APP_HTML_SYSTEM_PROMPT, /food-onion-rings\.webp/)
+  assert.match(APP_HTML_SYSTEM_PROMPT, /food-milkshake\.webp/)
+})
+
+test('corrects a library photo attached to the wrong dish name', () => {
+  const html = '<!DOCTYPE html><html><body>'
+    + '<img src="/app-builder-images/food-burger.webp" alt="Cheese Fries">'
+    + '<img src="/app-builder-images/food-dessert.webp" alt="Milkshake">'
+    + '<img src="/app-builder-images/food-pasta.webp" alt="Onion Rings">'
+    + '<img src="/app-builder-images/food-burger.webp" alt="Classic Burger">'
+    + '</body></html>'
+  const normalized = normalizeGeneratedAppImages(html)
+  assert.match(normalized, /<img src="\/app-builder-images\/food-fries\.webp" alt="Cheese Fries">/)
+  assert.match(normalized, /<img src="\/app-builder-images\/food-milkshake\.webp" alt="Milkshake">/)
+  assert.match(normalized, /<img src="\/app-builder-images\/food-onion-rings\.webp" alt="Onion Rings">/)
+  assert.match(normalized, /<img src="\/app-builder-images\/food-burger\.webp" alt="Classic Burger">/)
+  assert.equal(reMatchGeneratedAppImage('/app-builder-images/food-burger.webp', 'Classic Burger'), '/app-builder-images/food-burger.webp')
+  assert.equal(reMatchGeneratedAppImage('/app-builder-images/food-dessert.webp', 'Burger Bliss logo'), '/app-builder-images/food-dessert.webp')
+})
+
+test('every library photo is present in the public folder', () => {
+  for (const image of APP_IMAGE_LIBRARY) {
+    assert.ok(existsSync(`public${image.path}`), `Missing photo file: ${image.path}`)
+  }
 })
 
 test('rewrites foreign and invented image sources to library photos', () => {
