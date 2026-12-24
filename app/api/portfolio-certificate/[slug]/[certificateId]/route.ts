@@ -9,7 +9,7 @@ import {
   sanitizePortfolioCertificateFileName,
 } from '@/lib/portfolio-certificates'
 import { isPortfolioUuid } from '@/lib/portfolio-edit'
-import { getPrivateProfileBlob } from '@/lib/profile-blob-storage'
+import { getPortfolioCertificateBlob } from '@/lib/profile-blob-storage'
 
 export const runtime = 'nodejs'
 export const dynamic = 'force-dynamic'
@@ -47,7 +47,7 @@ export async function GET(request: Request, { params }: RouteContext) {
       return new NextResponse('Document storage is temporarily unavailable.', { status: 503 })
     }
 
-    const result = await getPrivateProfileBlob(certificate.filePath, request.headers.get('if-none-match'))
+    const result = await getPortfolioCertificateBlob(certificate.filePath, request.headers.get('if-none-match'))
     if (!result) return new NextResponse('Not found', { status: 404 })
 
     const headers = {

@@ -9,7 +9,7 @@ import {
 } from '@/lib/portfolio-certificates'
 import { createPortfolioCertificateId } from '@/lib/portfolio-edit'
 import { getPortfolioEditAccess } from '@/lib/portfolio-edit-access'
-import { putPrivateProfileBlob } from '@/lib/profile-blob-storage'
+import { putPortfolioCertificateBlob } from '@/lib/profile-blob-storage'
 
 export const runtime = 'nodejs'
 export const dynamic = 'force-dynamic'
@@ -65,10 +65,10 @@ export async function POST(request: Request, { params }: RouteContext) {
     }
 
     const pathname = createPortfolioCertificatePath(access.userId, access.portfolio.id, mimeType)
-    let blob: Awaited<ReturnType<typeof putPrivateProfileBlob>> | undefined
+    let blob: Awaited<ReturnType<typeof putPortfolioCertificateBlob>> | undefined
     for (let attempt = 0; attempt < 3; attempt += 1) {
       try {
-        blob = await putPrivateProfileBlob(pathname, file, mimeType)
+        blob = await putPortfolioCertificateBlob(pathname, file, mimeType)
         break
       } catch (error) {
         if (attempt === 2) throw error

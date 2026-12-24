@@ -5,6 +5,7 @@ import { z } from 'zod'
 import { getAuth } from '@/lib/auth/server'
 import { db } from '@/lib/db'
 import { portfolios } from '@/lib/db/schema'
+import { getPortfolioCertifications, isCertificationResumeSection } from '@/lib/portfolio-edit'
 
 export const runtime = 'nodejs'
 export const dynamic = 'force-dynamic'
@@ -87,7 +88,10 @@ export async function GET(_request: Request, { params }: RouteContext) {
   const experience = portfolio.experience.filter((item) => [item.role, item.company, item.dates, item.description].some((value) => clean(value)))
   const skills = portfolio.skills.map(clean).filter(Boolean)
   const education = portfolio.education.filter((item) => [item.degree, item.school, item.dates].some((value) => clean(value)))
-  const sectionEntries = portfolio.highlights.filter((item) => item.kind === 'resume-section' && (clean(item.title) || clean(item.evidence)))
+  const certifications = getPortfolioCertifications(portfolio.highlights)
+  const sectionEntries = portfolio.highlights.filter((item) => item.kind === 'resume-section'
+    && (clean(item.title) || clean(item.evidence))
+    && !(certifications.length > 0 && isCertificationResumeSection(item)))
   const contactEntries = portfolio.highlights.filter((item) => item.kind === 'contact' && clean(item.title) && clean(item.evidence))
   const highlights = portfolio.highlights.filter((item) => (!item.kind || item.kind === 'highlight') && (clean(item.title) || clean(item.evidence)))
 
@@ -233,6 +237,19 @@ export async function GET(_request: Request, { params }: RouteContext) {
       const details = [clean(item.degree) ? clean(item.school) : '', clean(item.dates)].filter(Boolean).join('  /  ')
       slide.addText(heading, { x: 0.84, y, w: 10.8, h: 0.28, fontFace: 'Aptos Display', fontSize: 15, bold: true, color: ink, margin: 0, fit: 'shrink' })
       if (details) slide.addText(details, { x: 0.85, y: y + 0.37, w: 10.8, h: 0.2, fontFace: 'Aptos', fontSize: 10, color: muted, margin: 0, fit: 'shrink' })
+    })
+    addFooter(slide, page++)
+  }
+
+  for (let start = 0; start < certifications.length; start += 5) {
+    const slide = addBase()
+    addSectionHeading(slide, '05 / Credentials', 'Certifications')
+    certifications.slice(start, start + 5).forEach((item, index) => {
+      const y = 2.05 + index * 0.92
+      const details = [clean(item.issuer), clean(item.issueDate)].filter(Boolean).join('  /  ')
+      slide.addText(clean(item.title) || 'Certification', { x: 0.84, y, w: 11.1, h: 0.28, fontFace: 'Aptos Display', fontSize: 15, bold: true, color: ink, margin: 0, fit: 'shrink' })
+      if (details) slide.addText(details, { x: 0.85, y: y + 0.37, w: 11.1, h: 0.2, fontFace: 'Aptos', fontSize: 10, color: muted, margin: 0, fit: 'shrink' })
+      if (clean(item.fileName)) slide.addText(`Document: ${clean(item.fileName)}`, { x: 0.85, y: y + 0.58, w: 11.1, h: 0.16, fontFace: 'Aptos', fontSize: 9, color: accent, margin: 0, fit: 'shrink' })
     })
     addFooter(slide, page++)
   }
