@@ -29,6 +29,29 @@ export async function putPrivateProfileBlob(pathname: string, file: Blob, conten
   })
 }
 
+export async function putPortfolioCertificateBlob(pathname: string, file: Blob, contentType = file.type) {
+  try {
+    return await putPublicProfileBlob(pathname, file, contentType)
+  } catch (error) {
+    // A Blob store's access mode is fixed at creation and cannot be read from the SDK,
+    // so retry against private access when the connected store rejects public uploads.
+    console.error('Public certificate upload failed, trying private access:', {
+      name: error instanceof Error ? error.name : 'UnknownError',
+      message: error instanceof Error ? error.message.slice(0, 200) : undefined,
+    })
+    return putPrivateProfileBlob(pathname, file, contentType)
+  }
+}
+
+export async function getPortfolioCertificateBlob(pathname: string, ifNoneMatch?: string | null) {
+  try {
+    return await get(pathname, { access: 'public', ifNoneMatch: ifNoneMatch ?? undefined })
+  } catch {
+    // Stores with private access reject public reads, so fall back to the private store.
+    return getPrivateProfileBlob(pathname, ifNoneMatch)
+  }
+}
+
 export async function getPrivateProfileBlob(pathname: string, ifNoneMatch?: string | null) {
   const options = { access: 'private' as const, ifNoneMatch: ifNoneMatch ?? undefined }
 
