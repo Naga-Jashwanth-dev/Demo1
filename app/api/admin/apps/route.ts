@@ -5,7 +5,7 @@ import { getCurrentAccount } from '@/lib/auth/admin'
 import { canAccessAdmin } from '@/lib/auth/admin-policy'
 import { db } from '@/lib/db'
 import { authUsers, generatedApps } from '@/lib/db/schema'
-import { APP_BUILDER_SYSTEM_PROMPT, buildAppGenerationMessage, getAppGenerationBlocker } from '@/lib/app-builder-generation'
+import { getAppGenerationBlocker } from '@/lib/app-builder-generation'
 import { isSameOriginRequest } from '@/lib/membership-billing'
 import { makeGeneratedProjectPublic, PublicGeneratedAppAccessError } from '@/lib/public-generated-app'
 import { getGeneratedAppShareUrl } from '@/lib/portfolio-origin'
@@ -119,23 +119,10 @@ export async function PATCH(request: Request) {
     }
 
     if (parsed.data.action === 'retry') {
-      const result = await v0.chats.createAsync({
-        message: buildAppGenerationMessage(app.prompt),
-        title: app.title,
-        systemPrompt: APP_BUILDER_SYSTEM_PROMPT,
-        modelConfiguration: { modelId: 'v0-max-fast', imageGenerations: false },
-        privacy: 'unlisted',
-      })
-      if (result.error) throw result.error
-      const [updated] = await db.update(generatedApps).set({
-        v0ChatId: result.data.chatId,
-        v0MessageId: result.data.messageId,
-        deploymentId: null,
-        deploymentUrl: null,
-        status: 'generating',
-        updatedAt: new Date(),
-      }).where(eq(generatedApps.id, app.id)).returning({ id: generatedApps.id, status: generatedApps.status })
-      return NextResponse.json({ app: updated })
+      return NextResponse.json(
+        { error: 'Build retries through the v0 API are disabled so no Vercel credits are spent. Ask the member to create a new app in the App Builder.' },
+        { status: 409 }
+      )
     }
 
     if (parsed.data.action === 'cancel') {

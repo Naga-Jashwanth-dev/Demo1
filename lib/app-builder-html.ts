@@ -191,6 +191,10 @@ export function resolveAppLibraryImage(hint: string): string {
   return bestPath ?? APP_IMAGE_FALLBACK
 }
 
+function isDynamicAssetReference(value: string): boolean {
+  return /\$\{|<%|\{\{|["']\s*\+|\+\s*["']/.test(value)
+}
+
 export function normalizeGeneratedAppImages(html: string): string {
   let next = html.replace(/<img\b[^>]*>/gi, (tag) => {
     const srcMatch = tag.match(/\bsrc\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'>]+))/i)
@@ -198,6 +202,7 @@ export function normalizeGeneratedAppImages(html: string): string {
     const value = (srcMatch[1] ?? srcMatch[2] ?? srcMatch[3] ?? '').trim()
     if (!value || /^(data:|blob:)/i.test(value)) return tag
     if (APP_IMAGES_BY_PATH.has(value.split(/[?#]/)[0])) return tag
+    if (isDynamicAssetReference(value) || isDynamicAssetReference(tag)) return tag
     const altMatch = tag.match(/\balt\s*=\s*(?:"([^"]*)"|'([^']*)')/i)
     const replacement = resolveAppLibraryImage(`${value} ${altMatch?.[1] ?? altMatch?.[2] ?? ''}`)
     return tag.replace(srcMatch[0], `src="${replacement}"`)
@@ -206,6 +211,7 @@ export function normalizeGeneratedAppImages(html: string): string {
   next = next.replace(/url\(\s*(['"]?)([^'")]+)\1\s*\)/gi, (match, _quote, rawUrl) => {
     const value = String(rawUrl).trim()
     if (!value || value.startsWith('#') || /^data:/i.test(value)) return match
+    if (isDynamicAssetReference(value)) return match
     if (APP_IMAGES_BY_PATH.has(value.split(/[?#]/)[0])) return match
     return `url("${resolveAppLibraryImage(value)}")`
   })
@@ -252,6 +258,7 @@ PHOTOGRAPHY — REAL IMAGES ARE MANDATORY
 - Photo craft: wrap every <img> in a fixed-ratio frame (aspect-ratio: 4 / 3 for products, 16 / 9 or 3 / 2 for heroes and listings, 1 / 1 for avatars) with width: 100%, height: 100%, object-fit: cover, border-radius, a subtle border or shadow, loading="lazy" (except the hero), and descriptive alt text that names the subject. Interactive cards can add a gentle transform: scale(1.04) on hover.
 - Inline SVG and canvas stay in reserve for icons, logos, charts, maps, flags, and abstract art only — never as a stand-in for photographic content. Use consistent stroke-based SVG icons at 20-24px. No emojis as UI icons, no external image URLs, no hotlinking.
 - Never write "image", "photo", "img-1", "banner" or a color name as an image src or CSS filename. Every src must be one of the library paths below.
+- Match every record to its own photo by its name: headphones get the headphones photo, earbuds get the earbuds photo, a sofa gets the sofa photo — never reuse one photo across a catalog. In data-driven apps, store the exact library path on each seed record (e.g. image: "/app-builder-images/product-headphones.webp") and render it with <img src="\${item.image}" alt="\${item.name}">; never assemble image paths from product names at render time.
 
 ${APP_IMAGE_PROMPT_GUIDE}
 - Accessibility: semantic landmarks (header, nav, main, section), real buttons for actions, labeled inputs, aria-label on icon-only controls, aria-current/aria-pressed where useful, visible :focus-visible styles, Esc closes modals, adequate color contrast.
@@ -284,6 +291,14 @@ export const APP_BASE_POLISH = `<style id="${APP_BASE_POLISH_ID}">
     *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; scroll-behavior: auto !important; }
   }
 </style>`
+
+const APP_IMAGE_CLIENT_LIBRARY = JSON.stringify(
+  APP_IMAGE_LIBRARY.map((image) => [image.file, image.label, image.tags.join(' ')]),
+).replace(/</g, '\\u003c')
+
+const APP_IMAGE_CLIENT_AVATARS = JSON.stringify(
+  APP_IMAGE_LIBRARY.filter((image) => image.file.startsWith('avatar-')).map((image) => image.file),
+)
 
 export const APP_SAFE_RUNTIME = `<script id="${APP_SAFE_RUNTIME_ID}">
 (function () {
@@ -325,6 +340,199 @@ export const APP_SAFE_RUNTIME = `<script id="${APP_SAFE_RUNTIME_ID}">
       } catch (error) {}
     }
   };
+
+  var IMAGE_BASE = '/app-builder-images/';
+  var IMAGE_FALLBACK = IMAGE_BASE + 'home-desk.webp';
+  var IMAGE_LIBRARY = ${APP_IMAGE_CLIENT_LIBRARY};
+  var IMAGE_AVATARS = ${APP_IMAGE_CLIENT_AVATARS};
+  var IMAGE_BY_FILE = {};
+  var IMAGE_STOP_WORDS = { app: 1, builder: 1, image: 1, images: 1, img: 1, photo: 1, photos: 1, product: 1, products: 1, assets: 1, static: 1, webp: 1, png: 1, jpg: 1, jpeg: 1, svg: 1, https: 1, http: 1, www: 1, com: 1, cdn: 1, file: 1, files: 1, src: 1, placeholder: 1, placehold: 1, unsplash: 1, pexels: 1, picsum: 1, source: 1, external: 1, upload: 1, uploads: 1 };
+  var IMAGE_AVATAR_WORDS = ['avatar', 'profile', 'portrait', 'headshot', 'user', 'member', 'person', 'people', 'testimonial'];
+  var libraryIndex;
+  for (libraryIndex = 0; libraryIndex < IMAGE_LIBRARY.length; libraryIndex += 1) {
+    IMAGE_BY_FILE[IMAGE_LIBRARY[libraryIndex][0]] = IMAGE_LIBRARY[libraryIndex];
+  }
+
+  function libraryPath(file) {
+    return file && IMAGE_BY_FILE[file] ? IMAGE_BASE + file + '.webp' : '';
+  }
+
+  function referenceFile(value) {
+    var clean = String(value || '').split('#')[0].split('?')[0];
+    var base = clean.substring(clean.lastIndexOf('/') + 1);
+    return base.replace(/\\.[a-z0-9]+$/i, '').toLowerCase();
+  }
+
+  function imageTokens(value) {
+    var out = [];
+    var parts = String(value || '').toLowerCase().replace(/\\.[a-z0-9]{2,5}(?=$|[?#])/g, ' ').split(/[^a-z0-9]+/);
+    for (var i = 0; i < parts.length; i += 1) {
+      if (parts[i].length > 1 && !IMAGE_STOP_WORDS[parts[i]]) out.push(parts[i]);
+    }
+    return out;
+  }
+
+  function resolveImageHint(hint) {
+    var raw = String(hint || '').toLowerCase().trim();
+    if (!raw) return '';
+    var direct = libraryPath(referenceFile(raw));
+    if (direct) return direct;
+    var tokens = imageTokens(raw);
+    for (var a = 0; a < tokens.length; a += 1) {
+      if (IMAGE_AVATAR_WORDS.indexOf(tokens[a]) !== -1) {
+        if (!IMAGE_AVATARS.length) break;
+        var hash = 7;
+        for (var h = 0; h < raw.length; h += 1) {
+          hash = ((hash * 31) + raw.charCodeAt(h)) >>> 0;
+        }
+        return IMAGE_BASE + IMAGE_AVATARS[hash % IMAGE_AVATARS.length] + '.webp';
+      }
+    }
+    var bestFile = '';
+    var bestScore = 0;
+    for (var i = 0; i < IMAGE_LIBRARY.length; i += 1) {
+      var entry = IMAGE_LIBRARY[i];
+      var tags = entry[2].split(' ');
+      var labelTokens = imageTokens(entry[1]);
+      var score = 0;
+      for (var t = 0; t < tags.length; t += 1) {
+        var tag = tags[t];
+        if (tag.length <= 3) {
+          if (tokens.indexOf(tag) !== -1) score += 4;
+          continue;
+        }
+        if (raw.indexOf(tag) !== -1) {
+          score += 5;
+          continue;
+        }
+        for (var q = 0; q < tokens.length; q += 1) {
+          var token = tokens[q];
+          if (token.length >= 4 && (token.indexOf(tag) === 0 || tag.indexOf(token) === 0)) {
+            score += 4;
+            break;
+          }
+        }
+      }
+      for (var l = 0; l < tokens.length; l += 1) {
+        if (tokens[l].length >= 4 && labelTokens.indexOf(tokens[l]) !== -1) score += 3;
+      }
+      if (score > bestScore) {
+        bestScore = score;
+        bestFile = entry[0];
+      }
+    }
+    return bestFile ? IMAGE_BASE + bestFile + '.webp' : '';
+  }
+
+  function elementContext(element) {
+    var parts = [];
+    var attrs = ['alt', 'title', 'aria-label', 'data-name', 'data-title', 'data-image', 'data-img', 'data-image-key', 'data-category'];
+    for (var a = 0; a < attrs.length; a += 1) {
+      var value = element.getAttribute(attrs[a]);
+      if (value) parts.push(value);
+    }
+    if (element.tagName !== 'IMG' && element.querySelector) {
+      var ownHeading = element.querySelector('h1,h2,h3,h4,h5,h6');
+      if (ownHeading && ownHeading.textContent && ownHeading.textContent.trim()) parts.push(ownHeading.textContent.trim());
+    }
+    var node = element.parentElement;
+    for (var depth = 0; node && node.querySelectorAll && depth < 6; depth += 1) {
+      var heading = node.querySelector('h1,h2,h3,h4,h5,h6,figcaption');
+      if (heading && heading.textContent && heading.textContent.trim()) {
+        if (node.querySelectorAll('img').length <= 2) parts.push(heading.textContent.trim());
+        break;
+      }
+      node = node.parentElement;
+    }
+    return parts.join(' ');
+  }
+
+  function fixImageElement(img, duplicated) {
+    if (!img || img.tagName !== 'IMG') return;
+    var current = img.getAttribute('src') || '';
+    if (current && /^(data:|blob:)/i.test(current)) return;
+    var existing = libraryPath(referenceFile(current));
+    if (existing) {
+      var contextMatch = resolveImageHint(elementContext(img));
+      var shouldRefine = existing === IMAGE_FALLBACK || Boolean(duplicated && duplicated[existing]);
+      if (shouldRefine && contextMatch && contextMatch !== existing) {
+        if (img.hasAttribute('srcset')) img.removeAttribute('srcset');
+        img.setAttribute('src', contextMatch);
+        return;
+      }
+      if (existing !== current) {
+        if (img.hasAttribute('srcset')) img.removeAttribute('srcset');
+        img.setAttribute('src', existing);
+      }
+      return;
+    }
+    var resolved = resolveImageHint(current + ' ' + elementContext(img)) || IMAGE_FALLBACK;
+    if (resolved !== current) {
+      if (img.hasAttribute('srcset')) img.removeAttribute('srcset');
+      img.setAttribute('src', resolved);
+    }
+  }
+
+  function fixBackgroundElement(element) {
+    var style = element.getAttribute('style') || '';
+    if (style.indexOf('url(') === -1) return;
+    var updated = style.replace(/url\\(\\s*(['"]?)([^'")]+)\\1\\s*\\)/gi, function (match, quote, rawUrl) {
+      var value = String(rawUrl || '').trim();
+      if (!value || value.charAt(0) === '#' || /^data:/i.test(value)) return match;
+      var existing = libraryPath(referenceFile(value));
+      if (existing) return 'url("' + existing + '")';
+      var resolved = resolveImageHint(value + ' ' + elementContext(element)) || IMAGE_FALLBACK;
+      return 'url("' + resolved + '")';
+    });
+    if (updated !== style) element.setAttribute('style', updated);
+  }
+
+  var imageSweepTimer = 0;
+  function sweepGeneratedImages() {
+    try {
+      var images = document.querySelectorAll ? document.querySelectorAll('img') : [];
+      var counts = {};
+      for (var c = 0; c < images.length; c += 1) {
+        var currentPath = libraryPath(referenceFile(images[c].getAttribute('src') || ''));
+        if (currentPath) counts[currentPath] = (counts[currentPath] || 0) + 1;
+      }
+      for (var i = 0; i < images.length; i += 1) fixImageElement(images[i], counts);
+      var backgrounds = document.querySelectorAll ? document.querySelectorAll('[style*="url("]') : [];
+      for (var j = 0; j < backgrounds.length; j += 1) fixBackgroundElement(backgrounds[j]);
+    } catch (error) {}
+  }
+  function scheduleImageSweep() {
+    if (imageSweepTimer) return;
+    imageSweepTimer = window.setTimeout(function () {
+      imageSweepTimer = 0;
+      sweepGeneratedImages();
+    }, 40);
+  }
+  function bootImageMatching() {
+    sweepGeneratedImages();
+    window.setTimeout(sweepGeneratedImages, 120);
+    window.setTimeout(sweepGeneratedImages, 500);
+    window.setTimeout(sweepGeneratedImages, 1500);
+    if (window.MutationObserver && document.documentElement) {
+      try {
+        new MutationObserver(function (records) {
+          for (var i = 0; i < records.length; i += 1) {
+            if (records[i].addedNodes && records[i].addedNodes.length) {
+              scheduleImageSweep();
+              return;
+            }
+          }
+        }).observe(document.documentElement, { childList: true, subtree: true });
+      } catch (error) {}
+    }
+    document.addEventListener('error', function (event) {
+      var target = event.target;
+      if (target && target.tagName === 'IMG') fixImageElement(target);
+    }, true);
+    window.addEventListener('load', sweepGeneratedImages);
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', bootImageMatching);
+  else bootImageMatching();
 })();
 </script>`
 

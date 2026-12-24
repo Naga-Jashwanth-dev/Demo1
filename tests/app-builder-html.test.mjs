@@ -3,6 +3,7 @@ import test from 'node:test'
 import {
   APP_HTML_SYSTEM_PROMPT,
   APP_IMAGE_LIBRARY,
+  APP_SAFE_RUNTIME,
   buildAppHtmlPrompt,
   buildPublicAppUrl,
   cleanGeneratedHtml,
@@ -60,6 +61,33 @@ test('rewrites foreign and invented image sources to library photos', () => {
   assert.match(normalized, /<img src="\/app-builder-images\/travel-beach\.webp" alt="Beach">/)
   assert.match(normalized, /src="data:image\/png;base64,AAA"/)
   assert.match(normalized, /background-image:url\("\/app-builder-images\/[a-z0-9-]+\.webp"\)/)
+})
+
+test('leaves data-driven template image sources for the runtime matcher', () => {
+  const html = '<!DOCTYPE html><html><head><style>.hero{background-image:url("${heroPhoto}")}</style></head><body>'
+    + '<img src="${item.image}" alt="${item.name}">'
+    + '<img src="/images/${item.image}.jpg" alt="Product">'
+    + '<img src="assets/" + name + ".jpg" alt="Product">'
+    + '<img src="/images/headphones.jpg" alt="Wireless Over-Ear Headphones">'
+    + '</body></html>'
+  const normalized = normalizeGeneratedAppImages(html)
+
+  assert.match(normalized, /<img src="\$\{item\.image\}" alt="\$\{item\.name\}">/)
+  assert.match(normalized, /<img src="\/images\/\$\{item\.image\}\.jpg" alt="Product">/)
+  assert.match(normalized, /<img src="assets\/" \+ name \+ "\.jpg" alt="Product">/)
+  assert.match(normalized, /<img src="\/app-builder-images\/product-headphones\.webp" alt="Wireless Over-Ear Headphones">/)
+  assert.match(normalized, /background-image:url\("\$\{heroPhoto\}"\)/)
+})
+
+test('ships a runtime matcher that maps each rendered photo to its product name', () => {
+  const runtime = APP_SAFE_RUNTIME
+  assert.match(runtime, /window\.icStore =/)
+  assert.match(runtime, /"product-headphones","Wireless over-ear headphones"/)
+  assert.match(runtime, /home-desk\.webp/)
+  assert.match(runtime, /function resolveImageHint/)
+  assert.match(runtime, /MutationObserver/)
+  assert.match(runtime, /alt/)
+  assert.equal(runtime.match(/<\/script>/g)?.length, 1)
 })
 
 test('cleans fenced, prose-wrapped, and JSON-wrapped model output', () => {

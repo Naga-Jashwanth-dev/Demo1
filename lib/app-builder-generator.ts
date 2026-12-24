@@ -1,4 +1,4 @@
-import { gateway, generateText } from 'ai'
+import { generateText } from 'ai'
 import { getChatGroqModels } from '@/lib/ai/groq'
 import {
   APP_HTML_SYSTEM_PROMPT,
@@ -9,20 +9,22 @@ import {
   prepareGeneratedAppHtml,
 } from '@/lib/app-builder-html'
 
-type AppHtmlModel = ReturnType<typeof getChatGroqModels>[number] | ReturnType<typeof gateway>
+type AppHtmlModel = ReturnType<typeof getChatGroqModels>[number]
 
 const PRIMARY_MAX_TOKENS = 12_000
 const CONTINUATION_MAX_TOKENS = 6_000
 const TOTAL_BUDGET_MS = 50_000
 const CONTINUATION_CONTEXT_CHARS = 24_000
 
+export const APP_GENERATOR_CONFIGURATION_ERROR =
+  'App generation is not configured. Add a Groq API key (GROQ_API_KEY) to the server environment, then try again.'
+
 const CONTINUATION_INSTRUCTION = `Your previous output was cut off before the HTML document was finished. Continue from exactly where it stopped. Output only the remaining raw HTML, CSS, or JavaScript that completes the app — no markdown fences, no explanations, no repetition of earlier code. End with </script></body></html>.`
 
+// App generation runs only on the project's own Groq keys. Never fall back to
+// Vercel AI Gateway models here, which would bill the Vercel account credits.
 export function getAppHtmlModels(): AppHtmlModel[] {
-  const groqModels = getChatGroqModels(true)
-  return groqModels.length
-    ? [...groqModels, gateway('openai/gpt-oss-20b')]
-    : [gateway('openai/gpt-oss-120b'), gateway('openai/gpt-oss-20b')]
+  return getChatGroqModels(true)
 }
 
 function cleanContinuationFragment(raw: string) {
@@ -86,7 +88,7 @@ async function runModel(model: AppHtmlModel, request: string, deadline: number):
 
 export async function generateProfessionalAppHtml(request: string): Promise<string> {
   const models = getAppHtmlModels()
-  if (!models.length) throw new Error('The app generation service is not configured.')
+  if (!models.length) throw new Error(APP_GENERATOR_CONFIGURATION_ERROR)
 
   const deadline = Date.now() + TOTAL_BUDGET_MS
   let lastError: unknown
