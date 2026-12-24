@@ -26,6 +26,15 @@ export const defaultPortfolioTemplateSlug: PortfolioTemplateSlug = 'editorial'
 
 export const portfolioTemplateDefinitions: PortfolioTemplateDefinition[] = [
   {
+    slug: 'editorial',
+    name: 'Editorial',
+    tagline: 'Classic',
+    description: 'Warm, typography-led layout with a portrait hero, career timeline, and structured sections for every resume detail.',
+    layoutStyle: 'editorial',
+    availablePlans: ['FREE', 'GO', 'PRO', 'PREMIUM'],
+    enabledForNewPortfolios: true,
+  },
+  {
     slug: 'modern',
     name: 'Modern',
     tagline: 'Clean & Bright',
@@ -41,15 +50,6 @@ export const portfolioTemplateDefinitions: PortfolioTemplateDefinition[] = [
     description: 'Dark, space-themed 3D portfolio with a rotating neural core, filterable projects, searchable credentials, skills tabs, and a contact panel.',
     layoutStyle: 'modern',
     availablePlans: ['PRO', 'PREMIUM'],
-    enabledForNewPortfolios: true,
-  },
-  {
-    slug: 'editorial',
-    name: 'Editorial',
-    tagline: 'Classic',
-    description: 'Warm, typography-led layout with a portrait hero, career timeline, and structured sections for every resume detail.',
-    layoutStyle: 'editorial',
-    availablePlans: ['FREE', 'GO', 'PRO', 'PREMIUM'],
     enabledForNewPortfolios: true,
   },
 ]

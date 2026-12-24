@@ -23,12 +23,21 @@ test('resolves unknown template values to the editorial template', () => {
   assert.equal(getPortfolioTemplateDefinition('modern').name, 'Modern')
 })
 
+test('orders template choices as Classic, Clean & Bright, then 3D Interactive', () => {
+  const offerings = buildPortfolioTemplateOfferings({}, { planCode: 'PREMIUM', isAdmin: false })
+  assert.deepEqual(offerings.map((template) => [template.name, template.tagline]), [
+    ['Editorial', 'Classic'],
+    ['Modern', 'Clean & Bright'],
+    ['Neural Core', '3D Interactive'],
+  ])
+})
+
 test('locks the Modern template for Free and Neural Core for Go, unlocking each for the plans that include them', () => {
   const free = buildPortfolioTemplateOfferings({}, { planCode: 'FREE', isAdmin: false })
   assert.deepEqual(free.map((template) => [template.slug, template.available]), [
+    ['editorial', true],
     ['modern', false],
     ['neural-core', false],
-    ['editorial', true],
   ])
 
   const go = buildPortfolioTemplateOfferings({}, { planCode: 'GO', isAdmin: false })

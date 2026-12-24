@@ -119,9 +119,9 @@ CREATE TABLE IF NOT EXISTS portfolio_templates (
 );
 
 INSERT INTO portfolio_templates (slug, name, description, layout_style, available_plans, enabled_for_new_portfolios) VALUES
+  ('editorial', 'Editorial', 'Warm, typography-led layout with a portrait hero, career timeline, and structured sections for every resume detail.', 'editorial', '["FREE", "GO", "PRO", "PREMIUM"]'::jsonb, true),
   ('modern', 'Modern', 'Bright, modern layout with a sticky profile header, skill cards, filterable projects and credentials, an education timeline, and a compose-email contact panel.', 'modern', '["GO", "PRO", "PREMIUM"]'::jsonb, true),
-  ('neural-core', 'Neural Core', 'Dark, space-themed 3D portfolio with a rotating neural core, filterable projects, searchable credentials, skills tabs, and a contact panel.', 'modern', '["PRO", "PREMIUM"]'::jsonb, true),
-  ('editorial', 'Editorial', 'Warm, typography-led layout with a portrait hero, career timeline, and structured sections for every resume detail.', 'editorial', '["FREE", "GO", "PRO", "PREMIUM"]'::jsonb, true)
+  ('neural-core', 'Neural Core', 'Dark, space-themed 3D portfolio with a rotating neural core, filterable projects, searchable credentials, skills tabs, and a contact panel.', 'modern', '["PRO", "PREMIUM"]'::jsonb, true)
 ON CONFLICT DO NOTHING;
 
 CREATE TABLE IF NOT EXISTS resumes (

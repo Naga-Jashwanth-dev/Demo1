@@ -29,7 +29,7 @@ const homeOptions: Array<{
   { id: 'portfolio', title: 'Portfolio Builder', description: 'Build a professional portfolio from your experience.', icon: UserRound },
   { id: 'app-builder', title: 'App Builder', description: 'Create an app from an idea with AI assistance.', icon: WandSparkles },
   { id: 'images', title: 'Images', description: 'Create and explore AI-generated images.', icon: ImageIcon },
-  { id: 'library', title: 'Library', description: 'Manage workspace shortcuts and account tools.', icon: Library },
+  { id: 'library', title: 'Library', description: 'See your saved documents, portfolios, and resumes.', icon: Library },
   { id: 'membership', title: 'Membership', description: 'Review your plan and manage workspace usage.', icon: BadgeCheck },
   { id: 'hackfinity', title: 'Hackfinity', description: `Hackathons, events, and problem statements at ${HACKFINITY_SITE_HOST}.`, icon: Rocket },
   { id: 'about', title: 'About INFINITY CODERS AI', description: 'Learn about your workspace and its features.', icon: Info },
