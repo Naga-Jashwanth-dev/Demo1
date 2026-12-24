@@ -1,6 +1,7 @@
 'use client'
 
-import { CalendarDays, Library, Puzzle } from 'lucide-react'
+import { CalendarDays, Puzzle } from 'lucide-react'
+import { LibraryPanel } from '@/components/library-panel'
 import { ResumeBuilder } from '@/components/resume-builder'
 import { AdministratorRoster } from '@/components/administrator-roster'
 import { AdministratorsPanel } from '@/components/administrators-panel'
@@ -17,12 +18,20 @@ export function DashboardOptionPanel({
   isAdmin,
   membership,
   resumeId,
+  onOpenResume,
+  onOpenResumeBuilder,
+  onOpenPortfolioBuilder,
+  onOpenChat,
 }: {
   option: DashboardPanelOption
   userId?: string | null
   resumeId?: string | null
   isAdmin?: boolean
   membership?: MembershipSummary | null
+  onOpenResume?: (resumeId: string) => void
+  onOpenResumeBuilder?: () => void
+  onOpenPortfolioBuilder?: () => void
+  onOpenChat?: () => void
 }) {
   if (option === 'hackfinity') return <HackfinityPanel />
   if (option === 'administrators') return <AdministratorsPanel />
@@ -45,12 +54,13 @@ export function DashboardOptionPanel({
 
   if (option === 'library') {
     return (
-      <section className="dashboard-option-panel" aria-labelledby="dashboard-option-title">
-        <div className="dashboard-option-icon"><Library aria-hidden="true" size={22} /></div>
-        <p className="agent-eyebrow">YOUR WORKSPACE</p>
-        <h1 id="dashboard-option-title">Library</h1>
-        <p className="dashboard-option-description">Each builder keeps its own history. Open Portfolio Builder, Resume Builder, or App Builder to view work created in that section.</p>
-      </section>
+      <LibraryPanel
+        userId={userId}
+        onOpenResume={onOpenResume}
+        onOpenResumeBuilder={onOpenResumeBuilder}
+        onOpenPortfolioBuilder={onOpenPortfolioBuilder}
+        onOpenChat={onOpenChat}
+      />
     )
   }
 

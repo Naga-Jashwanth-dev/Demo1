@@ -586,7 +586,6 @@ export function AgentWorkspace({ authBaseUrl }: { authBaseUrl?: string }) {
   function selectDashboardOption(option: DashboardOption, membershipTab: 'usage' | 'plans' = 'plans') {
     setTemplateChooserOpen(false)
     setTemplateChooserError('')
-    if (option === 'library') void refreshPortfolioHistory().catch(() => undefined)
     if (option !== 'resume-builder') setResumeToOpenId(null)
     if (option === 'membership') setMembershipInitialTab(membershipTab)
     if ((option === 'membership' || option === 'profile-settings') && !candidate) {
@@ -762,6 +761,16 @@ export function AgentWorkspace({ authBaseUrl }: { authBaseUrl?: string }) {
             isAdmin={isAdminAccount}
             resumeId={resumeToOpenId}
             membership={membershipData?.membership}
+            onOpenResume={(resumeId) => {
+              setResumeToOpenId(resumeId)
+              selectDashboardOption('resume-builder')
+            }}
+            onOpenResumeBuilder={() => {
+              setResumeToOpenId(null)
+              selectDashboardOption('resume-builder')
+            }}
+            onOpenPortfolioBuilder={() => selectDashboardOption('portfolio')}
+            onOpenChat={() => selectDashboardOption('new-chat')}
           />
         ) : selectedDashboardOption === 'home' ? (
           <DashboardHome onSelectOption={selectDashboardOption} />
