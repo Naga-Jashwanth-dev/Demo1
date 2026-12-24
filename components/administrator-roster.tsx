@@ -1,7 +1,7 @@
 'use client'
 
 import { ShieldCheck } from 'lucide-react'
-import { ADMINISTRATOR_CONTACTS } from '@/lib/auth/admin-policy'
+import { ADMINISTRATOR_CONTACTS, administratorMailtoHref } from '@/lib/auth/admin-policy'
 
 export function AdministratorRoster({ showHelp = true }: { showHelp?: boolean }) {
   return (
@@ -17,7 +17,7 @@ export function AdministratorRoster({ showHelp = true }: { showHelp?: boolean })
         {ADMINISTRATOR_CONTACTS.map(({ name, email }) => (
           <li key={email}>
             <ShieldCheck aria-hidden="true" />
-            <a href={`https://mail.google.com/mail/u/0/?view=cm&fs=1&to=${encodeURIComponent(email)}`} target="_blank" rel="noopener noreferrer" aria-label={`Email ${name} at ${email}`}>
+            <a href={administratorMailtoHref(email)} aria-label={`Email ${name} at ${email}`} title={email}>
               {name}
             </a>
           </li>

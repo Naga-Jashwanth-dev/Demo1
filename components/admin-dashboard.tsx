@@ -3,7 +3,7 @@
 import { useState } from 'react'
 import useSWR from 'swr'
 import { ArrowDownRight, ArrowUpRight, BadgeCheck, Ban, BriefcaseBusiness, CircleCheck, ExternalLink, FileText, Search, ShieldCheck, Users, X } from 'lucide-react'
-import { ADMINISTRATOR_CONTACTS } from '@/lib/auth/admin-policy'
+import { ADMINISTRATOR_CONTACTS, administratorMailtoHref } from '@/lib/auth/admin-policy'
 import { AdminDataBackup } from '@/components/admin-data-backup'
 import { AdminMembershipManagement } from '@/components/admin-membership-management'
 import { AdminResumeManagement } from '@/components/admin-resume-management'
@@ -235,7 +235,7 @@ export function AdminDashboard({ adminName, adminEmail, adminUserId }: { adminNa
             {ADMINISTRATOR_CONTACTS.map(({ name, email }) => (
               <li key={email}>
                 <ShieldCheck aria-hidden="true" />
-                <span><strong><a href={`https://mail.google.com/mail/?view=cm&fs=1&to=${encodeURIComponent(email)}`} target="_blank" rel="noopener noreferrer" aria-label={`Email ${name} at ${email}`}>{name}</a></strong></span>
+                <span><strong><a href={administratorMailtoHref(email)} aria-label={`Email ${name} at ${email}`}>{name}</a></strong><small>{email}</small></span>
               </li>
             ))}
           </ul>

@@ -10,6 +10,7 @@ import { createAppAuthClient } from '@/lib/auth/client'
 import type { ChatbotDashboardRequest } from '@/components/chatbot-agent'
 import { DashboardSidebar, type DashboardOption } from '@/components/dashboard-sidebar'
 import { DashboardHome } from '@/components/dashboard-home'
+import { AdministratorsStrip } from '@/components/administrators-panel'
 import { LegalPolicyLinks } from '@/components/legal-policy-page'
 
 const panelLoading = () => <div className="agent-panel-loading" role="status">Loading…</div>
@@ -57,7 +58,7 @@ type PortfolioHistoryResponse = { portfolios: PortfolioHistoryItem[] }
 type AccountProfileResponse = { profile: { name: string | null; email: string; role: string; createdAt: string; phoneNumber: string | null; gender: 'male' | 'female' | null; profileImageUrl: string | null; isAdmin: boolean } }
 type WorkspaceHistoryEntry = {
   selectedDashboardOption: DashboardOption
-  dashboardPanel: 'scheduled' | 'library' | 'plugins' | 'resume-builder' | 'app-builder' | 'membership' | 'about' | 'profile-settings' | null
+  dashboardPanel: 'scheduled' | 'library' | 'plugins' | 'resume-builder' | 'app-builder' | 'membership' | 'about' | 'hackfinity' | 'administrators' | 'profile-settings' | null
   activeAgent: 'portfolio' | 'chatbot'
 }
 
@@ -264,7 +265,7 @@ export function AgentWorkspace({ authBaseUrl }: { authBaseUrl?: string }) {
   const [copyLinkError, setCopyLinkError] = useState('')
   const [mobileMenu, setMobileMenu] = useState(false)
   const [selectedDashboardOption, setSelectedDashboardOption] = useState<DashboardOption>('home')
-  const [dashboardPanel, setDashboardPanel] = useState<'scheduled' | 'library' | 'plugins' | 'resume-builder' | 'app-builder' | 'membership' | 'about' | 'profile-settings' | null>(null)
+  const [dashboardPanel, setDashboardPanel] = useState<'scheduled' | 'library' | 'plugins' | 'resume-builder' | 'app-builder' | 'membership' | 'about' | 'hackfinity' | 'administrators' | 'profile-settings' | null>(null)
   const [resumeToOpenId, setResumeToOpenId] = useState<string | null>(null)
   const [membershipCheckoutNotice, setMembershipCheckoutNotice] = useState<'success' | null>(null)
   const [membershipInitialTab, setMembershipInitialTab] = useState<'usage' | 'plans'>('plans')
@@ -537,8 +538,8 @@ export function AgentWorkspace({ authBaseUrl }: { authBaseUrl?: string }) {
         ? { selectedDashboardOption: option, dashboardPanel: null, activeAgent: 'chatbot' }
       : option === 'membership'
         ? { selectedDashboardOption: option, dashboardPanel: 'membership', activeAgent: 'portfolio' }
-        : option === 'about'
-          ? { selectedDashboardOption: option, dashboardPanel: 'about', activeAgent: 'portfolio' }
+        : option === 'about' || option === 'hackfinity' || option === 'administrators'
+          ? { selectedDashboardOption: option, dashboardPanel: option, activeAgent: 'portfolio' }
           : option === 'profile-settings'
             ? { selectedDashboardOption: option, dashboardPanel: 'profile-settings', activeAgent: 'portfolio' }
           : option === 'scheduled' || option === 'library' || option === 'plugins' || option === 'resume-builder' || option === 'app-builder'
@@ -572,7 +573,7 @@ export function AgentWorkspace({ authBaseUrl }: { authBaseUrl?: string }) {
       return
     }
 
-    if (option === 'scheduled' || option === 'library' || option === 'plugins' || option === 'resume-builder' || option === 'app-builder' || option === 'about' || option === 'profile-settings') {
+    if (option === 'scheduled' || option === 'library' || option === 'plugins' || option === 'resume-builder' || option === 'app-builder' || option === 'about' || option === 'hackfinity' || option === 'administrators' || option === 'profile-settings') {
       setDashboardPanel(option)
       setActiveAgent('portfolio')
       return
@@ -887,6 +888,9 @@ export function AgentWorkspace({ authBaseUrl }: { authBaseUrl?: string }) {
             <div className="agent-disclaimer">INFINITY CODERS AI creates candidate-owned portfolios. It doesn&apos;t rank candidates or make hiring decisions.</div>
             <LegalPolicyLinks className="agent-legal-links" />
           </div>
+        )}
+        {candidate && accountProfile && !accountProfile.isAdmin && dashboardPanel !== 'administrators' && dashboardPanel !== 'about' && (
+          <AdministratorsStrip onOpen={() => selectDashboardOption('administrators')} />
         )}
       </section>
     </main>

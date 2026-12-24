@@ -3,6 +3,7 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import useSWR from 'swr'
 import { Check, Clock3, Copy, ExternalLink, Globe2, LoaderCircle, WandSparkles } from 'lucide-react'
+import { copyTextToClipboard } from '@/lib/copy-to-clipboard'
 import type { MembershipSummary } from '@/lib/membership-types'
 
 type GeneratedApp = {
@@ -76,13 +77,13 @@ export function AppBuilderPanel({ isSignedIn, membership, onManageMembership }: 
   }
 
   async function copyUrl(url: string) {
-    try {
-      await navigator.clipboard.writeText(url)
-      setCopied(true)
-      window.setTimeout(() => setCopied(false), 1600)
-    } catch {
+    const copiedSuccessfully = await copyTextToClipboard(url)
+    if (!copiedSuccessfully) {
       setFormError('The URL could not be copied. Select and copy it manually.')
+      return
     }
+    setCopied(true)
+    window.setTimeout(() => setCopied(false), 1600)
   }
 
   const apps = data?.apps ?? []
