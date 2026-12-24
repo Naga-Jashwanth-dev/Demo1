@@ -124,7 +124,7 @@ export default function PublicStatelessAppPage() {
       <iframe
         srcDoc={legacyHtml}
         title="Live App"
-        sandbox="allow-scripts allow-forms allow-popups allow-modals allow-same-origin"
+        sandbox="allow-scripts allow-forms allow-popups allow-modals"
         className="block h-screen w-screen border-0"
       />
     )

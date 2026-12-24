@@ -755,6 +755,15 @@
 .app-builder-title-input,.app-builder-prompt-input { width:100%; padding:11px 12px; border:1px solid var(--line); border-radius:9px; color:var(--ink); background:var(--paper); font:inherit; font-size:13px; line-height:1.6; }
 .app-builder-prompt-input { min-height:126px; resize:vertical; }
 .app-builder-hint { margin:0; color:var(--muted-ink); font-size:11px; line-height:1.5; }
+.app-builder-presets { display:flex; flex-direction:column; gap:8px; margin-top:20px; }
+.app-builder-presets-label { display:flex; align-items:center; justify-content:space-between; gap:12px; margin:0; color:var(--ink); font-size:12px; font-weight:650; }
+.app-builder-presets-label span { color:var(--muted-ink); font-size:11px; font-weight:400; }
+.app-builder-preset-list { display:flex; flex-wrap:wrap; gap:6px; }
+.app-builder-preset { padding:6px 11px; border:1px solid var(--line); border-radius:999px; color:var(--ink); background:var(--paper); font:inherit; font-size:11px; font-weight:550; cursor:pointer; transition:border-color .15s ease, background-color .15s ease, color .15s ease; }
+.app-builder-preset:hover:not(:disabled) { border-color:#8ab4f8; }
+.app-builder-preset[aria-pressed="true"] { border-color:#8ab4f8; color:#111820; background:#a9c8ff; }
+.app-builder-preset:focus-visible { outline:2px solid #8ab4f8; outline-offset:2px; }
+.app-builder-preset:disabled { opacity:.52; cursor:not-allowed; }
 .app-builder-title-input:focus-visible,.app-builder-prompt-input:focus-visible { outline:2px solid #8ab4f8; outline-offset:2px; }
 .app-builder-form-footer { display:flex; align-items:center; justify-content:space-between; gap:12px; margin-top:4px; }
 .app-builder-submit { display:inline-flex; align-items:center; justify-content:center; gap:8px; min-height:38px; padding:0 14px; border:1px solid #8ab4f8; border-radius:9px; color:#111820; background:#a9c8ff; font:inherit; font-size:12px; font-weight:700; cursor:pointer; }
@@ -785,6 +794,7 @@
 .app-builder-history li small { flex:0 0 auto; color:var(--muted-ink); font-size:10px; }
 .app-builder-history li>a { display:grid; width:30px; height:30px; flex:0 0 30px; place-items:center; border:1px solid var(--line); border-radius:7px; color:var(--ink); }
 @media (max-width:560px) {
+  .app-builder-presets-label { align-items:flex-start; flex-direction:column; gap:2px; }
   .app-builder-form { padding:14px; }
   .app-builder-form-footer { align-items:flex-end; }
   .app-builder-submit { padding:0 10px; font-size:11px; }

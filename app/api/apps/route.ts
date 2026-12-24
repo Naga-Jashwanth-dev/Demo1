@@ -1,9 +1,8 @@
 import { desc, eq } from 'drizzle-orm'
-import { generateText } from 'ai'
-import LZString from 'lz-string'
 import { NextResponse } from 'next/server'
 import { z } from 'zod'
-import { getChatGroqModels } from '@/lib/ai/groq'
+import { buildPublicAppUrl } from '@/lib/app-builder-html'
+import { generateProfessionalAppHtml } from '@/lib/app-builder-generator'
 import { getAuth } from '@/lib/auth/server'
 import { db } from '@/lib/db'
 import { appBuilderHistory } from '@/lib/db/schema'
@@ -25,25 +24,6 @@ const promptSchema = z.object({
   prompt: z.string().trim().min(20).max(12_000),
   title: z.string().trim().max(100).optional(),
 }).strict()
-
-const BASE_POLISH_CSS = `
-<style id="ic-base-polish">
-  *, *::before, *::after { box-sizing: border-box; }
-  body {
-    margin: 0;
-    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
-    -webkit-font-smoothing: antialiased;
-    line-height: 1.5;
-  }
-  button {
-    cursor: pointer;
-    font-family: inherit;
-    transition: transform 0.12s ease, opacity 0.15s ease, background-color 0.15s ease;
-  }
-  button:active { transform: scale(0.97); }
-  input, select, textarea { font-family: inherit; }
-</style>
-`
 
 export async function GET() {
   const sessionResult = await getAuth().getSession()
@@ -110,73 +90,9 @@ export async function POST(request: Request) {
       usageReserved = true
     }
 
-    const models = getChatGroqModels(true)
-    if (!models.length) throw new Error('The app generation service is not configured.')
-
-    const { text } = await generateText({
-      model: models[0],
-      maxOutputTokens: 12000,
-      temperature: 0.7,
-      system: `You are INFINITY CODERS AI, a world-class principal product architect, UI/UX designer, and senior full-stack engineer.
-Your job is to build ANY type of web application the user asks for—including standard apps (e-commerce, dashboards, games, calculators, social feeds, booking systems, LMS, CRMs, editors) AND brand-new, never-before-seen inventions tailored to custom user instructions.
-
-OUTPUT FORMAT (STRICT):
-- Output ONLY raw, complete, valid HTML5 starting with <!DOCTYPE html> and ending with </html>.
-- NO markdown fences (\`\`\`html), NO JSON wrappers, NO explanations.
-- NEVER use external CSS/JS CDNs (no Tailwind CDN, no external <script src>, no external <link>). Write all CSS inside <style> in <head> and all JavaScript inside <script> right before </body>.
-
-CRITICAL JAVASCRIPT EXECUTION RULES (SO BUTTONS & GAMES ALWAYS WORK):
-1. NEVER use inline HTML event attributes like onclick="...", onsubmit="...", or onchange="..." (they are blocked by browser CSP).
-2. ALWAYS attach all events inside <script> using document.getElementById(...).addEventListener(...) or event delegation (document.addEventListener('click', ...)).
-3. Wrap initialization in a safe DOMContentLoaded / immediate boot function at the bottom of <body> after all HTML elements exist.
-4. Ensure the HTML ends cleanly with </script></body></html>—never leave functions or data arrays unfinished.
-
-RICH UI & DOMAIN DATA STANDARDS:
-1. Build a complete, multi-section, app-store-grade interface using modern CSS Grid, Flexbox, CSS custom properties, smooth hover states, and clean SVG icons/emojis.
-2. Populate every app with rich, realistic domain data matching the user's exact request (never empty grids or blank placeholders):
-   - Storefronts / Marketplaces -> Top navbar with live search + cart badge, hero banner, category filter pills, 8+ rich product cards (with SVG/CSS visual artwork, ratings, prices, "Add to Cart" buttons), working slide-over Cart drawer with quantity +/- and checkout summary, plus an "+ Add Item" modal.
-   - Games -> Full HTML5 <canvas> game engine with smooth 60fps requestAnimationFrame loop, player/enemy/obstacle rendering, collision detection, live Score/Speed/Lives HUD, working Start & Restart buttons via addEventListener, and both Arrow/WASD keyboard + clickable on-screen controls.
-   - Dashboards / Trackers / Custom Tools / New App Ideas -> Summary KPI cards, interactive SVG charts or visual meters, working CRUD forms (create, filter, edit, delete items persisted in localStorage), tabs/views, and real-time calculations.
-3. Every single button, tab, search bar, filter, form, and canvas animation MUST actually work.`,
-      prompt: `Build a complete, deeply functional, richly populated, visually stunning web application following every detail of the user's instructions:\n${parsed.data.prompt}`,
-    })
-
-    let cleanHtml = text
-      .replace(/^```html\s*/i, '')
-      .replace(/^```\s*/i, '')
-      .replace(/```\s*$/i, '')
-      .trim()
-
-    if (cleanHtml.startsWith('{')) {
-      try {
-        const parsedJson = JSON.parse(cleanHtml) as { html?: string; code?: string }
-        if (typeof parsedJson.html === 'string') cleanHtml = parsedJson.html
-        else if (typeof parsedJson.code === 'string') cleanHtml = parsedJson.code
-      } catch {
-        // Ignore malformed JSON wrapper
-      }
-    }
-
-    if (cleanHtml.includes('\\n') && !cleanHtml.includes('\n<!DOCTYPE')) {
-      cleanHtml = cleanHtml
-        .replace(/\\n/g, '\n')
-        .replace(/\\t/g, '\t')
-        .replace(/\\"/g, '"')
-    }
-
-    if (!cleanHtml.includes('<')) {
-      throw new Error('The generated app did not contain valid HTML.')
-    }
-
-    if (cleanHtml.includes('</head>')) {
-      cleanHtml = cleanHtml.replace('</head>', `${BASE_POLISH_CSS}\n</head>`)
-    } else {
-      cleanHtml = `${BASE_POLISH_CSS}\n${cleanHtml}`
-    }
-
+    const html = await generateProfessionalAppHtml(parsed.data.prompt)
     const appTitle = parsed.data.title || parsed.data.prompt.slice(0, 60).trim()
-    const compressed = LZString.compressToEncodedURIComponent(cleanHtml)
-    const deploymentUrl = ['https://infinitycoders-ai.cv', 'p'].join('/') + '#' + compressed
+    const deploymentUrl = buildPublicAppUrl(html)
 
     const [saved] = await db.insert(appBuilderHistory).values({
       userId: user.id,

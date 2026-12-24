@@ -3,6 +3,7 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import useSWR from 'swr'
 import { Check, Clock3, Copy, ExternalLink, Globe2, LoaderCircle, WandSparkles } from 'lucide-react'
+import { APP_BUILDER_PRESETS, type AppBuilderPreset } from '@/lib/app-builder-presets'
 import { copyTextToClipboard } from '@/lib/copy-to-clipboard'
 import type { MembershipSummary } from '@/lib/membership-types'
 
@@ -76,6 +77,12 @@ export function AppBuilderPanel({ isSignedIn, membership, onManageMembership }: 
     }
   }
 
+  function applyPreset(preset: AppBuilderPreset) {
+    setPrompt(preset.prompt)
+    setFormError('')
+    if (!title.trim()) setTitle(preset.title)
+  }
+
   async function copyUrl(url: string) {
     const copiedSuccessfully = await copyTextToClipboard(url)
     if (!copiedSuccessfully) {
@@ -107,17 +114,34 @@ export function AppBuilderPanel({ isSignedIn, membership, onManageMembership }: 
         <div>
           <p className="agent-eyebrow">FROM IDEA TO LIVE APP</p>
           <h1 id="dashboard-option-title">APP BUILDER AGENT</h1>
-          <p className="dashboard-option-description">Describe a website, application, or AI agent. INFINITY CODERS AI builds it and gives you a public share link on this site—without creating a separate Vercel project for each app.</p>
+          <p className="dashboard-option-description">Describe any kind of app — social feeds, chat, streaming, storefronts, dashboards, booking, learning, finance, games, and more. INFINITY CODERS AI builds a polished, professional UI with working interactions and gives you a public share link on this site—without creating a separate Vercel project for each app.</p>
         </div>
         {isSignedIn && <button className="app-builder-history-toggle" type="button" onClick={() => setShowHistory((open) => !open)} aria-expanded={showHistory} aria-controls="app-builder-history-panel"><Clock3 aria-hidden="true" size={15} /> History</button>}
       </div>
 
       {!isSignedIn && <p className="app-builder-signin" role="status">Sign in to build apps and keep their history in this section. <a href="/login">Sign in or create an account</a></p>}
+      <div className="app-builder-presets">
+        <p className="app-builder-presets-label">Start from an app type <span>Optional — pick one, then edit the prompt</span></p>
+        <div className="app-builder-preset-list" role="group" aria-label="App type presets">
+          {APP_BUILDER_PRESETS.map((preset) => (
+            <button
+              key={preset.id}
+              type="button"
+              className="app-builder-preset"
+              aria-pressed={prompt === preset.prompt}
+              onClick={() => applyPreset(preset)}
+              disabled={submitting || !isSignedIn}
+            >
+              {preset.label}
+            </button>
+          ))}
+        </div>
+      </div>
       <form className="app-builder-form" onSubmit={createApp}>
         <label className="app-builder-label" htmlFor="app-builder-title">Project name <span>Optional</span></label>
         <input id="app-builder-title" className="app-builder-title-input" value={title} onChange={(event) => setTitle(event.target.value)} maxLength={100} placeholder="e.g. Studio booking site" disabled={submitting || !isSignedIn} />
         <label className="app-builder-label" htmlFor="app-builder-prompt">What should INFINITY CODERS AI build?</label>
-        <textarea id="app-builder-prompt" className="app-builder-prompt-input" value={prompt} onChange={(event) => setPrompt(event.target.value)} minLength={20} maxLength={12000} required rows={5} placeholder="Describe the audience, purpose, key features, and visual direction…" disabled={submitting || !isSignedIn} />
+        <textarea id="app-builder-prompt" className="app-builder-prompt-input" value={prompt} onChange={(event) => setPrompt(event.target.value)} minLength={20} maxLength={12000} required rows={5} placeholder="Describe the audience, purpose, key features, and visual direction… e.g. “A food delivery app like Uber Eats with restaurant search, menus, cart, and order tracking”" disabled={submitting || !isSignedIn} />
         <p className="app-builder-hint">For an online store, describe a demo storefront unless you already have a live commerce provider connected.</p>
         <div className="app-builder-form-footer">
           <span>{prompt.length}/12,000 characters</span>
