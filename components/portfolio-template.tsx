@@ -4,7 +4,7 @@ import type { portfolios } from '@/lib/db/schema'
 import { LegalPolicyLinks } from '@/components/legal-policy-page'
 import { PortfolioEditLauncher } from '@/components/portfolio-edit-launcher'
 import { getPortfolioCertificateTypeLabel } from '@/lib/portfolio-certificates'
-import { isCertificationResumeSection } from '@/lib/portfolio-edit'
+import { isCertificationResumeSection, getPortfolioCertifications } from '@/lib/portfolio-edit'
 
 type Portfolio = InferSelectModel<typeof portfolios>
 
@@ -36,7 +36,7 @@ export function PortfolioTemplate({ profile }: { profile: Portfolio }) {
   const skills = profile.skills.map((skill) => skill.trim()).filter(Boolean)
   const education = profile.education.filter((item) => [item.degree, item.school, item.dates].some((value) => value.trim()))
   const highlights = entries.filter((item) => (!item.kind || item.kind === 'highlight') && item.evidence.trim())
-  const certifications = entries.filter((item) => item.kind === 'certification' && item.title.trim())
+  const certifications = getPortfolioCertifications(entries)
   const resumeSections = entries.filter((item) => item.kind === 'resume-section' && item.evidence.trim()
     && !(certifications.length > 0 && isCertificationResumeSection(item)))
 
@@ -63,6 +63,7 @@ export function PortfolioTemplate({ profile }: { profile: Portfolio }) {
             <div><strong>{experience.length.toString().padStart(2, '0')}</strong><span>ROLES</span></div>
             <div><strong>{skills.length.toString().padStart(2, '0')}</strong><span>SKILLS</span></div>
             <div><strong>{education.length.toString().padStart(2, '0')}</strong><span>EDUCATION</span></div>
+            {certifications.length > 0 && <div><strong>{certifications.length.toString().padStart(2, '0')}</strong><span>CERTIFICATIONS</span></div>}
           </div>
         </div>
         <div className="portfolio-portrait-wrap">
