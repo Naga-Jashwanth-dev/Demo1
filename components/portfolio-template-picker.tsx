@@ -44,7 +44,9 @@ export function PortfolioTemplatePicker({
           {templates.map((template) => {
             const previewClass = template.slug === 'neural-core'
               ? 'builder-template-preview-neural'
-              : 'builder-template-preview-editorial'
+              : template.slug === 'modern'
+                ? 'builder-template-preview-modern'
+                : 'builder-template-preview-editorial'
             const selected = selectedSlug === template.slug
 
             if (!template.available) {

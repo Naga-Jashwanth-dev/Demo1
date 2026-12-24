@@ -1,4 +1,4 @@
-export type PortfolioTemplateSlug = 'editorial' | 'neural-core'
+export type PortfolioTemplateSlug = 'editorial' | 'modern' | 'neural-core'
 export type PortfolioTemplatePlanCode = 'FREE' | 'GO' | 'PRO' | 'PREMIUM'
 export type PortfolioTemplateLayoutStyle = 'editorial' | 'minimal' | 'modern'
 
@@ -25,6 +25,15 @@ type PortfolioTemplateOverride = {
 export const defaultPortfolioTemplateSlug: PortfolioTemplateSlug = 'editorial'
 
 export const portfolioTemplateDefinitions: PortfolioTemplateDefinition[] = [
+  {
+    slug: 'modern',
+    name: 'Modern',
+    tagline: 'Clean & Bright',
+    description: 'Bright, modern layout with a sticky profile header, skill cards, filterable projects and credentials, an education timeline, and a compose-email contact panel.',
+    layoutStyle: 'modern',
+    availablePlans: ['GO', 'PRO', 'PREMIUM'],
+    enabledForNewPortfolios: true,
+  },
   {
     slug: 'neural-core',
     name: 'Neural Core',
