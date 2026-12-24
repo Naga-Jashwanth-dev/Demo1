@@ -318,6 +318,21 @@ export function AgentWorkspace({ authBaseUrl }: { authBaseUrl?: string }) {
   }, [])
 
   useEffect(() => {
+    const url = new URL(window.location.href)
+    if (url.searchParams.get('panel') !== 'app-builder') return
+
+    const view: WorkspaceHistoryEntry = { selectedDashboardOption: 'app-builder', dashboardPanel: 'app-builder', activeAgent: 'portfolio' }
+    url.searchParams.delete('panel')
+    window.history.replaceState({
+      ...(window.history.state && typeof window.history.state === 'object' ? window.history.state : {}),
+      [workspaceHistoryKey]: view,
+    }, '', `${url.pathname}${url.search}${url.hash}`)
+    setSelectedDashboardOption('app-builder')
+    setDashboardPanel('app-builder')
+    setActiveAgent('portfolio')
+  }, [])
+
+  useEffect(() => {
     if (candidate) setActiveAgent('portfolio')
   }, [candidate])
 
