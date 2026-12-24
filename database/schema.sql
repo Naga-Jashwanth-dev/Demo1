@@ -89,6 +89,7 @@ CREATE TABLE IF NOT EXISTS candidate_portfolios (
   slug text NOT NULL UNIQUE,
   name text NOT NULL,
   title text NOT NULL,
+  template_slug text NOT NULL DEFAULT 'editorial',
   theme_color text NOT NULL DEFAULT '#b85e42',
   location text,
   summary text NOT NULL,
@@ -100,6 +101,8 @@ CREATE TABLE IF NOT EXISTS candidate_portfolios (
   published boolean NOT NULL DEFAULT true,
   created_at timestamptz NOT NULL DEFAULT now()
 );
+
+ALTER TABLE public.candidate_portfolios ADD COLUMN IF NOT EXISTS template_slug text NOT NULL DEFAULT 'editorial';
 
 CREATE INDEX IF NOT EXISTS candidate_portfolios_owner_created_idx
   ON candidate_portfolios (owner_user_id, created_at);
@@ -114,6 +117,11 @@ CREATE TABLE IF NOT EXISTS portfolio_templates (
   created_at timestamptz NOT NULL DEFAULT now(),
   updated_at timestamptz NOT NULL DEFAULT now()
 );
+
+INSERT INTO portfolio_templates (slug, name, description, layout_style, available_plans, enabled_for_new_portfolios) VALUES
+  ('neural-core', 'Neural Core', 'Dark, space-themed 3D portfolio with a rotating neural core, filterable projects, searchable credentials, skills tabs, and a contact panel.', 'modern', '["PRO", "PREMIUM"]'::jsonb, true),
+  ('editorial', 'Editorial', 'Warm, typography-led layout with a portrait hero, career timeline, and structured sections for every resume detail.', 'editorial', '["FREE", "GO", "PRO", "PREMIUM"]'::jsonb, true)
+ON CONFLICT DO NOTHING;
 
 CREATE TABLE IF NOT EXISTS resumes (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),

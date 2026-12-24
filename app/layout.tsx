@@ -1,6 +1,6 @@
 import { Analytics } from '@vercel/analytics/next'
 import type { Metadata, Viewport } from 'next'
-import { Noto_Sans_Telugu } from 'next/font/google'
+import { Manrope, Noto_Sans_Telugu, Playfair_Display } from 'next/font/google'
 import { AppLoadingGate } from '@/components/app-loading-gate'
 import { AppProviders } from '@/components/app-providers'
 import { productionPortfolioOrigin } from '@/lib/portfolio-origin'
@@ -12,6 +12,21 @@ const notoSansTelugu = Noto_Sans_Telugu({
   weight: ['400', '500', '600', '700'],
   display: 'swap',
   variable: '--font-telugu',
+})
+
+const playfairDisplay = Playfair_Display({
+  subsets: ['latin'],
+  weight: ['400', '500', '600', '700'],
+  style: ['normal', 'italic'],
+  display: 'swap',
+  variable: '--font-display',
+})
+
+const manrope = Manrope({
+  subsets: ['latin'],
+  weight: ['400', '500', '600', '700', '800'],
+  display: 'swap',
+  variable: '--font-neural-ui',
 })
 
 export const metadata: Metadata = {
@@ -41,7 +56,7 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="en" className="bg-background">
-      <body className={`antialiased ${notoSansTelugu.variable}`}>
+      <body className={`antialiased ${notoSansTelugu.variable} ${playfairDisplay.variable} ${manrope.variable}`}>
         <script
           type="application/ld+json"
           dangerouslySetInnerHTML={{
