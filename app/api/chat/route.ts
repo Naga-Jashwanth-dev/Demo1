@@ -18,7 +18,14 @@ import { chatConversations, chatMessages } from '@/lib/db/schema'
 
 export const runtime = 'nodejs'
 export const dynamic = 'force-dynamic'
-export const maxDuration = 30
+export const maxDuration = 60
+
+const maxChatRequestBytes = 4_000_000
+const imageMediaTypeByDataUrlPrefix: Record<string, string> = {
+  'data:image/jpeg;base64,': 'image/jpeg',
+  'data:image/png;base64,': 'image/png',
+  'data:image/webp;base64,': 'image/webp',
+}
 
 const requestSchema = z.object({
   conversationId: z.string().uuid().nullable().optional(),
@@ -28,7 +35,7 @@ const requestSchema = z.object({
     attachmentName: z.string().trim().max(255).optional(),
     attachmentKind: z.enum(['image', 'file']).optional(),
     attachmentText: z.string().max(8_000).optional(),
-    imageDataUrl: z.string().max(6_000_000).optional(),
+    imageDataUrl: z.string().max(2_500_000).optional(),
     attachmentDataUrl: z.string().max(4_200_000).optional(),
   }).strict(),
   think: z.boolean().optional().default(false),
@@ -63,15 +70,32 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: 'You are signed in, but your account could not be found. Please contact support.', code: 'ACCOUNT_UNAVAILABLE' }, { status: 503 })
   }
 
+  const declaredBytes = Number(request.headers.get('content-length') ?? '')
+  if (Number.isFinite(declaredBytes) && declaredBytes > maxChatRequestBytes) {
+    return NextResponse.json({ error: 'That attachment is too large to send. Choose a smaller image and try again.' }, { status: 413 })
+  }
+
+  let rawBody: string
+  try {
+    rawBody = await request.text()
+  } catch {
+    return NextResponse.json({ error: 'Send a valid chat message.' }, { status: 400 })
+  }
+  if (rawBody.length > maxChatRequestBytes) {
+    return NextResponse.json({ error: 'That attachment is too large to send. Choose a smaller image and try again.' }, { status: 413 })
+  }
+
   let body: unknown
   try {
-    body = await request.json()
+    body = JSON.parse(rawBody)
   } catch {
     return NextResponse.json({ error: 'Send a valid chat message.' }, { status: 400 })
   }
 
   const parsed = requestSchema.safeParse(body)
-  if (!parsed.success) return NextResponse.json({ error: 'Your message is too long or could not be read.' }, { status: 400 })
+  if (!parsed.success) {
+    return NextResponse.json({ error: 'Your message is too long or could not be read. If you attached an image, try a smaller photo.' }, { status: 400 })
+  }
   const userMessage = parsed.data.message
   if (parsed.data.editMessageId && !parsed.data.conversationId) {
     return NextResponse.json({ error: 'This message can no longer be edited.' }, { status: 400 })
@@ -124,8 +148,11 @@ export async function POST(request: Request) {
   const liveSearchEnabled = !hasImage && shouldUseLiveSearch(userMessage.content)
   const gatewayModel = gateway(allowAdvancedModels ? 'openai/gpt-5.1-thinking' : 'openai/gpt-5.4-mini')
   const groqModels = getChatGroqModels(allowAdvancedModels)
+  const imageMediaType = hasImage
+    ? imageMediaTypeByDataUrlPrefix[Object.keys(imageMediaTypeByDataUrlPrefix).find((prefix) => userMessage.imageDataUrl!.startsWith(prefix)) ?? '']
+    : undefined
   const models = hasImage
-    ? [gateway('openai/gpt-4.1-mini'), ...getChatGroqVisionModels()]
+    ? [...getChatGroqVisionModels(), gateway('openai/gpt-4.1-mini')]
     : liveSearchEnabled
       ? [gatewayModel, ...groqModels]
       : [...groqModels, gatewayModel]
@@ -182,7 +209,10 @@ export async function POST(request: Request) {
     {
       role: 'user' as const,
       content: hasImage
-        ? [{ type: 'text' as const, text: newMessageContent }, { type: 'image' as const, image: userMessage.imageDataUrl! }]
+        ? [
+            { type: 'text' as const, text: newMessageContent },
+            { type: 'file' as const, data: userMessage.imageDataUrl!, mediaType: imageMediaType ?? 'image/jpeg' },
+          ]
         : newMessageContent,
     },
   ]

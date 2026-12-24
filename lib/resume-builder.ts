@@ -30,6 +30,36 @@ export const resumeContentSchema = z.object({
 
 export type ResumeContent = z.infer<typeof resumeContentSchema>
 
+// Strict JSON-schema providers such as Groq require every property to be listed in `required`,
+// so generated resumes use a schema without optional/default fields and are normalized afterwards.
+export const resumeGenerationSchema = z.object({
+  fullName: z.string().max(120),
+  headline: z.string().max(180),
+  email: z.string().max(200),
+  phone: z.string().max(80),
+  location: z.string().max(160),
+  linkedin: z.string().max(300),
+  github: z.string().max(300),
+  portfolio: z.string().max(300),
+  summary: z.string().max(2400),
+  objective: z.string().max(1600),
+  yearsExperience: z.string().max(80),
+  experience: z.array(z.object({ role: z.string().max(180), company: z.string().max(180), dates: z.string().max(120), description: z.string().max(2400), achievements: z.string().max(1600) }).strict()).max(30),
+  education: z.array(z.object({ degree: z.string().max(180), school: z.string().max(180), dates: z.string().max(120), specialization: z.string().max(180), graduationYear: z.string().max(20), score: z.string().max(80) }).strict()).max(20),
+  skills: z.array(z.string().max(100)).max(80),
+  programmingLanguages: z.array(z.string().max(100)).max(40),
+  frameworks: z.array(z.string().max(100)).max(40),
+  tools: z.array(z.string().max(100)).max(40),
+  softSkills: z.array(z.string().max(100)).max(40),
+  projects: z.array(z.object({ name: z.string().max(180), description: z.string().max(1600), technologies: z.string().max(500), url: z.string().max(300) }).strict()).max(30),
+  certifications: z.array(z.object({ name: z.string().max(180), issuer: z.string().max(180) }).strict()).max(30),
+  languages: z.array(z.string().max(100)).max(30),
+  awards: z.array(z.string().max(300)).max(30),
+  achievements: z.array(z.string().max(300)).max(30),
+  internships: z.array(z.string().max(500)).max(30),
+  volunteerExperience: z.array(z.string().max(500)).max(30),
+}).strict()
+
 const atsStopWords = new Set(['about', 'after', 'also', 'and', 'are', 'but', 'can', 'for', 'from', 'have', 'into', 'its', 'job', 'our', 'the', 'their', 'this', 'that', 'they', 'was', 'were', 'will', 'with', 'you', 'your', 'years'])
 
 export function calculateKeywordCoverage(jobDescription: string, content: ResumeContent) {

@@ -9,6 +9,7 @@ import { readAgentResponse } from '@/lib/chat-response'
 import { getDocumentGenerationFormat } from '@/lib/chat-document-intent'
 import { detectSpeechLocale, getVoicesForLocale } from '@/lib/speech-language'
 import { copyTextToClipboard } from '@/lib/copy-to-clipboard'
+import { closeModalDialog, openModalDialog } from '@/lib/dialog-compat'
 import type { MembershipSummary } from '@/lib/membership-types'
 
 function createClientId() {
@@ -53,17 +54,86 @@ const documentFormatOptions = [
   { format: 'powerpoint', label: 'PowerPoint', prompt: 'Create a downloadable PowerPoint presentation about ' },
 ] as const
 const maxAttachmentCharacters = 8_000
-const maxImageBytes = 4 * 1024 * 1024
+const maxSourceImageBytes = 15 * 1024 * 1024
+const maxImageDataUrlCharacters = 2_000_000
+const chatImageEdgeLimit = 1600
 const maxDocumentBytes = 3 * 1024 * 1024
-const acceptedImageTypes = ['image/jpeg', 'image/png', 'image/webp']
+const acceptedImageTypes = ['image/jpeg', 'image/png', 'image/webp', 'image/heic', 'image/heif', 'image/avif']
+const acceptedImageExtensions = ['jpg', 'jpeg', 'png', 'webp', 'heic', 'heif', 'avif']
 const acceptedDocumentExtensions = ['pdf', 'docx', 'pptx', 'xlsx', 'odt', 'ods', 'odp', 'epub', 'rtf', 'txt', 'md', 'csv', 'json', 'html']
+
+function fileExtension(name: string) {
+  return name.split('.').pop()?.toLowerCase() ?? ''
+}
+
+function isImageFile(file: File) {
+  return acceptedImageTypes.includes(file.type) || acceptedImageExtensions.includes(fileExtension(file.name))
+}
+
+function canvasToJpegBlob(canvas: HTMLCanvasElement, quality: number) {
+  if (typeof canvas.toBlob === 'function') {
+    return new Promise<Blob>((resolve, reject) => {
+      canvas.toBlob((blob) => blob ? resolve(blob) : reject(new Error('This image could not be optimized. Choose another photo and try again.')), 'image/jpeg', quality)
+    })
+  }
+
+  const dataUrl = canvas.toDataURL('image/jpeg', quality)
+  const binary = atob(dataUrl.slice(dataUrl.indexOf(',') + 1))
+  const bytes = Uint8Array.from(binary, (character) => character.charCodeAt(0))
+  return Promise.resolve(new Blob([bytes], { type: 'image/jpeg' }))
+}
+
+async function optimizeChatImage(file: File) {
+  const objectUrl = URL.createObjectURL(file)
+  const image = new window.Image()
+
+  try {
+    await new Promise<void>((resolve, reject) => {
+      image.onload = () => resolve()
+      image.onerror = () => reject(new Error('This image could not be opened. Choose a JPG, PNG, or WEBP photo and try again.'))
+      image.src = objectUrl
+    })
+
+    const width = image.naturalWidth || image.width
+    const height = image.naturalHeight || image.height
+    if (!width || !height) throw new Error('This image could not be opened. Choose another photo and try again.')
+
+    let scale = Math.min(1, chatImageEdgeLimit / Math.max(width, height))
+    let quality = 0.85
+
+    for (let attempt = 0; attempt < 7; attempt += 1) {
+      const canvas = document.createElement('canvas')
+      canvas.width = Math.max(1, Math.round(width * scale))
+      canvas.height = Math.max(1, Math.round(height * scale))
+      const context = canvas.getContext('2d', { alpha: false })
+      if (!context) throw new Error('This image could not be optimized in your browser. Choose a smaller photo.')
+      context.fillStyle = '#fff'
+      context.fillRect(0, 0, canvas.width, canvas.height)
+      context.drawImage(image, 0, 0, canvas.width, canvas.height)
+
+      const blob = await canvasToJpegBlob(canvas, quality)
+      const imageDataUrl = await readFileAsDataUrl(blob)
+      if (imageDataUrl.length <= maxImageDataUrlCharacters) {
+        const baseName = file.name.replace(/\.[^.]*$/, '') || 'photo'
+        return { name: `${baseName}.jpg`, imageDataUrl }
+      }
+
+      scale *= 0.8
+      quality = Math.max(0.5, quality - 0.06)
+    }
+
+    throw new Error('This image is too large to send. Choose a smaller photo and try again.')
+  } finally {
+    URL.revokeObjectURL(objectUrl)
+  }
+}
 
 function isImageGenerationPrompt(value: string) {
   return /\b(?:generate|create|make|draw|paint|illustrate|render)\b/i.test(value)
     && /\b(?:image|picture|photo|artwork|illustration|wallpaper|poster|logo|icon|graphic)\b/i.test(value)
 }
 
-function readFileAsDataUrl(file: File) {
+function readFileAsDataUrl(file: Blob) {
   return new Promise<string>((resolve, reject) => {
     const reader = new FileReader()
     reader.onload = () => typeof reader.result === 'string' ? resolve(reader.result) : reject(new Error('File could not be read.'))
@@ -172,8 +242,8 @@ export function ChatbotAgent({
 
   useEffect(() => {
     const dialog = cameraDialogRef.current
-    if (isCameraOpen && dialog && !dialog.open) dialog.showModal()
-    if (!isCameraOpen && dialog?.open) dialog.close()
+    if (isCameraOpen) openModalDialog(dialog)
+    else closeModalDialog(dialog)
 
     const video = cameraVideoRef.current
     if (isCameraOpen && video && cameraStreamRef.current) {
@@ -253,9 +323,21 @@ export function ChatbotAgent({
         },
       )
       if (!response.ok) {
-        const payload = await response.json().catch(() => null)
+        const rawError = await response.text().catch(() => '')
+        let payload: { error?: string } | null = null
+        try {
+          payload = rawError ? JSON.parse(rawError) as { error?: string } : null
+        } catch {
+          payload = null
+        }
         if (response.status === 401) {
           throw new Error('Your session could not be verified. Sign out and sign in again, then retry your message.')
+        }
+        if (response.status === 413) {
+          throw new Error('That attachment is too large to send. Choose a smaller image and try again.')
+        }
+        if (response.status === 502 || response.status === 503 || response.status === 504) {
+          throw new Error(payload?.error || 'The AI service is temporarily unavailable or took too long to respond. Please try again in a moment.')
         }
         throw new Error(payload?.error || 'The assistant could not reply. Please try again.')
       }
@@ -289,10 +371,15 @@ export function ChatbotAgent({
         const nextContent = pendingAnswer
         setMessages((current) => current.map((message) => message.id === assistantId ? { ...message, content: nextContent } : message))
       }
-      const answer = await readAgentResponse(response, (streamedAnswer) => {
-        pendingAnswer = streamedAnswer
-        if (!streamFrame) streamFrame = window.requestAnimationFrame(flushStream)
-      })
+      let answer: string
+      try {
+        answer = await readAgentResponse(response, (streamedAnswer) => {
+          pendingAnswer = streamedAnswer
+          if (!streamFrame) streamFrame = window.requestAnimationFrame(flushStream)
+        })
+      } catch {
+        throw new Error('The reply was interrupted before it finished. Check your internet connection and try again.')
+      }
       if (streamFrame) {
         window.cancelAnimationFrame(streamFrame)
         streamFrame = 0
@@ -306,7 +393,9 @@ export function ChatbotAgent({
   void refreshHistory().catch(() => undefined)
 
     } catch (caught) {
-      const message = caught instanceof Error ? caught.message : 'The assistant could not reply. Please try again.'
+      const message = caught instanceof TypeError
+        ? 'Could not reach the server. Check your internet connection and try again.'
+        : caught instanceof Error ? caught.message : 'The assistant could not reply. Please try again.'
       if (!submittedEditMessageId) {
         setPrompt(trimmedPrompt)
         setAttachment(submittedAttachment)
@@ -446,55 +535,62 @@ export function ChatbotAgent({
       return
     }
 
+    const scale = Math.min(1, chatImageEdgeLimit / Math.max(video.videoWidth, video.videoHeight))
     const canvas = document.createElement('canvas')
-    canvas.width = video.videoWidth
-    canvas.height = video.videoHeight
-    const context = canvas.getContext('2d')
+    canvas.width = Math.max(1, Math.round(video.videoWidth * scale))
+    canvas.height = Math.max(1, Math.round(video.videoHeight * scale))
+    const context = canvas.getContext('2d', { alpha: false })
     if (!context) {
       setError('The photo could not be captured. Please try again.')
       return
     }
     context.drawImage(video, 0, 0, canvas.width, canvas.height)
 
-    const photo = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, 'image/jpeg', 0.88))
-    if (!photo || photo.size === 0) {
+    let photo: Blob
+    try {
+      photo = await canvasToJpegBlob(canvas, 0.88)
+    } catch {
       setError('The photo could not be captured. Please try again.')
       return
     }
-    if (photo.size > maxImageBytes) {
-      setError('This photo is larger than 4 MB. Try again with a lower-resolution camera.')
+    if (photo.size === 0) {
+      setError('The photo could not be captured. Please try again.')
       return
     }
 
     try {
-      const imageDataUrl = await readFileAsDataUrl(new File([photo], 'camera-photo.jpg', { type: 'image/jpeg' }))
-      setAttachment({ name: 'camera-photo.jpg', imageDataUrl, kind: 'image' })
+      const optimized = await optimizeChatImage(new File([photo], 'camera-photo.jpg', { type: 'image/jpeg' }))
+      setAttachment({ name: optimized.name, imageDataUrl: optimized.imageDataUrl, kind: 'image' })
       setError('')
       closeDeviceCamera()
-    } catch {
-      setError('The captured photo could not be read. Please try again.')
+    } catch (caught) {
+      setError(caught instanceof Error ? caught.message : 'The captured photo could not be read. Please try again.')
     }
   }
 
   async function selectAttachment(file?: File) {
     if (!file) return
     if (!requireFileEntitlement()) return
-    if (acceptedImageTypes.includes(file.type)) {
-      if (file.size === 0 || file.size > maxImageBytes) {
-        setError('Choose a non-empty JPG, PNG, or WEBP image smaller than 4 MB.')
+    if (isImageFile(file)) {
+      if (file.size === 0) {
+        setError('Choose a non-empty photo and try again.')
+        return
+      }
+      if (file.size > maxSourceImageBytes) {
+        setError('Choose an image smaller than 15 MB.')
         return
       }
       try {
-        const imageDataUrl = await readFileAsDataUrl(file)
-        setAttachment({ name: file.name, imageDataUrl, kind: 'image' })
+        const optimized = await optimizeChatImage(file)
+        setAttachment({ name: optimized.name, imageDataUrl: optimized.imageDataUrl, kind: 'image' })
         setError('')
-      } catch {
-        setError('This image could not be read. Choose another photo and try again.')
+      } catch (caught) {
+        setError(caught instanceof Error ? caught.message : 'This image could not be read. Choose another photo and try again.')
       }
       return
     }
 
-    const extension = file.name.split('.').pop()?.toLowerCase()
+    const extension = fileExtension(file.name)
     if (!extension || !acceptedDocumentExtensions.includes(extension)) {
       setError('Choose a PDF, Word, PowerPoint, Excel, OpenDocument, EPUB, RTF, CSV, HTML, Markdown, or text file.')
       return
@@ -775,8 +871,7 @@ export function ChatbotAgent({
       if (!response.ok || !payload?.token) throw new Error(payload?.error || 'A share link could not be created.')
       setShareUrl(`${window.location.origin}/share/${payload.token}`)
       setShareStatus('Anyone with this link can view this read-only snapshot.')
-      const dialog = shareDialogRef.current
-      if (dialog && !dialog.open) dialog.showModal()
+      openModalDialog(shareDialogRef.current)
     } catch (caught) {
       const message = caught instanceof Error ? caught.message : 'A share link could not be created.'
       setShareStatus(message)
@@ -1053,8 +1148,8 @@ export function ChatbotAgent({
                   {isStreaming ? <LoaderCircle className="chatbot-spin" aria-hidden="true" /> : <ArrowUp aria-hidden="true" />}
                 </button>
               </div>
-              <input ref={cameraInputRef} className="sr-only" type="file" accept="image/jpeg,image/png,image/webp" capture="environment" aria-label="Take a photo" disabled={!isSignedIn} onChange={(event) => void selectAttachment(event.currentTarget.files?.[0])} />
-              <input ref={photoInputRef} className="sr-only" type="file" accept="image/jpeg,image/png,image/webp" aria-label="Choose a photo" disabled={!isSignedIn} onChange={(event) => void selectAttachment(event.currentTarget.files?.[0])} />
+              <input ref={cameraInputRef} className="sr-only" type="file" accept="image/*" capture="environment" aria-label="Take a photo" disabled={!isSignedIn} onChange={(event) => void selectAttachment(event.currentTarget.files?.[0])} />
+              <input ref={photoInputRef} className="sr-only" type="file" accept="image/*" aria-label="Choose a photo" disabled={!isSignedIn} onChange={(event) => void selectAttachment(event.currentTarget.files?.[0])} />
               <input ref={fileInputRef} className="sr-only" type="file" accept=".pdf,.docx,.pptx,.xlsx,.odt,.ods,.odp,.epub,.rtf,.txt,.md,.csv,.json,.html,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document,application/vnd.openxmlformats-officedocument.presentationml.presentation,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,text/plain,text/markdown,text/csv,application/json,text/html" aria-label="Choose a document" disabled={!isSignedIn} onChange={(event) => void selectAttachment(event.currentTarget.files?.[0])} />
             </form>
             {error && !isCameraOpen && <p className="chatbot-error" role="alert">{error}{microphonePreviewUrl && <> <a href={microphonePreviewUrl} target="_blank" rel="noreferrer">Open preview in a new tab</a></>}</p>}

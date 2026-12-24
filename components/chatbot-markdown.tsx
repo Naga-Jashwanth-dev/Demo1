@@ -7,6 +7,7 @@ import rehypeKatex from 'rehype-katex'
 import remarkGfm from 'remark-gfm'
 import remarkMath from 'remark-math'
 import { MermaidDiagram } from '@/components/mermaid-diagram'
+import { closeModalDialog, openModalDialog } from '@/lib/dialog-compat'
 
 type MermaidCodeProps = {
   className?: string
@@ -230,8 +231,8 @@ export function ChatbotMarkdown({ content, conversationId, messageId }: { conten
   useEffect(() => {
     const dialog = previewDialogRef.current
     if (!dialog) return
-    if (activePreview && !dialog.open) dialog.showModal()
-    if (!activePreview && dialog.open) dialog.close()
+    if (activePreview) openModalDialog(dialog)
+    else closeModalDialog(dialog)
   }, [activePreview])
 
   const components: Components = {
