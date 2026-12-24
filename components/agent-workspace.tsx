@@ -10,7 +10,6 @@ import { createAppAuthClient } from '@/lib/auth/client'
 import type { ChatbotDashboardRequest } from '@/components/chatbot-agent'
 import { DashboardSidebar, type DashboardOption } from '@/components/dashboard-sidebar'
 import { DashboardHome } from '@/components/dashboard-home'
-import { AdministratorsStrip } from '@/components/administrators-panel'
 import { LegalPolicyLinks } from '@/components/legal-policy-page'
 
 const panelLoading = () => <div className="agent-panel-loading" role="status">Loading…</div>
@@ -903,9 +902,6 @@ export function AgentWorkspace({ authBaseUrl }: { authBaseUrl?: string }) {
             <div className="agent-disclaimer">INFINITY CODERS AI creates candidate-owned portfolios. It doesn&apos;t rank candidates or make hiring decisions.</div>
             <LegalPolicyLinks className="agent-legal-links" />
           </div>
-        )}
-        {candidate && accountProfile && !accountProfile.isAdmin && dashboardPanel !== 'administrators' && dashboardPanel !== 'about' && (
-          <AdministratorsStrip onOpen={() => selectDashboardOption('administrators')} />
         )}
       </section>
     </main>
