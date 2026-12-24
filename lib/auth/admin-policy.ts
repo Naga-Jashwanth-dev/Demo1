@@ -14,3 +14,7 @@ type AdminIdentity = {
 export function canAccessAdmin(identity: AdminIdentity) {
   return identity?.email?.trim().toLowerCase() === ADMIN_EMAIL && identity.emailVerified === true
 }
+
+export function administratorMailtoHref(email: string) {
+  return `mailto:${email}`
+}

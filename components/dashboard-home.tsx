@@ -9,11 +9,14 @@ import {
   Library,
   MessageSquareText,
   Info,
+  Rocket,
+  ShieldCheck,
   UserRound,
   WandSparkles,
 } from 'lucide-react'
 import { LegalPolicyLinks } from '@/components/legal-policy-page'
 import type { DashboardOption } from '@/components/dashboard-sidebar'
+import { HACKFINITY_SITE_HOST } from '@/lib/hackfinity'
 
 const homeOptions: Array<{
   id: Exclude<DashboardOption, 'home' | 'scheduled' | 'plugins' | 'explore'>
@@ -28,7 +31,9 @@ const homeOptions: Array<{
   { id: 'images', title: 'Images', description: 'Create and explore AI-generated images.', icon: ImageIcon },
   { id: 'library', title: 'Library', description: 'Manage workspace shortcuts and account tools.', icon: Library },
   { id: 'membership', title: 'Membership', description: 'Review your plan and manage workspace usage.', icon: BadgeCheck },
+  { id: 'hackfinity', title: 'Hackfinity', description: `Hackathons, events, and problem statements at ${HACKFINITY_SITE_HOST}.`, icon: Rocket },
   { id: 'about', title: 'About INFINITY CODERS AI', description: 'Learn about your workspace and its features.', icon: Info },
+  { id: 'administrators', title: 'Administrators', description: 'Contact the workspace administrators for account help.', icon: ShieldCheck },
 ]
 
 export function DashboardHome({

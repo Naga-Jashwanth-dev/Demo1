@@ -3,11 +3,13 @@
 import { CalendarDays, Library, Puzzle } from 'lucide-react'
 import { ResumeBuilder } from '@/components/resume-builder'
 import { AdministratorRoster } from '@/components/administrator-roster'
+import { AdministratorsPanel } from '@/components/administrators-panel'
+import { HackfinityPanel } from '@/components/hackfinity-panel'
 import { LegalPolicyLinks } from '@/components/legal-policy-page'
 import { AppBuilderPanel } from '@/components/app-builder-panel'
 import type { MembershipSummary } from '@/lib/membership-types'
 
-type DashboardPanelOption = 'scheduled' | 'library' | 'plugins' | 'resume-builder' | 'app-builder' | 'about'
+type DashboardPanelOption = 'scheduled' | 'library' | 'plugins' | 'resume-builder' | 'app-builder' | 'about' | 'hackfinity' | 'administrators'
 
 export function DashboardOptionPanel({
   option,
@@ -22,6 +24,8 @@ export function DashboardOptionPanel({
   isAdmin?: boolean
   membership?: MembershipSummary | null
 }) {
+  if (option === 'hackfinity') return <HackfinityPanel />
+  if (option === 'administrators') return <AdministratorsPanel />
   if (option === 'about') return (
     <section className="dashboard-option-panel dashboard-about-panel" aria-labelledby="dashboard-option-title">
       <p className="agent-eyebrow">INFINITY CODERS AI</p>
