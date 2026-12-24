@@ -18,6 +18,8 @@ import {
   type BackupUploadReference,
 } from '@/lib/data-backup-assets'
 import { decryptDataBackup, encryptDataBackup, MAX_DATA_BACKUP_BYTES, type DataBackupArchive } from '@/lib/data-backup'
+import { resolvePortfolioTemplateSlug } from '@/lib/portfolio-templates'
+import { ensurePortfolioTemplateSchema } from '@/lib/portfolio-templates-server'
 import {
   agentActivity,
   authAccounts,
@@ -129,6 +131,7 @@ function toIso(value: Date) {
 }
 
 async function buildArchive(): Promise<DataBackupArchive> {
+  await ensurePortfolioTemplateSchema()
   const [
     accounts,
     credentialAccounts,
@@ -175,7 +178,7 @@ async function buildArchive(): Promise<DataBackupArchive> {
       .from(agentActivity),
     db.select({ sourceConversationId: chatShares.conversationId, sourceUserId: chatShares.userId, title: chatShares.title, messages: chatShares.messages, createdAt: chatShares.createdAt })
       .from(chatShares),
-    db.select({ sourceId: portfolios.id, sourceOwnerUserId: portfolios.ownerUserId, slug: portfolios.slug, name: portfolios.name, title: portfolios.title, themeColor: portfolios.themeColor, location: portfolios.location, summary: portfolios.summary, experience: portfolios.experience, skills: portfolios.skills, education: portfolios.education, highlights: portfolios.highlights, photoPath: portfolios.photoPath, published: portfolios.published, createdAt: portfolios.createdAt })
+    db.select({ sourceId: portfolios.id, sourceOwnerUserId: portfolios.ownerUserId, slug: portfolios.slug, name: portfolios.name, title: portfolios.title, templateSlug: portfolios.templateSlug, themeColor: portfolios.themeColor, location: portfolios.location, summary: portfolios.summary, experience: portfolios.experience, skills: portfolios.skills, education: portfolios.education, highlights: portfolios.highlights, photoPath: portfolios.photoPath, published: portfolios.published, createdAt: portfolios.createdAt })
       .from(portfolios),
     db.select({ sourceId: resumes.id, sourceOwnerUserId: resumes.ownerUserId, sourceCreatedByUserId: resumes.createdByUserId, title: resumes.title, content: resumes.content, jobDescription: resumes.jobDescription, atsScore: resumes.atsScore, createdAt: resumes.createdAt, updatedAt: resumes.updatedAt }).from(resumes),
     db.select().from(portfolioTemplates),
@@ -389,6 +392,7 @@ async function restoreArchive(
   userPlan: RestoreUserPlan,
   uploads: Map<string, { access: 'public' | 'private'; pathname: string; url?: string; downloadUrl?: string }>,
 ) {
+  await ensurePortfolioTemplateSchema()
   return db.transaction(async (transaction) => {
     const { sourceToTargetUser, createdSourceUserIds, newUsers, existingUsers, unmatchedEmails } = userPlan
     const restoredUsers = [...newUsers, ...existingUsers]
@@ -609,9 +613,10 @@ async function restoreArchive(
         id,
         ownerUserId,
         slug,
-        name: portfolio.name,
-        title: portfolio.title,
-        themeColor: portfolio.themeColor,
+  name: portfolio.name,
+  title: portfolio.title,
+  templateSlug: resolvePortfolioTemplateSlug(portfolio.templateSlug),
+  themeColor: portfolio.themeColor,
         location: portfolio.location,
         summary: portfolio.summary,
         experience: portfolio.experience,

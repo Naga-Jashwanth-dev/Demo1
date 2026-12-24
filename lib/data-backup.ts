@@ -174,6 +174,7 @@ const archiveSchema = z.object({
     slug: z.string().min(1).max(240).regex(/^[a-zA-Z0-9-]+$/),
     name: z.string().max(300),
     title: z.string().max(400),
+    templateSlug: z.string().min(1).max(100).optional(),
     themeColor: z.string().max(80),
     location: z.string().max(300).nullable(),
     summary: z.string().max(10_000),

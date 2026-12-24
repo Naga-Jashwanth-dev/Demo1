@@ -4,6 +4,7 @@ import { PortfolioTemplate } from '@/components/portfolio-template'
 import { db } from '@/lib/db'
 import { portfolios } from '@/lib/db/schema'
 import { productionPortfolioOrigin } from '@/lib/portfolio-origin'
+import { ensurePortfolioTemplateSchema } from '@/lib/portfolio-templates-server'
 import { and, eq } from 'drizzle-orm'
 
 export const dynamic = 'force-dynamic'
@@ -33,6 +34,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 }
 
 export default async function PortfolioPage({ params }: Props) {
+  await ensurePortfolioTemplateSchema()
   const { slug } = await params
   const [profile] = await db.select().from(portfolios).where(eq(portfolios.slug, slug)).limit(1)
   if (!profile?.published) notFound()

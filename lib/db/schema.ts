@@ -126,6 +126,7 @@ export const portfolios = pgTable('candidate_portfolios', {
   slug: text('slug').notNull().unique(),
   name: text('name').notNull(),
   title: text('title').notNull(),
+  templateSlug: text('template_slug').notNull().default('editorial'),
   themeColor: text('theme_color').notNull().default('#b85e42'),
   location: text('location'),
   summary: text('summary').notNull(),

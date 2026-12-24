@@ -16,6 +16,8 @@ import { getAuth } from '@/lib/auth/server'
 import { buildGeneratedPortfolioHighlights } from '@/lib/portfolio-edit'
 import { getPublicPortfolioUrl } from '@/lib/portfolio-origin'
 import { portfolioProfileSchema } from '@/lib/portfolio-generation'
+import { isPortfolioTemplateSlug, resolvePortfolioTemplateSlug } from '@/lib/portfolio-templates'
+import { ensurePortfolioTemplateSchema, resolvePortfolioTemplateAccess } from '@/lib/portfolio-templates-server'
 import { headPublicProfileBlob } from '@/lib/profile-blob-storage'
 
 export const runtime = 'nodejs'
@@ -84,12 +86,14 @@ export async function GET(request: Request) {
     return NextResponse.json({ error: 'Sign in to view your portfolio history.' }, { status: 401 })
   }
 
+  await ensurePortfolioTemplateSchema()
   const portfoliosForOwner = await db
     .select({
       id: portfolios.id,
       slug: portfolios.slug,
       name: portfolios.name,
       title: portfolios.title,
+      templateSlug: portfolios.templateSlug,
       location: portfolios.location,
       published: portfolios.published,
       createdAt: portfolios.createdAt,
@@ -123,10 +127,22 @@ export async function POST(request: Request) {
     if (!membershipContext.isAdmin && (!memberPlan?.allowPortfolioBuilder || memberPlan.monthlyPortfolioLimit === 0)) {
       return NextResponse.json({ error: getFeatureUpgradeMessage(memberPlan?.code ?? 'FREE', 'Portfolio generation') }, { status: 403 })
     }
+    await ensurePortfolioTemplateSchema()
     const form = await request.formData()
     const resume = form.get('resume')
     const portraitPath = String(form.get('portraitPath') ?? '')
     const note = String(form.get('note') ?? '').slice(0, 1500).trim()
+    const rawTemplateSlug = String(form.get('templateSlug') ?? '').trim()
+    if (rawTemplateSlug && !isPortfolioTemplateSlug(rawTemplateSlug)) {
+      return NextResponse.json({ error: 'Choose a valid portfolio template.' }, { status: 400 })
+    }
+    const templateAccess = await resolvePortfolioTemplateAccess(resolvePortfolioTemplateSlug(rawTemplateSlug), {
+      planCode: membershipContext.isAdmin ? null : membershipContext.membership.planCode,
+      isAdmin: membershipContext.isAdmin,
+    })
+    if (!templateAccess.allowed) {
+      return NextResponse.json({ error: templateAccess.unavailableMessage ?? 'That portfolio template is not available on your membership plan.' }, { status: 403 })
+    }
     const themeColorInput = String(form.get('themeColor') ?? '#b85e42')
     if (!/^#[\da-fA-F]{6}$/.test(themeColorInput)) {
       return NextResponse.json({ error: 'Choose a valid 6-digit hex color for your portfolio.' }, { status: 400 })
@@ -208,6 +224,7 @@ export async function POST(request: Request) {
       slug,
       name: output.name,
       title: output.title,
+      templateSlug: templateAccess.slug,
       themeColor,
       location: output.location,
       summary: output.summary,
@@ -240,7 +257,9 @@ export async function POST(request: Request) {
     }
 
     const publicUrl = getPublicPortfolioUrl(saved.slug, request.url)
-    return NextResponse.json({ portfolio: { ...output, id: saved.id, themeColor, slug: saved.slug, published: true, publicUrl } }, { status: 201 })
+    return NextResponse.json({
+      portfolio: { ...output, id: saved.id, themeColor, templateSlug: templateAccess.slug, slug: saved.slug, published: true, publicUrl },
+    }, { status: 201 })
   } catch (error) {
     if (usageReserved && !portfolioSaved && reservedUserId) {
       await releaseMonthlyUsage(reservedUserId, 'portfolio_generations').catch((releaseError) => {

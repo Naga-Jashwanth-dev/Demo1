@@ -52,6 +52,27 @@ export type EditablePortfolio = {
 const uuidPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 const certificationSectionPattern = /^\s*(?:professional\s+|technical\s+)?certifications?\b/i
 
+export function getPortfolioContactHref(label: string, value: string) {
+  const normalizedValue = value.trim()
+  if (/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(normalizedValue)) return `mailto:${normalizedValue}`
+
+  const phoneDigits = normalizedValue.replace(/\D/g, '')
+  if (/phone|mobile|telephone|tel/i.test(label) && /^\+?[\d\s().-]+$/.test(normalizedValue) && phoneDigits.length >= 7 && phoneDigits.length <= 15) {
+    return `tel:${normalizedValue.replace(/[^\d+]/g, '')}`
+  }
+
+  const hasHttpScheme = /^https?:\/\//i.test(normalizedValue)
+  const isBareWebsite = /^(?:www\.)?[a-z0-9-]+(?:\.[a-z0-9-]+)+(?:[/?#][^\s]*)?$/i.test(normalizedValue)
+  if (!hasHttpScheme && !isBareWebsite) return null
+
+  try {
+    const url = new URL(hasHttpScheme ? normalizedValue : `https://${normalizedValue}`)
+    return url.protocol === 'http:' || url.protocol === 'https:' ? url.toString() : null
+  } catch {
+    return null
+  }
+}
+
 export function isPortfolioUuid(value: unknown): value is string {
   return typeof value === 'string' && uuidPattern.test(value)
 }
