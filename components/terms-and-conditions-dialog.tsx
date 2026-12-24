@@ -1,6 +1,7 @@
 'use client'
 
 import { useEffect, useRef } from 'react'
+import { closeModalDialog, openModalDialog } from '@/lib/dialog-compat'
 
 const termsSections = [
   {
@@ -145,8 +146,8 @@ export function TermsAndConditionsDialog({ open, onClose }: TermsAndConditionsDi
   useEffect(() => {
     const dialog = dialogRef.current
     if (!dialog) return
-    if (open && !dialog.open) dialog.showModal()
-    if (!open && dialog.open) dialog.close()
+    if (open) openModalDialog(dialog)
+    else closeModalDialog(dialog)
   }, [open])
 
   return (

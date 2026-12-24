@@ -77,6 +77,26 @@ async function fetchMembership(url: string): Promise<MembershipResponse> {
   return payload as MembershipResponse
 }
 
+function createRequestTimeoutSignal(timeoutMs: number) {
+  if (typeof AbortSignal !== 'undefined' && typeof AbortSignal.timeout === 'function') return AbortSignal.timeout(timeoutMs)
+  return undefined
+}
+
+async function readPortfolioError(response: Response, fallback: string) {
+  const raw = await response.text().catch(() => '')
+  let payload: { error?: string } | null = null
+  try {
+    payload = raw ? JSON.parse(raw) as { error?: string } : null
+  } catch {
+    payload = null
+  }
+  if (response.status === 413) return 'Your files are too large to upload. Choose a smaller resume (under 3 MB) and try again.'
+  if (response.status === 502 || response.status === 503 || response.status === 504) {
+    return payload?.error || 'Portfolio generation is temporarily unavailable or took too long. Please try again in a moment.'
+  }
+  return payload?.error || fallback
+}
+
 type Portfolio = {
   id: string
   slug: string
@@ -359,23 +379,40 @@ export function AgentWorkspace({ authBaseUrl }: { authBaseUrl?: string }) {
           method: 'POST',
           credentials: 'same-origin',
           body: portraitForm,
+          signal: createRequestTimeoutSignal(60_000),
         })
-        const portraitResult = await portraitResponse.json().catch(() => null) as { portraitPath?: string; error?: string } | null
+        const portraitRaw = await portraitResponse.text().catch(() => '')
+        let portraitResult: { portraitPath?: string; error?: string } | null = null
+        try {
+          portraitResult = portraitRaw ? JSON.parse(portraitRaw) as { portraitPath?: string; error?: string } : null
+        } catch {
+          portraitResult = null
+        }
         if (!portraitResponse.ok || !portraitResult?.portraitPath) {
-          throw new Error(portraitResult?.error || 'The portrait could not be uploaded. Please try again.')
+          throw new Error(portraitResult?.error
+            || (portraitResponse.status >= 500
+              ? 'The portrait upload is temporarily unavailable. Please try again in a moment.'
+              : 'The portrait could not be uploaded. Please try again.'))
         }
         portraitPath = portraitResult.portraitPath
         setUploadedPortrait({ file: portrait, path: portraitPath })
       }
       form.set('portraitPath', portraitPath)
-      const response = await fetch('/api/portfolios', { method: 'POST', credentials: 'same-origin', body: form })
+      const response = await fetch('/api/portfolios', {
+        method: 'POST',
+        credentials: 'same-origin',
+        body: form,
+        signal: createRequestTimeoutSignal(200_000),
+      })
+      if (!response.ok) throw new Error(await readPortfolioError(response, 'Portfolio generation failed. Please try again.'))
       const result = await response.json().catch(() => null)
-      if (!response.ok) throw new Error(result?.error || 'Portfolio generation failed. Please try again.')
       if (!result?.portfolio) throw new Error('The portfolio service returned an incomplete response. Please try again.')
       setPortfolio({ ...result.portfolio, publicUrl: result.portfolio.publicUrl ?? null })
       void refreshPortfolioHistory().catch(() => undefined)
     } catch (caught) {
-      if (caught instanceof TypeError && /fetch|network|load failed/i.test(caught.message)) {
+      if (caught instanceof Error && (caught.name === 'TimeoutError' || caught.name === 'AbortError')) {
+        setError('Portfolio generation took too long on this connection. Check your internet connection and try again; your files are still attached.')
+      } else if (caught instanceof TypeError && /fetch|network|load failed/i.test(caught.message)) {
         setError('Could not reach the portfolio service. Check your connection and try again; your files are still attached.')
       } else {
         setError(caught instanceof Error ? caught.message : 'Something went wrong. Please try again.')

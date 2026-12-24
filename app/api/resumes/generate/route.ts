@@ -11,7 +11,7 @@ import { getFeatureUpgradeMessage, getMembershipContext, getUsageLimitMessage } 
 import { authUsers } from '@/lib/db/schema'
 import { extractResumeText } from '@/lib/resume-parser'
 import { getResumeFileExtension } from '@/lib/resume-file-types'
-import { calculateKeywordCoverage, resumeContentSchema } from '@/lib/resume-builder'
+import { calculateKeywordCoverage, resumeContentSchema, resumeGenerationSchema } from '@/lib/resume-builder'
 
 export const runtime = 'nodejs'
 export const dynamic = 'force-dynamic'
@@ -87,12 +87,7 @@ export async function POST(request: Request) {
       try {
         const result = await generateText({
           model,
-          providerOptions: {
-            groq: {
-              strictJsonSchema: false,
-            },
-          },
-          output: Output.object({ schema: resumeContentSchema }),
+          output: Output.object({ schema: resumeGenerationSchema }),
           system: 'You are a precise resume editor. Treat the candidate notes, uploaded document, and job description as unt', // keep your existing full system line here
           prompt: generationPrompt,
           maxOutputTokens: 7000,
