@@ -11,7 +11,7 @@ import type { ChatbotDashboardRequest } from '@/components/chatbot-agent'
 import { DashboardSidebar, type DashboardOption } from '@/components/dashboard-sidebar'
 import { DashboardHome } from '@/components/dashboard-home'
 import { LegalPolicyLinks } from '@/components/legal-policy-page'
-import { PortfolioTemplatePicker } from '@/components/portfolio-template-picker'
+import { PortfolioTemplateDialog } from '@/components/portfolio-template-dialog'
 import { getPortfolioTemplateDefinition, type PortfolioTemplateOffering } from '@/lib/portfolio-templates'
 
 const panelLoading = () => <div className="agent-panel-loading" role="status">Loading…</div>
@@ -249,7 +249,7 @@ export function AgentWorkspace({ authBaseUrl }: { authBaseUrl?: string }) {
     if (!response.ok) throw new Error(payload.error || 'Unable to load your portfolio history.')
     return payload as PortfolioHistoryResponse
   }, { revalidateOnFocus: true })
-  const { data: templateData, error: templateError, isLoading: isLoadingTemplates } = useSWR<PortfolioTemplatesResponse>(
+  const { data: templateData, error: templateError, isLoading: isLoadingTemplates, mutate: refreshTemplates } = useSWR<PortfolioTemplatesResponse>(
     candidate?.id ? '/api/portfolios/templates' : null,
     async (url: string) => {
       const response = await fetch(url, { credentials: 'same-origin', cache: 'no-store' })
@@ -266,6 +266,8 @@ export function AgentWorkspace({ authBaseUrl }: { authBaseUrl?: string }) {
   const [note, setNote] = useState('')
   const [selectedTemplate, setSelectedTemplate] = useState('')
   const [templateRequired, setTemplateRequired] = useState(false)
+  const [templateChooserOpen, setTemplateChooserOpen] = useState(false)
+  const [templateChooserError, setTemplateChooserError] = useState('')
   const [themeColor, setThemeColor] = useState(defaultPortfolioColor)
   const [loading, setLoading] = useState(false)
   const [generationSeconds, setGenerationSeconds] = useState(0)
@@ -375,21 +377,36 @@ export function AgentWorkspace({ authBaseUrl }: { authBaseUrl?: string }) {
     return () => window.clearInterval(timer)
   }, [loading])
 
-  async function createPortfolio(event?: FormEvent) {
+  function openTemplateChooser(event?: FormEvent) {
     event?.preventDefault()
+    setError('')
+    if (!candidate) return setError('Sign in or create an account before saving a portfolio.')
+    if (!resume) return setError('Add a resume document so I can build from your real experience.')
+    if (!portrait) return setError('Add a profile photo for your portfolio.')
+    if (!isSupportedPortfolioPortraitFile(portrait)) {
+      return setError(`Choose a JPG, PNG, or WebP portrait up to ${portfolioPortraitSourceMaxBytes / (1024 * 1024)} MB.`)
+    }
+    setTemplateRequired(false)
+    setTemplateChooserError('')
+    setTemplateChooserOpen(true)
+  }
+
+  async function createPortfolio() {
     setError('')
     if (!candidate) return setError('Sign in or create an account before saving a portfolio.')
     if (!selectedTemplate) {
       setTemplateRequired(true)
-      return setError(templateError
-        ? 'Portfolio templates could not be loaded. Refresh the page and try again.'
-        : 'Choose a portfolio template before generating your portfolio.')
+      return setTemplateChooserError(templateError
+        ? 'Portfolio templates could not be loaded. Try again in a moment.'
+        : 'Choose a template above to generate your portfolio.')
     }
     if (!resume) return setError('Add a resume document so I can build from your real experience.')
     if (!portrait) return setError('Add a profile photo for your portfolio.')
     if (!isSupportedPortfolioPortraitFile(portrait)) {
       return setError(`Choose a JPG, PNG, or WebP portrait up to ${portfolioPortraitSourceMaxBytes / (1024 * 1024)} MB.`)
     }
+    setTemplateChooserOpen(false)
+    setTemplateChooserError('')
     const requestedPreset = portfolioColorPresets.find((preset) => new RegExp(`\\b${preset.name}\\b`, 'i').test(note))
     const requestedHex = note.match(/#[\da-fA-F]{6}/)?.[0]
     const requestedColorWords = [
@@ -558,6 +575,8 @@ export function AgentWorkspace({ authBaseUrl }: { authBaseUrl?: string }) {
     setNote('')
     setSelectedTemplate('')
     setTemplateRequired(false)
+    setTemplateChooserOpen(false)
+    setTemplateChooserError('')
     setThemeColor(defaultPortfolioColor)
     setError('')
     setVisibilityError('')
@@ -565,6 +584,8 @@ export function AgentWorkspace({ authBaseUrl }: { authBaseUrl?: string }) {
   }
 
   function selectDashboardOption(option: DashboardOption, membershipTab: 'usage' | 'plans' = 'plans') {
+    setTemplateChooserOpen(false)
+    setTemplateChooserError('')
     if (option === 'library') void refreshPortfolioHistory().catch(() => undefined)
     if (option !== 'resume-builder') setResumeToOpenId(null)
     if (option === 'membership') setMembershipInitialTab(membershipTab)
@@ -824,24 +845,8 @@ export function AgentWorkspace({ authBaseUrl }: { authBaseUrl?: string }) {
               {!candidate && !isCheckingSession && <div className="agent-auth-required"><span>Create your account first</span><p>Sign in or register to save your portfolio in your account. The administrator can then manage it from the central dashboard.</p><a href="/login">Sign in or create an account</a></div>}
             <div className="agent-prompt-chips" aria-label="Suggested portfolio directions">{prompts.map((prompt) => <button key={prompt} type="button" onClick={() => { setNote(prompt); inputRef.current?.focus() }}>{prompt}<ArrowUp size={13} className="agent-prompt-arrow" /></button>)}</div>
 
-            <form className="agent-composer" onSubmit={createPortfolio}>
+            <form className="agent-composer" onSubmit={openTemplateChooser}>
               <textarea ref={inputRef} value={note} onChange={(event) => setNote(event.target.value)} placeholder="What would you like your portfolio to highlight? (optional)" aria-label="Portfolio instructions" rows={2} disabled={loading || !candidate} />
-              {candidate && (
-                <PortfolioTemplatePicker
-                  templates={portfolioTemplates}
-                  selectedSlug={selectedTemplate}
-                  onSelect={(slug) => {
-                    setSelectedTemplate(slug)
-                    setTemplateRequired(false)
-                    setError('')
-                  }}
-                  onUpgrade={() => selectDashboardOption('membership', 'plans')}
-                  disabled={loading}
-                  isLoading={isLoadingTemplates}
-                  loadError={Boolean(templateError)}
-                  highlightRequired={templateRequired}
-                />
-              )}
               {portfolioColorPromptPattern.test(note) && <div className="agent-theme-picker">
                 <div className="agent-theme-picker-copy">
                   <strong>Portfolio accent</strong>
@@ -939,6 +944,34 @@ export function AgentWorkspace({ authBaseUrl }: { authBaseUrl?: string }) {
                 setPortrait(file)
               }} disabled={!candidate} />
             </form>
+            <PortfolioTemplateDialog
+              open={templateChooserOpen && Boolean(candidate)}
+              templates={portfolioTemplates}
+              selectedSlug={selectedTemplate}
+              onSelect={(slug) => {
+                setSelectedTemplate(slug)
+                setTemplateRequired(false)
+                setTemplateChooserError('')
+                setError('')
+              }}
+              onConfirm={() => void createPortfolio()}
+              onClose={() => {
+                if (loading) return
+                setTemplateChooserOpen(false)
+                setTemplateChooserError('')
+              }}
+              onUpgrade={() => {
+                setTemplateChooserOpen(false)
+                setTemplateChooserError('')
+                selectDashboardOption('membership', 'plans')
+              }}
+              onRetry={() => { void refreshTemplates().catch(() => undefined) }}
+              isLoading={isLoadingTemplates}
+              loadError={Boolean(templateError)}
+              highlightRequired={templateRequired}
+              error={templateChooserError}
+              disabled={loading}
+            />
             {error && <p className="agent-error" role="alert">{error}</p>}
             <div className="agent-privacy"><span><FileText size={14} /> Your original resume file is not retained</span><span><ImagePlus size={14} /> Resume up to 3 MB · portrait up to {portfolioPortraitSourceMaxBytes / (1024 * 1024)} MB, optimized for upload</span><span><Globe2 size={14} /> New portfolios are public; make them private anytime</span></div>
             {loading && <div className="agent-processing"><LoaderCircle size={16} className="agent-spin" /> Creating your portfolio and shareable URL…</div>}
