@@ -114,7 +114,7 @@ export function AppBuilderPanel({ isSignedIn, membership, onManageMembership }: 
         <div>
           <p className="agent-eyebrow">FROM IDEA TO LIVE APP</p>
           <h1 id="dashboard-option-title">APP BUILDER AGENT</h1>
-          <p className="dashboard-option-description">Describe any kind of app — social feeds, chat, streaming, storefronts, dashboards, booking, learning, finance, games, and more. INFINITY CODERS AI builds a polished, professional UI with working interactions and gives you a public share link on this site—without creating a separate Vercel project for each app.</p>
+          <p className="dashboard-option-description">Describe any kind of app — social feeds, chat, streaming, storefronts, dashboards, booking, learning, finance, games, and more. INFINITY CODERS AI builds a polished, professional UI with real photography and working interactions, then gives you a public share link on this site — every app runs inside INFINITY CODERS AI with no separate project to create.</p>
         </div>
         {isSignedIn && <button className="app-builder-history-toggle" type="button" onClick={() => setShowHistory((open) => !open)} aria-expanded={showHistory} aria-controls="app-builder-history-panel"><Clock3 aria-hidden="true" size={15} /> History</button>}
       </div>

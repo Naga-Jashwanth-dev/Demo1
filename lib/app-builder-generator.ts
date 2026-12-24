@@ -2,6 +2,7 @@ import { gateway, generateText } from 'ai'
 import { getChatGroqModels } from '@/lib/ai/groq'
 import {
   APP_HTML_SYSTEM_PROMPT,
+  APP_IMAGE_BASE_PATH,
   buildAppHtmlPrompt,
   cleanGeneratedHtml,
   isCompleteHtmlDocument,
@@ -89,6 +90,7 @@ export async function generateProfessionalAppHtml(request: string): Promise<stri
 
   const deadline = Date.now() + TOTAL_BUDGET_MS
   let lastError: unknown
+  let fallbackHtml = ''
 
   for (const model of models) {
     if (deadline - Date.now() < 8_000) break
@@ -98,11 +100,13 @@ export async function generateProfessionalAppHtml(request: string): Promise<stri
       if (!html.toLowerCase().includes('<html') || html.length < 400) {
         throw new Error('The generated app was incomplete.')
       }
-      return html
+      if (html.includes(APP_IMAGE_BASE_PATH)) return html
+      if (!fallbackHtml) fallbackHtml = html
     } catch (error) {
       lastError = error
     }
   }
 
+  if (fallbackHtml) return fallbackHtml
   throw lastError instanceof Error ? lastError : new Error('The app could not be built right now.')
 }
