@@ -4,6 +4,7 @@ import { and, desc, eq } from 'drizzle-orm'
 import { NextResponse } from 'next/server'
 import { z } from 'zod'
 import { getCurrentAccount } from '@/lib/auth/admin'
+import { getAiProviderGate, getAiProviderQueueTimeoutMs } from '@/lib/ai/provider-resilience'
 import { createChatDocument, getChatDocumentModels, type ChatDocumentFormat } from '@/lib/chat-document'
 import { extractResumeText } from '@/lib/resume-parser'
 import { getResumeFileExtension } from '@/lib/resume-file-types'
@@ -135,6 +136,8 @@ export async function POST(request: Request) {
     `Current user request:\n${prompt}`,
   ].filter(Boolean).join('\n\n').slice(-20_000)
 
+  let documentUsageReserved = false
+  let chatUsageReserved = false
   if (!membershipContext.isAdmin) {
     const planCode = memberPlan?.code ?? 'FREE'
     const documentLimit = memberPlan?.monthlyDocumentLimit ?? 0
@@ -142,25 +145,55 @@ export async function POST(request: Request) {
     if (!documentReservation.allowed) {
       return NextResponse.json({ error: getUsageLimitMessage(planCode, 'document generations', documentLimit) }, { status: 429 })
     }
+    documentUsageReserved = true
     const chatLimit = memberPlan?.monthlyChatLimit ?? 0
     const chatReservation = await reserveMonthlyUsage(userId, 'chat_messages', chatLimit)
     if (!chatReservation.allowed) {
       await releaseMonthlyUsage(userId, 'document_generations')
+      documentUsageReserved = false
       return NextResponse.json({ error: getUsageLimitMessage(planCode, 'AI chat messages', chatLimit) }, { status: 429 })
+    }
+    chatUsageReserved = true
+  }
+  const releaseReservedUsage = async () => {
+    if (documentUsageReserved) {
+      await releaseMonthlyUsage(userId, 'document_generations').catch(() => undefined)
+      documentUsageReserved = false
+    }
+    if (chatUsageReserved) {
+      await releaseMonthlyUsage(userId, 'chat_messages').catch(() => undefined)
+      chatUsageReserved = false
     }
   }
 
+  const deadline = Date.now() + 45_000
+  const gate = getAiProviderGate()
+  let providerBusy = false
   let generatedDocument
   for (const [index, model] of models.entries()) {
+    if (providerBusy || Date.now() >= deadline - 1_000) break
     for (let modelAttempt = 1; modelAttempt <= 2; modelAttempt += 1) {
       try {
-        generatedDocument = await createChatDocument(format, sourceText, model, request.signal)
+        const releaseProviderSlot = await gate.acquire({ signal: request.signal, timeoutMs: Math.max(500, Math.min(getAiProviderQueueTimeoutMs(), deadline - Date.now())) })
+        if (!releaseProviderSlot) {
+          if (request.signal.aborted) {
+            await releaseReservedUsage()
+            return new NextResponse(null, { status: 499 })
+          }
+          providerBusy = true
+          break
+        }
+        try {
+          generatedDocument = await createChatDocument(format, sourceText, model, request.signal)
+        } finally {
+          releaseProviderSlot()
+        }
         break
       } catch (error) {
         const details = error && typeof error === 'object'
           ? error as { statusCode?: unknown; isRetryable?: unknown }
           : {}
-        const retry = modelAttempt === 1 && canRetryDocumentGeneration(error)
+        const retry = modelAttempt === 1 && Date.now() < deadline - 1_000 && canRetryDocumentGeneration(error)
         console.error('Chat document generation attempt failed:', {
           providerAttempt: index + 1,
           modelAttempt,
@@ -172,17 +205,27 @@ export async function POST(request: Request) {
           isRetryable: details.isRetryable,
           retryScheduled: retry,
         })
-        if (request.signal.aborted) return new NextResponse(null, { status: 499 })
+        if (request.signal.aborted) {
+          await releaseReservedUsage()
+          return new NextResponse(null, { status: 499 })
+        }
         if (!retry) break
         await new Promise((resolve) => setTimeout(resolve, 250))
       }
     }
 
-    if (generatedDocument) break
+    if (generatedDocument || providerBusy) break
   }
 
   if (!generatedDocument) {
-    return NextResponse.json({ error: 'The document could not be generated. Please try again.' }, { status: 502 })
+    await releaseReservedUsage()
+    if (providerBusy) {
+      return NextResponse.json(
+        { error: 'Document generation is handling a lot of requests right now. This request was not charged. Please try again in a moment.' },
+        { status: 503, headers: { 'Retry-After': '3' } },
+      )
+    }
+    return NextResponse.json({ error: 'The document could not be generated. This request was not charged. Please try again.' }, { status: 502, headers: { 'Retry-After': '2' } })
   }
 
   let uploadedDocumentUrl: string | undefined
@@ -269,9 +312,10 @@ export async function POST(request: Request) {
     return NextResponse.json({ ...saved, content })
   } catch (error) {
     if (uploadedDocumentUrl && !messagePersisted) await del(uploadedDocumentUrl).catch(() => undefined)
+    if (!messagePersisted) await releaseReservedUsage()
     console.error('Chat document generation failed:', {
       name: error instanceof Error ? error.name : 'UnknownError',
     })
-    return NextResponse.json({ error: 'The document could not be saved. Please try again.' }, { status: 502 })
+    return NextResponse.json({ error: 'The document could not be saved. Please try again.' }, { status: 502, headers: { 'Retry-After': '2' } })
   }
 }
