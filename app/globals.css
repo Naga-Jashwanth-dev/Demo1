@@ -4021,10 +4021,16 @@ body { background-color: var(--halo-canvas); color: var(--halo-ink); }
 .dashboard-option-icon,
 .library-item-icon,
 .hackfinity-mark {
-  border-color: var(--halo-sky-line);
-  background: var(--halo-sky);
-  color: var(--halo-azure);
+  border-color: #ffffff;
+  background: #ffffff;
+  color: #00627a;
   box-shadow: none;
+}
+:root.light .dashboard-home-card-icon,
+:root.light .dashboard-option-icon,
+:root.light .library-item-icon,
+:root.light .hackfinity-mark {
+  border-color: var(--halo-line);
 }
 
 /* Shared cards and workspace sections */
@@ -4666,6 +4672,36 @@ a.agent-history-card:hover { border-color: var(--halo-hover-line); background: v
 .terms-dialog::backdrop { background: rgb(var(--halo-scrim) / 45%); -webkit-backdrop-filter: none; backdrop-filter: none; }
 .terms-dialog-close { color: var(--halo-ink); border-color: var(--halo-line); background: var(--halo-surface); }
 .login-provider-note { border-color: var(--halo-sky-line); background: var(--halo-sky); color: var(--halo-ink-soft); }
+
+/* Deep navy canvas for the login and register pages in the default dark appearance */
+:root.dark .login-shell {
+  --login-bg: #0e1219;
+  --login-surface: #171c25;
+  --login-text: #eef2f7;
+  --login-muted: #98a6ba;
+  --login-border: #242e3d;
+  --login-accent: #8ebcff;
+  --login-accent-soft: #1a2434;
+  --halo-canvas: #0e1219;
+  --halo-canvas-soft: #131a25;
+  --halo-canvas-deep: #0a0e15;
+  --halo-surface: #171c25;
+  --halo-surface-soft: #141a24;
+  --halo-ink: #eef2f7;
+  --halo-ink-soft: #c8d2e0;
+  --halo-muted: #98a6ba;
+  --halo-faint: #7b899d;
+  --halo-line: #242e3d;
+  --halo-line-strong: #323e51;
+  --halo-control-line: #2c3748;
+  --halo-hover-line: #3c4a60;
+  --halo-hover-bg: #1b2432;
+  --halo-sky: #172333;
+  --halo-sky-line: #26374d;
+  --halo-scrim: 4 8 15;
+  background-color: #0e1219;
+  background-image: none;
+}
 
 /* Legal policy pages */
 .legal-policy-page {
