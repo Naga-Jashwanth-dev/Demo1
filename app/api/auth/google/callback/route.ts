@@ -56,15 +56,17 @@ export async function GET(request: Request) {
   }
   if (!code) return redirectToLogin(origin, 'google')
 
-  const accessToken = await exchangeGoogleAuthorizationCode({
+  const exchange = await exchangeGoogleAuthorizationCode({
     config,
     code,
     codeVerifier: oauthState.codeVerifier,
     redirectUri: oauthState.redirectUri,
   })
-  if (!accessToken) return redirectToLogin(origin, 'google')
+  if ('error' in exchange) {
+    return redirectToLogin(origin, exchange.error === 'invalid_client' ? 'google-config' : 'google')
+  }
 
-  const profile = await fetchGoogleProfile(accessToken)
+  const profile = await fetchGoogleProfile(exchange.accessToken)
   if (!profile) return redirectToLogin(origin, 'google-email')
 
   if (profile.email === ADMIN_EMAIL) return redirectToLogin(origin, 'admin-account')
