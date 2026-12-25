@@ -4,34 +4,24 @@ import {
   encodeGoogleOAuthStateCookie,
   getSafeRedirectPath,
 } from '@/lib/auth/google-oauth-state'
+import {
+  getGoogleOAuthConfig,
+  getRequestOrigin,
+  type GoogleOAuthConfig,
+} from '@/lib/auth/google-oauth-config'
+
+export { getGoogleOAuthConfig, getRequestOrigin, type GoogleOAuthConfig }
 
 const googleAuthorizeEndpoint = 'https://accounts.google.com/o/oauth2/v2/auth'
 const googleTokenEndpoint = 'https://oauth2.googleapis.com/token'
 const googleUserInfoEndpoint = 'https://openidconnect.googleapis.com/v1/userinfo'
-const googleClientIdPattern = /^\d+-[a-z0-9]+\.apps\.googleusercontent\.com$/i
 const googleRequestTimeoutMs = 10_000
-
-export type GoogleOAuthConfig = {
-  clientId: string
-  clientSecret: string
-}
 
 export type GoogleProfile = {
   sub: string
   email: string
   name: string
   picture: string | null
-}
-
-export function getGoogleOAuthConfig(): GoogleOAuthConfig | null {
-  const clientId = process.env.GOOGLE_CLIENT_ID?.trim() ?? ''
-  const clientSecret = process.env.GOOGLE_CLIENT_SECRET?.trim() ?? ''
-  if (!googleClientIdPattern.test(clientId) || !clientSecret) return null
-  return { clientId, clientSecret }
-}
-
-export function getRequestOrigin(request: Request) {
-  return new URL(request.url).origin
 }
 
 export function getGoogleRedirectUri(origin: string) {
@@ -69,12 +59,16 @@ export function createGoogleAuthorizationRequest(input: {
   return { authorizeUrl: authorizeUrl.toString(), stateCookieValue }
 }
 
+export type GoogleTokenExchangeResult =
+  | { accessToken: string }
+  | { error: 'invalid_client' | 'failed' }
+
 export async function exchangeGoogleAuthorizationCode(input: {
   config: GoogleOAuthConfig
   code: string
   codeVerifier: string
   redirectUri: string
-}): Promise<string | null> {
+}): Promise<GoogleTokenExchangeResult> {
   const body = new URLSearchParams({
     code: input.code,
     client_id: input.config.clientId,
@@ -95,20 +89,23 @@ export async function exchangeGoogleAuthorizationCode(input: {
 
     if (!response.ok) {
       const failure = (await response.json().catch(() => null)) as { error?: unknown } | null
+      const failureCode = typeof failure?.error === 'string' ? failure.error : 'unknown'
       console.error('Google token exchange failed:', {
         status: response.status,
-        error: typeof failure?.error === 'string' ? failure.error : 'unknown',
+        error: failureCode,
       })
-      return null
+      return { error: failureCode === 'invalid_client' ? 'invalid_client' : 'failed' }
     }
 
     const payload = (await response.json().catch(() => null)) as { access_token?: unknown } | null
-    return typeof payload?.access_token === 'string' && payload.access_token ? payload.access_token : null
+    return typeof payload?.access_token === 'string' && payload.access_token
+      ? { accessToken: payload.access_token }
+      : { error: 'failed' }
   } catch (error) {
     console.error('Google token exchange request failed:', {
       message: error instanceof Error ? error.message : 'Unknown error',
     })
-    return null
+    return { error: 'failed' }
   }
 }
 

@@ -9,6 +9,7 @@ import {
   getGoogleRedirectUri,
   getRequestOrigin,
 } from '@/lib/auth/google-oauth'
+import { getGoogleOAuthConfigProblem } from '@/lib/auth/google-oauth-config'
 import { getAuthCookieSameSite } from '@/lib/auth/google-session'
 
 export const runtime = 'nodejs'
@@ -23,7 +24,10 @@ function redirectToLogin(origin: string, reason: string) {
 export async function GET(request: Request) {
   const origin = getRequestOrigin(request)
   const config = getGoogleOAuthConfig()
-  if (!config) return redirectToLogin(origin, 'google-config')
+  if (!config) {
+    console.error('Google sign-in is not configured:', { problem: getGoogleOAuthConfigProblem() })
+    return redirectToLogin(origin, 'google-config')
+  }
 
   const { searchParams } = new URL(request.url)
   const { authorizeUrl, stateCookieValue } = createGoogleAuthorizationRequest({

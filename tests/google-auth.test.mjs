@@ -13,6 +13,11 @@ import {
   getSafeRedirectPath,
   googleOAuthStatesMatch,
 } from '../lib/auth/google-oauth-state.ts'
+import {
+  getGoogleOAuthConfig,
+  getGoogleOAuthConfigProblem,
+  getRequestOrigin,
+} from '../lib/auth/google-oauth-config.ts'
 
 const secret = 'test-secret-that-is-long-enough-for-signing-1234'
 const userId = 'b0e7c9b2-4b0f-4c17-9a3e-1e8f5b4a6c21'
@@ -91,4 +96,77 @@ test('validates OAuth state cookies and state comparison', () => {
   assert.equal(googleOAuthStatesMatch('expected', 'different'), false)
   assert.equal(googleOAuthStatesMatch('expected', ''), false)
   assert.equal(googleOAuthStatesMatch('expected', null), false)
+})
+
+test('requires a full Google client ID and secret, ignoring stray quotes', () => {
+  const clientId = '123456789012-abcdefghijklmnopqrstuvwxyzabcdef.apps.googleusercontent.com'
+
+  assert.deepEqual(
+    getGoogleOAuthConfig({ GOOGLE_CLIENT_ID: clientId, GOOGLE_CLIENT_SECRET: 'GOCSPX-secret' }),
+    { clientId, clientSecret: 'GOCSPX-secret' },
+  )
+  assert.deepEqual(
+    getGoogleOAuthConfig({
+      GOOGLE_CLIENT_ID: ` "${clientId}" `,
+      GOOGLE_CLIENT_SECRET: '"GOCSPX-secret"',
+    }),
+    { clientId, clientSecret: 'GOCSPX-secret' },
+  )
+
+  assert.equal(getGoogleOAuthConfig({}), null)
+  assert.equal(getGoogleOAuthConfig({ GOOGLE_CLIENT_ID: clientId }), null)
+  assert.equal(getGoogleOAuthConfig({ GOOGLE_CLIENT_ID: '123456789012', GOOGLE_CLIENT_SECRET: 'secret' }), null)
+  assert.equal(
+    getGoogleOAuthConfig({
+      GOOGLE_CLIENT_ID: clientId,
+      GOOGLE_CLIENT_SECRET: '\n  ',
+    }),
+    null,
+  )
+})
+
+test('reports which Google credential is unusable', () => {
+  const clientId = '123456789012-abcdefghijklmnopqrstuvwxyzabcdef.apps.googleusercontent.com'
+
+  assert.equal(getGoogleOAuthConfigProblem({}), 'missing-client-id')
+  assert.equal(getGoogleOAuthConfigProblem({ GOOGLE_CLIENT_ID: '123456789012' }), 'invalid-client-id')
+  assert.equal(getGoogleOAuthConfigProblem({ GOOGLE_CLIENT_ID: clientId }), 'missing-client-secret')
+  assert.equal(
+    getGoogleOAuthConfigProblem({
+      GOOGLE_CLIENT_ID: clientId,
+      GOOGLE_CLIENT_SECRET: 'abcdefghijklmnopqrstuvwxyzabcdef.apps.googleusercontent.com',
+    }),
+    'client-secret-is-client-id-tail',
+  )
+  assert.equal(
+    getGoogleOAuthConfigProblem({ GOOGLE_CLIENT_ID: clientId, GOOGLE_CLIENT_SECRET: 'GOCSPX-secret' }),
+    null,
+  )
+})
+
+test('derives the public origin from forwarded headers', () => {
+  assert.equal(
+    getRequestOrigin(
+      new Request('http://internal.service:3000/api/auth/google/start', {
+        headers: {
+          host: 'internal.service:3000',
+          'x-forwarded-host': 'www.infinitycoders-ai.cv, internal.service',
+          'x-forwarded-proto': 'https',
+        },
+      }),
+    ),
+    'https://www.infinitycoders-ai.cv',
+  )
+  assert.equal(
+    getRequestOrigin(new Request('http://localhost:3000/api/auth/google/start')),
+    'http://localhost:3000',
+  )
+  assert.equal(
+    getRequestOrigin(
+      new Request('https://preview.v0.build/api/auth/google/start', {
+        headers: { 'x-forwarded-host': 'bad host/<script>' },
+      }),
+    ),
+    'https://preview.v0.build',
+  )
 })
