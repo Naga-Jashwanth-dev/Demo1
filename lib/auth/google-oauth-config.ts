@@ -1,22 +1,47 @@
 const googleClientIdPattern = /^\d+-[a-z0-9]+\.apps\.googleusercontent\.com$/i
+const googleClientIdTailPattern = /^-?[a-z0-9]+\.apps\.googleusercontent\.com$/i
 
 export type GoogleOAuthConfig = {
   clientId: string
   clientSecret: string
 }
 
+export type GoogleOAuthConfigProblem =
+  | 'missing-client-id'
+  | 'invalid-client-id'
+  | 'missing-client-secret'
+  | 'client-secret-is-client-id-tail'
+
 function normalizeCredential(value: string | undefined) {
   const trimmed = value?.trim() ?? ''
   return trimmed.replace(/^(['"])([\s\S]*)\1$/, '$2').trim()
 }
 
+/**
+ * Reports which credential is unusable without ever echoing its value, so server logs
+ * can explain a failed Google sign-in attempt.
+ */
+export function getGoogleOAuthConfigProblem(
+  environment: Record<string, string | undefined> = process.env,
+): GoogleOAuthConfigProblem | null {
+  const clientId = normalizeCredential(environment.GOOGLE_CLIENT_ID)
+  const clientSecret = normalizeCredential(environment.GOOGLE_CLIENT_SECRET)
+  if (!clientId) return 'missing-client-id'
+  if (!googleClientIdPattern.test(clientId)) return 'invalid-client-id'
+  if (!clientSecret) return 'missing-client-secret'
+  // A common mis-paste: the tail of the client ID lands in the secret field.
+  if (googleClientIdTailPattern.test(clientSecret)) return 'client-secret-is-client-id-tail'
+  return null
+}
+
 export function getGoogleOAuthConfig(
   environment: Record<string, string | undefined> = process.env,
 ): GoogleOAuthConfig | null {
-  const clientId = normalizeCredential(environment.GOOGLE_CLIENT_ID)
-  const clientSecret = normalizeCredential(environment.GOOGLE_CLIENT_SECRET)
-  if (!googleClientIdPattern.test(clientId) || !clientSecret) return null
-  return { clientId, clientSecret }
+  if (getGoogleOAuthConfigProblem(environment)) return null
+  return {
+    clientId: normalizeCredential(environment.GOOGLE_CLIENT_ID),
+    clientSecret: normalizeCredential(environment.GOOGLE_CLIENT_SECRET),
+  }
 }
 
 function firstHeaderValue(value: string | null) {

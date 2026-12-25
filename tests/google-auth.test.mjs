@@ -13,7 +13,11 @@ import {
   getSafeRedirectPath,
   googleOAuthStatesMatch,
 } from '../lib/auth/google-oauth-state.ts'
-import { getGoogleOAuthConfig, getRequestOrigin } from '../lib/auth/google-oauth-config.ts'
+import {
+  getGoogleOAuthConfig,
+  getGoogleOAuthConfigProblem,
+  getRequestOrigin,
+} from '../lib/auth/google-oauth-config.ts'
 
 const secret = 'test-secret-that-is-long-enough-for-signing-1234'
 const userId = 'b0e7c9b2-4b0f-4c17-9a3e-1e8f5b4a6c21'
@@ -117,6 +121,25 @@ test('requires a full Google client ID and secret, ignoring stray quotes', () =>
       GOOGLE_CLIENT_ID: clientId,
       GOOGLE_CLIENT_SECRET: '\n  ',
     }),
+    null,
+  )
+})
+
+test('reports which Google credential is unusable', () => {
+  const clientId = '123456789012-abcdefghijklmnopqrstuvwxyzabcdef.apps.googleusercontent.com'
+
+  assert.equal(getGoogleOAuthConfigProblem({}), 'missing-client-id')
+  assert.equal(getGoogleOAuthConfigProblem({ GOOGLE_CLIENT_ID: '123456789012' }), 'invalid-client-id')
+  assert.equal(getGoogleOAuthConfigProblem({ GOOGLE_CLIENT_ID: clientId }), 'missing-client-secret')
+  assert.equal(
+    getGoogleOAuthConfigProblem({
+      GOOGLE_CLIENT_ID: clientId,
+      GOOGLE_CLIENT_SECRET: 'abcdefghijklmnopqrstuvwxyzabcdef.apps.googleusercontent.com',
+    }),
+    'client-secret-is-client-id-tail',
+  )
+  assert.equal(
+    getGoogleOAuthConfigProblem({ GOOGLE_CLIENT_ID: clientId, GOOGLE_CLIENT_SECRET: 'GOCSPX-secret' }),
     null,
   )
 })
