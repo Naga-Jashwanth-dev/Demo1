@@ -716,6 +716,12 @@
 .portfolio-highlight>span { flex:0 0 auto; color:var(--portfolio-accent-ink); font-family:Georgia,'Times New Roman',serif; font-size:15px; }
 .portfolio-highlight h3 { margin:0 0 7px; }
 .portfolio-highlight p { margin:0; color:#53686b; font-size:11px; line-height:1.75; white-space:pre-wrap; }
+.portfolio-project-title-link { color:inherit; text-decoration:none; }
+.portfolio-project-title-link:hover { color:var(--portfolio-accent-ink); text-decoration:underline; text-underline-offset:3px; }
+.portfolio-project-title-link:focus-visible,.portfolio-project-link:focus-visible { outline:2px solid var(--portfolio-accent); outline-offset:2px; border-radius:3px; }
+.portfolio-project-link { display:inline-block; margin-top:7px; color:var(--portfolio-accent-ink); font-size:11px; font-weight:700; letter-spacing:.04em; text-decoration:none; }
+.portfolio-project-link:hover { text-decoration:underline; text-underline-offset:3px; }
+.portfolio-additional-content .portfolio-project-link { margin-top:0; }
 .portfolio-additional-content { display:flex; flex-direction:column; gap:11px; }
 .portfolio-additional-content p { margin:0; padding:13px 15px; color:#53686b; border-left:2px solid var(--portfolio-accent); background:#fbfaf6; font-size:12px; line-height:1.75; white-space:pre-wrap; overflow-wrap:anywhere; }
 .portfolio-skills { display:flex; flex-wrap:wrap; align-items:flex-start; gap:9px; }
@@ -2407,6 +2413,9 @@ a.portfolio-certification:hover { border-color:var(--portfolio-accent); backgrou
 .portfolio-edit-chip button:hover { color:#a1462e; background:#fdf4f0; }
 .portfolio-edit-skill-row { display:flex; align-items:center; gap:8px; }
 .portfolio-edit-skill-row .portfolio-edit-input { flex:1; }
+.portfolio-edit-entries { display:flex; flex-direction:column; gap:10px; }
+.portfolio-edit-entry { display:flex; flex-direction:column; gap:6px; padding:10px; border:1px solid #e3e9e5; border-radius:8px; background:#fbfaf6; }
+.portfolio-edit-entry-remove { align-self:flex-end; }
 .portfolio-edit-file-row { display:flex; flex-wrap:wrap; align-items:center; gap:10px; }
 .portfolio-edit-file-button { position:relative; display:inline-flex; align-items:center; gap:7px; padding:8px 11px; border:1px solid #d8e0dc; border-radius:8px; color:var(--portfolio-ink); background:#fbfaf6; font-size:11px; font-weight:650; cursor:pointer; }
 .portfolio-edit-file-button:hover { border-color:var(--portfolio-accent); color:var(--portfolio-accent-ink); }
@@ -2669,6 +2678,11 @@ a.portfolio-certification:hover { border-color:var(--portfolio-accent); backgrou
 .neural-cert { gap:8px; }
 .neural-cert-icon { color:#fbbf24; }
 .neural-cert-link { margin-top:auto; padding-top:8px; color:#9d93ff; font-size:11px; font-weight:700; }
+.neural-project-link { display:inline-flex; align-items:center; gap:6px; text-decoration:none; }
+.neural-project-link:hover { color:#c6beff; text-decoration:underline; text-underline-offset:3px; }
+.neural-project-link:focus-visible { outline:2px solid #9d93ff; outline-offset:2px; border-radius:4px; }
+.neural-project-title-link { color:inherit; text-decoration:none; }
+.neural-project-title-link:hover { color:#c0b8ff; text-decoration:underline; text-underline-offset:3px; }
 .neural-cert-missing { color:#6f7799; font-weight:600; }
 .neural-experience-list { display:flex; flex-direction:column; gap:12px; }
 .neural-experience { gap:12px; }
@@ -3074,6 +3088,15 @@ a.portfolio-certification:hover { border-color:var(--portfolio-accent); backgrou
 .go-skill-card p { margin:0; color:var(--go-muted); font-size:12px; line-height:1.58; }
 .go-project-featured { padding:clamp(18px,2.6vw,26px); }
 .go-project-top { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:10px; }
+.go-project-actions { display:flex; flex-wrap:wrap; align-items:center; gap:8px; }
+.go-project-link { display:inline-flex; align-items:center; justify-content:center; gap:6px; padding:9px 13px; border:1px solid color-mix(in srgb,var(--go-accent) 35%,var(--go-border)); border-radius:9px; color:var(--go-accent); background:color-mix(in srgb,var(--go-accent) 8%,var(--go-surface)); font-size:12px; font-weight:700; text-decoration:none; transition:background-color .15s ease,color .15s ease; }
+.go-project-link:hover { color:var(--go-surface); background:var(--go-accent); }
+.go-project-link:focus-visible { outline:2px solid var(--go-accent); outline-offset:2px; }
+.go-project-title-link { color:inherit; text-decoration:none; }
+.go-project-title-link:hover { color:var(--go-accent); text-decoration:underline; text-underline-offset:3px; }
+.go-project-card-actions { display:flex; flex-wrap:wrap; gap:8px; margin-top:auto; }
+.go-project-card-actions > * { flex:1 1 130px; }
+.go-project-card-actions .go-details-btn { margin-top:0; }
 .go-featured-badge { display:inline-flex; align-items:center; gap:6px; padding:6px 11px; border-radius:8px; color:var(--go-good); background:var(--go-good-bg); font-size:11px; font-weight:700; }
 .go-overview-btn,.go-details-btn { display:inline-flex; align-items:center; justify-content:center; gap:6px; border:0; border-radius:9px; color:var(--go-ink); background:var(--go-surface-soft); font-size:12px; font-weight:700; cursor:pointer; transition:background-color .15s ease,color .15s ease; }
 .go-overview-btn { padding:9px 14px; }

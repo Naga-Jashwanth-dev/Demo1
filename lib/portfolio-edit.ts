@@ -4,6 +4,8 @@ export type PortfolioHighlight = {
   title: string
   evidence: string
   kind?: PortfolioHighlightKind
+  link?: string
+  links?: string[]
   certificateId?: string
   issuer?: string
   issueDate?: string
@@ -16,8 +18,8 @@ export type PortfolioHighlight = {
 export type EditableContact = { label: string; value: string }
 export type EditableExperience = { role: string; company: string; dates: string; description: string }
 export type EditableEducation = { degree: string; school: string; dates: string }
-export type EditableHighlight = { title: string; evidence: string }
-export type EditableResumeSection = { title: string; entries: string[] }
+export type EditableHighlight = { title: string; evidence: string; link?: string }
+export type EditableResumeSection = { title: string; entries: string[]; links?: string[] }
 
 export type EditableCertification = {
   certificateId: string
@@ -68,6 +70,26 @@ export function getPortfolioContactHref(label: string, value: string) {
   try {
     const url = new URL(hasHttpScheme ? normalizedValue : `https://${normalizedValue}`)
     return url.protocol === 'http:' || url.protocol === 'https:' ? url.toString() : null
+  } catch {
+    return null
+  }
+}
+
+export function normalizePortfolioProjectLink(value: unknown) {
+  if (typeof value !== 'string') return null
+  const raw = value.trim()
+  if (!raw) return null
+
+  const hasHttpScheme = /^https?:\/\//i.test(raw)
+  const isBareWebsite = /^(?:www\.)?[a-z0-9-]+(?:\.[a-z0-9-]+)+(?:[/?#][^\s]*)?$/i.test(raw)
+  if (!hasHttpScheme && !isBareWebsite) return null
+
+  try {
+    const url = new URL(hasHttpScheme ? raw : `https://${raw}`)
+    if (url.protocol !== 'http:' && url.protocol !== 'https:') return null
+    if (url.username || url.password) return null
+    const normalized = url.toString()
+    return normalized.length <= 500 ? normalized : null
   } catch {
     return null
   }
@@ -221,11 +243,19 @@ export function toEditablePortfolio(source: PortfolioRecord): EditablePortfolio 
     .map((item) => ({ label: item.title, value: item.evidence }))
   const highlights = entries
     .filter((item) => (!item.kind || item.kind === 'highlight') && (item.title.trim() || item.evidence.trim()))
-    .map((item) => ({ title: item.title, evidence: item.evidence }))
+    .map((item) => ({ title: item.title, evidence: item.evidence, link: normalizePortfolioProjectLink(item.link) ?? '' }))
 
   const resumeSectionsAll = entries
     .filter((item) => item.kind === 'resume-section' && item.title.trim())
-    .map((item) => ({ title: item.title, entries: splitResumeSectionEntries(item.evidence) }))
+    .map((item) => {
+      const entries = splitResumeSectionEntries(item.evidence)
+      const links = entries.map((_, index) => normalizePortfolioProjectLink(item.links?.[index]) ?? '')
+      return {
+        title: item.title,
+        entries,
+        ...(links.some(Boolean) ? { links } : {}),
+      }
+    })
   const certificationSections = resumeSectionsAll.filter(isCertificationResumeSection)
   const resumeSections = resumeSectionsAll.filter((section) => !isCertificationResumeSection(section))
 
@@ -277,7 +307,8 @@ export function buildPortfolioHighlights(
     const title = item.title.trim()
     const evidence = item.evidence.trim()
     if (!title && !evidence) continue
-    next.push({ title, evidence, kind: 'highlight' })
+    const link = normalizePortfolioProjectLink(item.link)
+    next.push({ title, evidence, kind: 'highlight', ...(link ? { link } : {}) })
   }
 
   for (const contact of input.contacts) {
@@ -290,9 +321,21 @@ export function buildPortfolioHighlights(
   for (const section of input.resumeSections) {
     const title = section.title.trim()
     if (!title || isCertificationSectionTitle(title)) continue
-    const entries = section.entries.map((entry) => entry.trim()).filter(Boolean)
-    if (entries.length === 0) continue
-    next.push({ title, evidence: entries.join('\n'), kind: 'resume-section' })
+    const pairs = section.entries
+      .map((entry, index) => ({
+        entry: entry.trim(),
+        link: normalizePortfolioProjectLink(section.links?.[index]) ?? '',
+      }))
+      .filter((pair) => pair.entry)
+    if (pairs.length === 0) continue
+    const entries = pairs.map((pair) => pair.entry)
+    const links = pairs.map((pair) => pair.link)
+    next.push({
+      title,
+      evidence: entries.join('\n'),
+      kind: 'resume-section',
+      ...(links.some(Boolean) ? { links } : {}),
+    })
   }
 
   const usedCertificateIds = new Set<string>()

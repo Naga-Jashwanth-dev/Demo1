@@ -4,6 +4,7 @@ import { useState, type ChangeEvent, type FormEvent, type KeyboardEvent } from '
 import { Check, Plus, Upload } from 'lucide-react'
 import {
   createPortfolioCertificateId,
+  normalizePortfolioProjectLink,
   type EditableCertification,
   type EditablePortfolio,
 } from '@/lib/portfolio-edit'
@@ -60,6 +61,46 @@ export function PortfolioEditForm({ portfolio, savedNotice, onSaved, onClose, on
     setDraft((current) => ({
       ...current,
       [key]: current[key].filter((_, itemIndex) => itemIndex !== index),
+    }))
+  }
+
+  function updateResumeSectionEntry(sectionIndex: number, entryIndex: number, patch: { text?: string; link?: string }) {
+    setDraft((current) => ({
+      ...current,
+      resumeSections: current.resumeSections.map((section, index) => {
+        if (index !== sectionIndex) return section
+        const entries = section.entries.map((entry) => entry)
+        const links = section.entries.map((_, linkIndex) => section.links?.[linkIndex] ?? '')
+        if (patch.text !== undefined) entries[entryIndex] = patch.text.slice(0, 1200)
+        if (patch.link !== undefined) links[entryIndex] = patch.link.slice(0, 500)
+        return { ...section, entries, links }
+      }),
+    }))
+  }
+
+  function addResumeSectionEntry(sectionIndex: number) {
+    setDraft((current) => ({
+      ...current,
+      resumeSections: current.resumeSections.map((section, index) => {
+        if (index !== sectionIndex || section.entries.length >= 100) return section
+        const links = section.entries.map((_, linkIndex) => section.links?.[linkIndex] ?? '')
+        return { ...section, entries: [...section.entries, ''], links: [...links, ''] }
+      }),
+    }))
+  }
+
+  function removeResumeSectionEntry(sectionIndex: number, entryIndex: number) {
+    setDraft((current) => ({
+      ...current,
+      resumeSections: current.resumeSections.map((section, index) => {
+        if (index !== sectionIndex) return section
+        const links = section.entries.map((_, linkIndex) => section.links?.[linkIndex] ?? '')
+        return {
+          ...section,
+          entries: section.entries.filter((_, itemIndex) => itemIndex !== entryIndex),
+          links: links.filter((_, itemIndex) => itemIndex !== entryIndex),
+        }
+      }),
     }))
   }
 
@@ -189,6 +230,15 @@ export function PortfolioEditForm({ portfolio, savedNotice, onSaved, onClose, on
       setError('Enter a valid 6-digit hex color, such as #b85e42.')
       return
     }
+    const hasInvalidLink = draft.highlights.some((item) => (item.link ?? '').trim() && !normalizePortfolioProjectLink(item.link))
+      || draft.resumeSections.some((section) => section.entries.some((entry, index) => {
+        const link = section.links?.[index] ?? ''
+        return Boolean(entry.trim() && link.trim() && !normalizePortfolioProjectLink(link))
+      }))
+    if (hasInvalidLink) {
+      setError('Enter a valid project link starting with http:// or https://, such as https://my-project.vercel.app.')
+      return
+    }
 
     setSaving(true)
     try {
@@ -209,10 +259,19 @@ export function PortfolioEditForm({ portfolio, savedNotice, onSaved, onClose, on
           .filter((item) => item.degree || item.school || item.dates),
         skills: draft.skills.map((skill) => skill.trim()).filter(Boolean),
         highlights: draft.highlights
-          .map((item) => ({ title: item.title.trim(), evidence: item.evidence.trim() }))
+          .map((item) => ({ title: item.title.trim(), evidence: item.evidence.trim(), link: (item.link ?? '').trim() }))
           .filter((item) => item.title || item.evidence),
         resumeSections: draft.resumeSections
-          .map((section) => ({ title: section.title.trim(), entries: section.entries.map((entry) => entry.trim()).filter(Boolean) }))
+          .map((section) => {
+            const pairs = section.entries
+              .map((entry, index) => ({ entry: entry.trim(), link: (section.links?.[index] ?? '').trim() }))
+              .filter((pair) => pair.entry)
+            return {
+              title: section.title.trim(),
+              entries: pairs.map((pair) => pair.entry),
+              ...(pairs.some((pair) => pair.link) ? { links: pairs.map((pair) => pair.link) } : {}),
+            }
+          })
           .filter((section) => section.title && section.entries.length > 0),
         certifications: draft.certifications
           .filter((certification) => certification.title.trim())
@@ -490,11 +549,14 @@ export function PortfolioEditForm({ portfolio, savedNotice, onSaved, onClose, on
           </section>
 
           <section className="portfolio-edit-group" aria-labelledby="portfolio-edit-highlights-title">
-            <h3 className="portfolio-edit-group-title" id="portfolio-edit-highlights-title">Selected highlights</h3>
+            <h3 className="portfolio-edit-group-title" id="portfolio-edit-highlights-title">Projects &amp; highlights</h3>
+            <p className="portfolio-edit-group-note">
+              Paste a website link for each project. When visitors click that project on your portfolio, its link opens in a new tab.
+            </p>
             {draft.highlights.map((item, index) => (
               <div className="portfolio-edit-item" key={`highlight-${index}`}>
                 <div className="portfolio-edit-item-head">
-                  <strong>Highlight {index + 1}</strong>
+                  <strong>Project {index + 1}</strong>
                   <button type="button" className="portfolio-edit-remove" onClick={() => removeListItem('highlights', index)} disabled={busy}>Remove</button>
                 </div>
                 <div className="portfolio-edit-grid">
@@ -503,19 +565,35 @@ export function PortfolioEditForm({ portfolio, savedNotice, onSaved, onClose, on
                     <input className="portfolio-edit-input" value={item.title} maxLength={180} onChange={(event) => updateListItem('highlights', index, { title: event.target.value })} />
                   </label>
                   <label className="portfolio-edit-field portfolio-edit-field-full">
-                    <span>Evidence</span>
+                    <span>Description</span>
                     <textarea className="portfolio-edit-textarea" value={item.evidence} maxLength={1400} rows={3} onChange={(event) => updateListItem('highlights', index, { evidence: event.target.value })} />
+                  </label>
+                  <label className="portfolio-edit-field portfolio-edit-field-full">
+                    <span>Project link (optional)</span>
+                    <input
+                      className="portfolio-edit-input"
+                      type="url"
+                      inputMode="url"
+                      value={item.link ?? ''}
+                      maxLength={500}
+                      placeholder="https://your-project-link.com"
+                      spellCheck={false}
+                      onChange={(event) => updateListItem('highlights', index, { link: event.target.value })}
+                    />
                   </label>
                 </div>
               </div>
             ))}
-            <button type="button" className="portfolio-edit-add" onClick={() => setDraft((current) => ({ ...current, highlights: [...current.highlights, { title: '', evidence: '' }] }))} disabled={busy || draft.highlights.length >= 100}>
-              <Plus size={13} aria-hidden="true" /> Add highlight
+            <button type="button" className="portfolio-edit-add" onClick={() => setDraft((current) => ({ ...current, highlights: [...current.highlights, { title: '', evidence: '', link: '' }] }))} disabled={busy || draft.highlights.length >= 100}>
+              <Plus size={13} aria-hidden="true" /> Add project
             </button>
           </section>
 
           <section className="portfolio-edit-group" aria-labelledby="portfolio-edit-sections-title">
             <h3 className="portfolio-edit-group-title" id="portfolio-edit-sections-title">Other resume sections</h3>
+            <p className="portfolio-edit-group-note">
+              Each entry gets its own optional website link. Entries from sections like Projects become clickable cards on your portfolio.
+            </p>
             {draft.resumeSections.map((section, index) => (
               <div className="portfolio-edit-item" key={`section-${index}`}>
                 <div className="portfolio-edit-item-head">
@@ -527,19 +605,52 @@ export function PortfolioEditForm({ portfolio, savedNotice, onSaved, onClose, on
                     <span>Section title</span>
                     <input className="portfolio-edit-input" value={section.title} maxLength={100} onChange={(event) => updateListItem('resumeSections', index, { title: event.target.value })} />
                   </label>
-                  <label className="portfolio-edit-field portfolio-edit-field-full">
-                    <span>Entries (one per line)</span>
-                    <textarea
-                      className="portfolio-edit-textarea"
-                      value={section.entries.join('\n')}
-                      rows={4}
-                      onChange={(event) => updateListItem('resumeSections', index, { entries: event.target.value.split('\n').map((entry) => entry.slice(0, 1200)) })}
-                    />
-                  </label>
+                </div>
+                <div className="portfolio-edit-entries">
+                  {section.entries.map((entry, entryIndex) => (
+                    <div className="portfolio-edit-entry" key={`section-${index}-entry-${entryIndex}`}>
+                      <div className="portfolio-edit-grid">
+                        <label className="portfolio-edit-field">
+                          <span>Entry {entryIndex + 1}</span>
+                          <input
+                            className="portfolio-edit-input"
+                            value={entry}
+                            maxLength={1200}
+                            onChange={(event) => updateResumeSectionEntry(index, entryIndex, { text: event.target.value })}
+                          />
+                        </label>
+                        <label className="portfolio-edit-field">
+                          <span>Project link (optional)</span>
+                          <input
+                            className="portfolio-edit-input"
+                            type="url"
+                            inputMode="url"
+                            value={section.links?.[entryIndex] ?? ''}
+                            maxLength={500}
+                            placeholder="https://your-project-link.com"
+                            spellCheck={false}
+                            onChange={(event) => updateResumeSectionEntry(index, entryIndex, { link: event.target.value })}
+                          />
+                        </label>
+                      </div>
+                      <button
+                        type="button"
+                        className="portfolio-edit-remove portfolio-edit-entry-remove"
+                        onClick={() => removeResumeSectionEntry(index, entryIndex)}
+                        disabled={busy || section.entries.length <= 1}
+                        aria-label={`Remove entry ${entryIndex + 1} from section ${index + 1}`}
+                      >
+                        Remove entry
+                      </button>
+                    </div>
+                  ))}
+                  <button type="button" className="portfolio-edit-add" onClick={() => addResumeSectionEntry(index)} disabled={busy || section.entries.length >= 100}>
+                    <Plus size={13} aria-hidden="true" /> Add entry
+                  </button>
                 </div>
               </div>
             ))}
-            <button type="button" className="portfolio-edit-add" onClick={() => setDraft((current) => ({ ...current, resumeSections: [...current.resumeSections, { title: '', entries: [''] }] }))} disabled={busy || draft.resumeSections.length >= 100}>
+            <button type="button" className="portfolio-edit-add" onClick={() => setDraft((current) => ({ ...current, resumeSections: [...current.resumeSections, { title: '', entries: [''], links: [''] }] }))} disabled={busy || draft.resumeSections.length >= 100}>
               <Plus size={13} aria-hidden="true" /> Add section
             </button>
           </section>

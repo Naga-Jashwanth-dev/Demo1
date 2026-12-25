@@ -33,7 +33,7 @@ import type { portfolios } from '@/lib/db/schema'
 import { PortfolioEditLauncher } from '@/components/portfolio-edit-launcher'
 import { copyTextToClipboard } from '@/lib/copy-to-clipboard'
 import { getPortfolioCertificateTypeLabel } from '@/lib/portfolio-certificates'
-import { getPortfolioCertifications, getPortfolioContactHref, isCertificationResumeSection } from '@/lib/portfolio-edit'
+import { getPortfolioCertifications, getPortfolioContactHref, isCertificationResumeSection, normalizePortfolioProjectLink } from '@/lib/portfolio-edit'
 
 type Portfolio = InferSelectModel<typeof portfolios>
 
@@ -45,6 +45,7 @@ type ProjectCard = {
   badge: string
   tags: string[]
   featured: boolean
+  link: string | null
 }
 
 type CertificationCard = {
@@ -287,6 +288,7 @@ export function PortfolioModernTemplate({ profile }: { profile: Portfolio }) {
         badge: index === 0 ? 'Featured Portfolio Project' : 'Project',
         tags: matchSkills(`${title} ${evidence}`, skills),
         featured: index === 0,
+        link: normalizePortfolioProjectLink(item.link),
       })
     })
     resumeSections.forEach((section) => {
@@ -301,6 +303,7 @@ export function PortfolioModernTemplate({ profile }: { profile: Portfolio }) {
           badge: section.title.trim(),
           tags: matchSkills(`${parsed.title} ${parsed.evidence}`, skills),
           featured: false,
+          link: normalizePortfolioProjectLink(section.links?.[lineIndex]),
         })
       })
     })
@@ -591,17 +594,32 @@ export function PortfolioModernTemplate({ profile }: { profile: Portfolio }) {
                     <ShieldCheck size={14} aria-hidden="true" />
                     {featuredProject.badge}
                   </span>
-                  <button
-                    type="button"
-                    className="go-overview-btn"
-                    aria-expanded={expandedProjects.has(featuredProject.key)}
-                    onClick={() => toggleProject(featuredProject.key)}
-                  >
-                    {expandedProjects.has(featuredProject.key) ? 'Hide Overview' : 'Full Overview'}
-                    <ArrowUpRight size={14} aria-hidden="true" />
-                  </button>
+                  <div className="go-project-actions">
+                    {featuredProject.link && (
+                      <a className="go-project-link" href={featuredProject.link} target="_blank" rel="noopener noreferrer">
+                        Visit project <ExternalLink size={13} aria-hidden="true" />
+                      </a>
+                    )}
+                    <button
+                      type="button"
+                      className="go-overview-btn"
+                      aria-expanded={expandedProjects.has(featuredProject.key)}
+                      onClick={() => toggleProject(featuredProject.key)}
+                    >
+                      {expandedProjects.has(featuredProject.key) ? 'Hide Overview' : 'Full Overview'}
+                      <ArrowUpRight size={14} aria-hidden="true" />
+                    </button>
+                  </div>
                 </div>
-                <h3>{featuredProject.title}</h3>
+                <h3>
+                  {featuredProject.link
+                    ? (
+                      <a className="go-project-title-link" href={featuredProject.link} target="_blank" rel="noopener noreferrer">
+                        {featuredProject.title}
+                      </a>
+                    )
+                    : featuredProject.title}
+                </h3>
                 {featuredProject.evidence && <p className="go-featured-desc">{featuredProject.evidence}</p>}
                 {featuredProject.tags.length > 0 && (
                   <div className="go-feature-grid">
@@ -632,23 +650,40 @@ export function PortfolioModernTemplate({ profile }: { profile: Portfolio }) {
                     return (
                       <article className={`go-card go-project-card${expanded ? ' is-expanded' : ''}`} key={project.key}>
                         <span className="go-project-chip">{project.category}</span>
-                        <h3>{project.title}</h3>
+                        <h3>
+                          {project.link
+                            ? (
+                              <a className="go-project-title-link" href={project.link} target="_blank" rel="noopener noreferrer">
+                                {project.title}
+                              </a>
+                            )
+                            : project.title}
+                        </h3>
                         {project.evidence && <p>{project.evidence}</p>}
                         {project.tags.length > 0 && (
                           <div className="go-tags">
                             {project.tags.slice(0, 5).map((tag) => <span key={tag}>{tag}</span>)}
                           </div>
                         )}
-                        {project.evidence && (
-                          <button
-                            type="button"
-                            className="go-details-btn"
-                            aria-expanded={expanded}
-                            onClick={() => toggleProject(project.key)}
-                          >
-                            {expanded ? 'Show Less' : 'View Details'}
-                            <ArrowUpRight size={13} aria-hidden="true" />
-                          </button>
+                        {(project.link || project.evidence) && (
+                          <div className="go-project-card-actions">
+                            {project.link && (
+                              <a className="go-project-link" href={project.link} target="_blank" rel="noopener noreferrer">
+                                Visit project <ExternalLink size={13} aria-hidden="true" />
+                              </a>
+                            )}
+                            {project.evidence && (
+                              <button
+                                type="button"
+                                className="go-details-btn"
+                                aria-expanded={expanded}
+                                onClick={() => toggleProject(project.key)}
+                              >
+                                {expanded ? 'Show Less' : 'View Details'}
+                                <ArrowUpRight size={13} aria-hidden="true" />
+                              </button>
+                            )}
+                          </div>
                         )}
                       </article>
                     )

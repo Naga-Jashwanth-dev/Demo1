@@ -187,6 +187,8 @@ const archiveSchema = z.object({
       title: z.string(),
       evidence: z.string(),
       kind: z.enum(['highlight', 'resume-section', 'resume-source', 'contact', 'certification']).optional(),
+      link: z.string().max(500).optional(),
+      links: z.array(z.string().max(500)).max(100).optional(),
       certificateId: z.string().max(80).optional(),
       issuer: z.string().max(200).optional(),
       issueDate: z.string().max(120).optional(),
