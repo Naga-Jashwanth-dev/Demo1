@@ -13,6 +13,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ s
       authBaseUrl="/api/auth"
       initialMode={section === 'register' ? 'register' : 'login'}
       adminAccountRejected={error === 'admin-account'}
+      oauthFailed={error === 'google'}
     />
   )
 }
