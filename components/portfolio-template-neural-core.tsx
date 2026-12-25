@@ -23,7 +23,6 @@ import {
   Wrench,
 } from 'lucide-react'
 import type { portfolios } from '@/lib/db/schema'
-import { LegalPolicyLinks } from '@/components/legal-policy-page'
 import { PortfolioEditLauncher } from '@/components/portfolio-edit-launcher'
 import { getPortfolioCertificateTypeLabel } from '@/lib/portfolio-certificates'
 import { getPortfolioCertifications, getPortfolioContactHref, isCertificationResumeSection } from '@/lib/portfolio-edit'
@@ -869,7 +868,6 @@ export function PortfolioNeuralCoreTemplate({ profile }: { profile: Portfolio })
             <span>INFINITY CODERS <b>AI</b></span>
             <span className="neural-footer-tagline">Built around real work. Shared by choice.</span>
           </div>
-          <LegalPolicyLinks className="neural-footer-policies" />
           <div className="neural-footer-credit">
             <p>Developed by INFINITY CODERS</p>
             <ul>

@@ -30,7 +30,6 @@ import {
   Terminal,
 } from 'lucide-react'
 import type { portfolios } from '@/lib/db/schema'
-import { LegalPolicyLinks } from '@/components/legal-policy-page'
 import { PortfolioEditLauncher } from '@/components/portfolio-edit-launcher'
 import { copyTextToClipboard } from '@/lib/copy-to-clipboard'
 import { getPortfolioCertificateTypeLabel } from '@/lib/portfolio-certificates'
@@ -848,7 +847,6 @@ export function PortfolioModernTemplate({ profile }: { profile: Portfolio }) {
 
         <footer className="go-footer">
           <p className="go-copyright">© {year} {profile.name}. Built from academic &amp; project portfolio records.</p>
-          <LegalPolicyLinks className="go-footer-policies" />
           <div className="go-footer-credit">
             <p>Developed by INFINITY CODERS</p>
             <ul>
