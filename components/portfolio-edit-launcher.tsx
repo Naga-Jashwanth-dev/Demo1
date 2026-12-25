@@ -1,6 +1,7 @@
 'use client'
 
-import { useEffect, useRef, useState, type FormEvent } from 'react'
+import { useEffect, useRef, useState, type CSSProperties, type FormEvent } from 'react'
+import { createPortal } from 'react-dom'
 import { useRouter } from 'next/navigation'
 import { Eye, EyeOff, Pencil, X } from 'lucide-react'
 import type { EditablePortfolio } from '@/lib/portfolio-edit'
@@ -21,10 +22,27 @@ export function PortfolioEditLauncher({ portfolioId }: PortfolioEditLauncherProp
   const [error, setError] = useState('')
   const [loginMessage, setLoginMessage] = useState('')
   const [verifying, setVerifying] = useState(false)
+  const [dialogTheme, setDialogTheme] = useState<CSSProperties>({})
   const dialogRef = useRef<HTMLDivElement>(null)
   const usernameRef = useRef<HTMLInputElement>(null)
+  const launcherRef = useRef<HTMLButtonElement>(null)
 
   function openDialog() {
+    // The dialog renders in a portal so sticky headers with backdrop-filter cannot
+    // trap the fixed overlay. Carry the template's theme tokens across to it.
+    const source = launcherRef.current
+    if (source) {
+      const computed = window.getComputedStyle(source)
+      const theme: Record<string, string> = {}
+      const accent = computed.getPropertyValue('--portfolio-accent').trim() || computed.getPropertyValue('--go-accent').trim()
+      if (accent) theme['--portfolio-accent'] = accent
+      for (const token of ['--portfolio-ink', '--portfolio-muted', '--portfolio-line', '--portfolio-accent-ink'] as const) {
+        const value = computed.getPropertyValue(token).trim()
+        if (value) theme[token] = value
+      }
+      if (computed.fontFamily) theme.fontFamily = computed.fontFamily
+      setDialogTheme(theme as CSSProperties)
+    }
     setStage('login')
     setPortfolio(null)
     setEditorKey(0)
@@ -137,12 +155,12 @@ export function PortfolioEditLauncher({ portfolioId }: PortfolioEditLauncherProp
 
   return (
     <>
-      <button className="portfolio-edit-launcher" type="button" onClick={openDialog} aria-haspopup="dialog">
+      <button ref={launcherRef} className="portfolio-edit-launcher" type="button" onClick={openDialog} aria-haspopup="dialog">
         <Pencil size={12} aria-hidden="true" /> Edit profile
       </button>
 
-      {open && (
-        <div className="portfolio-edit-overlay" onMouseDown={(event) => { if (event.target === event.currentTarget) closeDialog() }}>
+      {open && typeof document !== 'undefined' && createPortal(
+        <div className="portfolio-edit-overlay" style={dialogTheme} onMouseDown={(event) => { if (event.target === event.currentTarget) closeDialog() }}>
           <div
             className="portfolio-edit-dialog"
             role="dialog"
@@ -237,7 +255,8 @@ export function PortfolioEditLauncher({ portfolioId }: PortfolioEditLauncherProp
               />
             )}
           </div>
-        </div>
+        </div>,
+        document.body,
       )}
     </>
   )
