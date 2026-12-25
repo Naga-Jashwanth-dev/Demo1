@@ -3236,19 +3236,19 @@ a.portfolio-certification:hover { border-color:var(--portfolio-accent); backgrou
   backdrop-filter: blur(18px);
   color: #eaf1ff;
 }
-.agent-sidebar-content { scrollbar-color: rgb(96 132 255 / 60%) transparent; }
-.agent-sidebar-content::-webkit-scrollbar-thumb { background: rgb(96 132 255 / 55%); }
+.agent-sidebar-content { scrollbar-color: rgb(80 110 210 / 40%) transparent; }
+.agent-sidebar-content::-webkit-scrollbar-thumb { background: rgb(80 110 210 / 38%); }
 .dashboard-sidebar-option:hover,
 .dashboard-sidebar-option[aria-current="page"] {
   color: #ffffff;
-  background: linear-gradient(90deg, rgb(47 124 255 / 30%), rgb(109 94 252 / 14%));
-  box-shadow: inset 0 0 0 1px rgb(110 150 255 / 25%);
+  background: linear-gradient(90deg, rgb(40 88 196 / 18%), rgb(80 70 190 / 9%));
+  box-shadow: inset 0 0 0 1px rgb(110 150 255 / 13%);
 }
 .dashboard-sidebar-option svg { color: #b9cbf7; }
 .agent-sidebar-bottom { border-top-color: rgb(100 138 255 / 22%); }
 .agent-profile-avatar { background: linear-gradient(135deg, #2f7cff, #6d5efc); color: #ffffff; }
 .agent-profile-settings-shortcut { border-color: rgb(100 138 255 / 30%); color: #d7e3ff; }
-.agent-profile-settings-shortcut:hover { border-color: rgb(130 168 255 / 65%); background: rgb(40 70 170 / 40%); }
+.agent-profile-settings-shortcut:hover { border-color: rgb(110 146 226 / 42%); background: rgb(24 44 112 / 34%); }
 
 .agent-topbar {
   background: rgb(3 8 26 / 58%);
@@ -3256,7 +3256,7 @@ a.portfolio-certification:hover { border-color:var(--portfolio-accent); backgrou
   backdrop-filter: blur(16px);
 }
 .agent-topbar-right { color: #9fb3e6; }
-.agent-status-dot { background: #34d399; box-shadow: 0 0 10px rgb(52 211 153 / 70%); }
+.agent-status-dot { background: #34d399; box-shadow: 0 0 8px rgb(52 211 153 / 36%); }
 .agent-home-button,
 .agent-menu-button,
 .agent-sign-in-link,
@@ -3272,7 +3272,7 @@ a.portfolio-certification:hover { border-color:var(--portfolio-accent); backgrou
 .agent-sign-in-link:hover,
 .agent-sign-out-button:hover:not(:disabled),
 .agent-membership-shortcut:hover {
-  background: rgb(40 70 170 / 60%);
+  background: rgb(24 44 112 / 46%);
   border-color: rgb(128 168 255 / 65%);
   color: #ffffff;
 }
@@ -3281,12 +3281,12 @@ a.portfolio-certification:hover { border-color:var(--portfolio-accent); backgrou
 .agent-membership-shortcut { border-radius: 999px; }
 .agent-admin-link {
   color: #ffffff;
-  border-color: rgb(140 170 255 / 45%);
-  background: linear-gradient(135deg, #2f6bff, #4453f0);
-  box-shadow: 0 8px 22px rgb(47 107 255 / 38%);
+  border-color: rgb(118 148 226 / 32%);
+  background: linear-gradient(135deg, #2a57cc, #3a45bd);
+  box-shadow: 0 8px 22px rgb(30 62 150 / 26%);
   border-radius: 999px;
 }
-.agent-admin-link:hover { background: linear-gradient(135deg, #3f7dff, #5a68ff); border-color: rgb(170 195 255 / 70%); }
+.agent-admin-link:hover { background: linear-gradient(135deg, #3463d2, #4c52d2); border-color: rgb(140 166 226 / 44%); }
 
 .agent-eyebrow { color: #7ea7ff; }
 .agent-greeting h1 span { color: #7ea7ff; }
@@ -3294,14 +3294,14 @@ a.portfolio-certification:hover { border-color:var(--portfolio-accent); backgrou
 
 .dashboard-home-heading h1 { color: #f5f8ff; }
 .dashboard-home-title-accent {
-  background: linear-gradient(95deg, #57a8ff 0%, #7f8cff 52%, #9a6bff 100%);
+  background: linear-gradient(95deg, #4f97e8 0%, #7280ec 52%, #8b62e8 100%);
   -webkit-background-clip: text;
   background-clip: text;
   -webkit-text-fill-color: transparent;
   color: transparent;
 }
 .dashboard-home-heading > p:last-child { color: #a9baea; }
-.dashboard-home-mark { filter: drop-shadow(0 0 22px rgb(80 140 255 / 55%)); }
+.dashboard-home-mark { filter: drop-shadow(0 0 12px rgb(80 140 255 / 24%)); }
 .dashboard-home-card {
   border: 1px solid rgb(104 144 255 / 30%);
   background:
@@ -3310,9 +3310,9 @@ a.portfolio-certification:hover { border-color:var(--portfolio-accent); backgrou
   backdrop-filter: blur(10px);
 }
 .dashboard-home-card:hover {
-  border-color: rgb(88 155 255 / 85%);
+  border-color: rgb(88 155 255 / 42%);
   background: linear-gradient(160deg, rgb(20 40 108 / 82%) 0%, rgb(10 22 64 / 88%) 100%);
-  box-shadow: 0 18px 44px rgb(30 88 255 / 36%), inset 0 1px 0 rgb(180 205 255 / 20%);
+  box-shadow: 0 12px 28px rgb(6 16 44 / 44%), inset 0 1px 0 rgb(150 180 255 / 12%);
 }
 .dashboard-home-card-copy strong { color: #f2f6ff; }
 .dashboard-home-card-copy > span { color: #a9baea; }
@@ -3325,7 +3325,7 @@ a.portfolio-certification:hover { border-color:var(--portfolio-accent); backgrou
   border-color: rgb(196 220 255 / 90%);
   background: linear-gradient(160deg, #fbfdff, #e2ecff);
   color: #2f6bff;
-  box-shadow: 0 8px 22px rgb(28 92 255 / 35%);
+  box-shadow: 0 5px 12px rgb(10 24 64 / 32%);
 }
 .dashboard-home-footer { color: #93a7dc; }
 .dashboard-home-footer .legal-policy-links a { color: #93a7dc; }
@@ -3357,16 +3357,16 @@ a.portfolio-certification:hover { border-color:var(--portfolio-accent); backgrou
 .library-signin { background: linear-gradient(160deg, rgb(15 32 92 / 72%), rgb(9 21 64 / 84%)); border-color: rgb(100 138 255 / 28%); }
 .library-signin a, .hackfinity-visit, .hackfinity-cta-link, .agent-profile-save-button, .app-builder-submit {
   color: #ffffff;
-  border-color: rgb(140 170 255 / 45%);
-  background: linear-gradient(135deg, #2f6bff, #5b5cff);
-  box-shadow: 0 8px 22px rgb(47 107 255 / 38%);
+  border-color: rgb(118 148 226 / 32%);
+  background: linear-gradient(135deg, #2a57cc, #4849c4);
+  box-shadow: 0 8px 22px rgb(30 62 150 / 26%);
 }
 .library-signin a:hover, .hackfinity-visit:hover, .hackfinity-cta-link:hover, .agent-profile-save-button:hover:not(:disabled), .app-builder-submit:hover:not(:disabled) {
-  background: linear-gradient(135deg, #3f7dff, #6f6bff);
+  background: linear-gradient(135deg, #3463d2, #5754cc);
 }
-.membership-plan-card.is-current { border-color: #4f9bff; box-shadow: 0 0 0 1px rgb(79 155 255 / 35%), 0 14px 36px rgb(20 80 255 / 30%); }
-.membership-plan-action { color: #ffffff; border-color: rgb(140 170 255 / 45%); background: linear-gradient(135deg, #2f6bff, #5b5cff); }
-.membership-plan-action:hover:not(:disabled) { background: linear-gradient(135deg, #3f7dff, #6f6bff); }
+.membership-plan-card.is-current { border-color: #3d7ad4; box-shadow: 0 0 0 1px rgb(79 155 255 / 18%), 0 10px 24px rgb(6 18 50 / 36%); }
+.membership-plan-action { color: #ffffff; border-color: rgb(118 148 226 / 32%); background: linear-gradient(135deg, #2a57cc, #4849c4); }
+.membership-plan-action:hover:not(:disabled) { background: linear-gradient(135deg, #3463d2, #5754cc); }
 .membership-status-pill { color: #8fe6b8; background: rgb(24 84 66 / 55%); }
 .admin-contact-card { border-color: rgb(100 138 255 / 28%); background: linear-gradient(160deg, rgb(15 32 92 / 70%), rgb(9 21 64 / 82%)); }
 .hackfinity-feature-icon { color: #7dd3fc; border-color: rgb(100 138 255 / 32%); background: rgb(18 36 102 / 60%); }
@@ -3377,7 +3377,7 @@ a.portfolio-certification:hover { border-color:var(--portfolio-accent); backgrou
   background: linear-gradient(160deg, rgb(14 30 86 / 84%), rgb(8 19 60 / 92%));
   box-shadow: 0 12px 34px rgb(2 6 26 / 42%), inset 0 1px 0 rgb(150 180 255 / 12%);
 }
-.agent-composer:focus-within { border-color: #4f9bff; box-shadow: 0 14px 40px rgb(2 6 26 / 46%), 0 0 26px rgb(47 124 255 / 26%); }
+.agent-composer:focus-within { border-color: #3f7fd0; box-shadow: 0 14px 40px rgb(2 6 26 / 46%), 0 0 16px rgb(47 124 255 / 12%); }
 .agent-composer textarea { color: #f1f6ff; }
 .agent-composer textarea::placeholder { color: #8fa3d6; }
 .agent-prompt-chips button, .agent-attach-button, .agent-start-over {
@@ -3386,12 +3386,12 @@ a.portfolio-certification:hover { border-color:var(--portfolio-accent); backgrou
   background: rgb(18 36 100 / 56%);
 }
 .agent-prompt-chips button:hover, .agent-attach-button:hover, .agent-start-over:hover {
-  border-color: rgb(130 168 255 / 65%);
-  background: rgb(36 64 160 / 62%);
+  border-color: rgb(110 146 226 / 42%);
+  background: rgb(22 40 104 / 48%);
   color: #ffffff;
 }
-.agent-send-button { color: #ffffff; background: linear-gradient(135deg, #2f7cff, #5b5cff); box-shadow: 0 6px 18px rgb(47 124 255 / 44%); }
-.agent-send-button:not(:disabled):hover { background: linear-gradient(135deg, #3f8dff, #6f6bff); }
+.agent-send-button { color: #ffffff; background: linear-gradient(135deg, #2a60cc, #4849c4); box-shadow: 0 4px 12px rgb(22 48 128 / 34%); }
+.agent-send-button:not(:disabled):hover { background: linear-gradient(135deg, #336ad4, #5754cc); }
 .agent-chat-message { border-color: rgb(100 138 255 / 26%); background: linear-gradient(160deg, rgb(15 32 92 / 68%), rgb(9 21 64 / 80%)); }
 .agent-chat-message p { color: #d5e0fb; }
 .agent-chat-message.user { border-color: rgb(140 170 255 / 40%); background: linear-gradient(135deg, rgb(47 107 255 / 88%), rgb(88 78 230 / 88%)); }
@@ -3412,8 +3412,8 @@ a.portfolio-certification:hover { border-color:var(--portfolio-accent); backgrou
 }
 .chatbot-new-chat:hover:not(:disabled), .chatbot-header-action:hover:not(:disabled), .chatbot-header-action[aria-expanded="true"] {
   color: #ffffff;
-  border-color: rgb(130 168 255 / 65%);
-  background: rgb(40 70 170 / 60%);
+  border-color: rgb(110 146 226 / 42%);
+  background: rgb(24 44 112 / 46%);
 }
 .chatbot-activity-panel { background: rgb(7 16 50 / 62%); border-bottom-color: rgb(100 138 255 / 22%); }
 .chatbot-starters button {
@@ -3423,9 +3423,9 @@ a.portfolio-certification:hover { border-color:var(--portfolio-accent); backgrou
   box-shadow: inset 0 1px 0 rgb(150 180 255 / 10%);
 }
 .chatbot-starters button:hover {
-  border-color: rgb(88 155 255 / 85%);
-  background: linear-gradient(160deg, rgb(26 54 142 / 76%), rgb(14 32 94 / 86%));
-  box-shadow: 0 12px 28px rgb(20 80 255 / 30%);
+  border-color: rgb(88 155 255 / 42%);
+  background: linear-gradient(160deg, rgb(18 36 96 / 74%), rgb(10 22 64 / 86%));
+  box-shadow: 0 10px 22px rgb(6 18 50 / 32%);
 }
 .chatbot-welcome h2 { color: #f5f8ff; }
 .chatbot-composer {
@@ -3434,29 +3434,29 @@ a.portfolio-certification:hover { border-color:var(--portfolio-accent); backgrou
   box-shadow: 0 14px 40px rgb(2 6 26 / 46%), inset 0 1px 0 rgb(150 180 255 / 12%);
 }
 .chatbot-composer:focus-within {
-  border-color: #4f9bff;
-  box-shadow: 0 16px 44px rgb(2 6 26 / 50%), 0 0 28px rgb(47 124 255 / 32%);
+  border-color: #3f7fd0;
+  box-shadow: 0 16px 44px rgb(2 6 26 / 50%), 0 0 18px rgb(47 124 255 / 14%);
 }
 .chatbot-composer textarea { color: #f1f6ff; }
 .chatbot-composer textarea::placeholder { color: #8fa3d6; }
 .chatbot-send-button {
   color: #ffffff;
-  background: linear-gradient(135deg, #2f7cff, #5b5cff);
-  box-shadow: 0 6px 20px rgb(47 124 255 / 46%);
+  background: linear-gradient(135deg, #2a60cc, #4849c4);
+  box-shadow: 0 4px 12px rgb(22 48 128 / 34%);
 }
-.chatbot-send-button:hover:not(:disabled) { background: linear-gradient(135deg, #3f8dff, #6f6bff); }
+.chatbot-send-button:hover:not(:disabled) { background: linear-gradient(135deg, #336ad4, #5754cc); }
 .chatbot-tool-button { color: #cddaf9; }
-.chatbot-tool-button:hover:not(:disabled) { color: #ffffff; background: rgb(92 128 255 / 16%); }
+.chatbot-tool-button:hover:not(:disabled) { color: #ffffff; background: rgb(70 100 210 / 10%); }
 .chatbot-message-avatar { color: #dfe9ff; border-color: rgb(104 144 255 / 34%); background: rgb(18 36 100 / 70%); }
 .chatbot-message-body { color: #e9f0ff; }
 .chatbot-message.user .chatbot-message-body {
   color: #ffffff;
   border-color: rgb(140 170 255 / 40%);
-  background: linear-gradient(135deg, rgb(47 107 255 / 88%), rgb(88 78 230 / 88%));
+  background: linear-gradient(135deg, rgb(38 80 194 / 88%), rgb(70 62 186 / 88%));
 }
 .chatbot-diagram { background: rgb(6 14 44 / 88%); border-color: rgb(104 144 255 / 30%); }
 .chatbot-image-action, .chatbot-image-action:hover { border-color: rgb(104 144 255 / 32%); background: rgb(20 38 102 / 52%); color: #dfe9ff; }
-.chatbot-image-action:hover { border-color: rgb(130 168 255 / 65%); color: #ffffff; }
+.chatbot-image-action:hover { border-color: rgb(96 128 200 / 38%); color: #ffffff; }
 .chatbot-thread::-webkit-scrollbar-thumb { background: rgb(96 132 255 / 55%); }
 .chatbot-membership-note { color: #93a7dc; }
 .chatbot-auth-required { border-color: rgb(100 138 255 / 28%); background: linear-gradient(160deg, rgb(15 32 92 / 72%), rgb(9 21 64 / 84%)); }
@@ -3483,9 +3483,9 @@ a.portfolio-certification:hover { border-color:var(--portfolio-accent); backgrou
   background: rgb(18 36 100 / 56%);
   color: var(--login-text);
 }
-.login-provider:not(:disabled):hover { border-color: rgb(130 168 255 / 65%); background: rgb(36 64 160 / 60%); }
+.login-provider:not(:disabled):hover { border-color: rgb(110 146 226 / 42%); background: rgb(20 38 98 / 48%); }
 .login-mode-switch { border-color: rgb(104 144 255 / 26%); background: rgb(10 21 64 / 70%); }
-.login-mode-switch button[aria-pressed="true"] { color: #ffffff; background: linear-gradient(135deg, #2f6bff, #5b5cff); }
+.login-mode-switch button[aria-pressed="true"] { color: #ffffff; background: linear-gradient(135deg, #2a57cc, #4849c4); }
 
 .admin-shell {
   background:
@@ -3517,9 +3517,9 @@ a.portfolio-certification:hover { border-color:var(--portfolio-accent); backgrou
 .admin-operations-nav a { border-color: rgb(100 138 255 / 26%); background: rgb(16 34 96 / 58%); }
 .admin-app-primary, .admin-access-denied a, .admin-membership-save.is-primary {
   color: #ffffff;
-  border-color: rgb(140 170 255 / 45%);
-  background: linear-gradient(135deg, #2f6bff, #5b5cff);
-  box-shadow: 0 8px 22px rgb(47 107 255 / 34%);
+  border-color: rgb(118 148 226 / 32%);
+  background: linear-gradient(135deg, #2a57cc, #4849c4);
+  box-shadow: 0 8px 22px rgb(30 62 150 / 24%);
 }
 
 .builder-template-picker { border-top-color: rgb(100 138 255 / 24%); }
