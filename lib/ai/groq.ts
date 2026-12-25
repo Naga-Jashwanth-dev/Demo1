@@ -1,55 +1,132 @@
-import { createGroq } from '@ai-sdk/groq'
-import { gateway } from 'ai'
+import { createGoogleGenerativeAI } from '@ai-sdk/google'
+import { browserSearch, createGroq } from '@ai-sdk/groq'
 
-const apiKeys = Array.from(new Set(
-  ['GROQ_API_KEY', 'GROQ_API_KEY_2', 'GROQ_API_KEY_3', 'GROQ_API_KEY_4', 'GROQ_API_KEY_5']
-    .map((name) => process.env[name]?.trim())
-    .filter((key): key is string => Boolean(key)),
-))
+// All AI work runs only on the project's own provider keys (Groq, then Google
+// Gemini). Never add Vercel AI Gateway models here: they bill the Vercel account credits.
+export const AI_CONFIGURATION_ERROR =
+  'AI is not configured. Add a GROQ_API_KEY or GOOGLE_GENERATIVE_AI_API_KEY to the server environment, then try again.'
 
-const providers = apiKeys.map((apiKey) => createGroq({ apiKey }))
-let nextProviderIndex = 0
+const groqKeyNames = [
+  'GROQ_API_KEY',
+  'GROQ_API_KEY_2',
+  'GROQ_API_KEY_3',
+  'GROQ_API_KEY_4',
+  'GROQ_API_KEY_5',
+] as const
+
+const groqTextModelIds = {
+  standard: 'openai/gpt-oss-20b',
+  advanced: 'openai/gpt-oss-120b',
+} as const
+
+const groqVisionModelIds = [
+  'qwen/qwen3.8-27b',
+  'meta-llama/llama-4-maverick-17b-128e-instruct',
+] as const
+
+const googleTextModelIds = {
+  standard: 'gemini-2.5-flash',
+  advanced: 'gemini-2.5-pro',
+} as const
+
+let cachedGroqKeySignature: string | null = null
+let cachedGroqProviders: ReturnType<typeof createGroq>[] = []
+let nextGroqProviderIndex = 0
+
+function getGroqProviders() {
+  const apiKeys = Array.from(new Set(
+    groqKeyNames
+      .map((name) => process.env[name]?.trim())
+      .filter((key): key is string => Boolean(key)),
+  ))
+  const signature = apiKeys.join('\n')
+  if (signature !== cachedGroqKeySignature) {
+    cachedGroqKeySignature = signature
+    cachedGroqProviders = apiKeys.map((apiKey) => createGroq({ apiKey }))
+  }
+  return cachedGroqProviders
+}
+
+let cachedGoogleKey: string | null = null
+let cachedGoogleProvider: ReturnType<typeof createGoogleGenerativeAI> | null = null
+
+function getGoogleProvider() {
+  const apiKey = process.env.GOOGLE_GENERATIVE_AI_API_KEY?.trim()
+  if (!apiKey) return null
+  if (!cachedGoogleProvider || cachedGoogleKey !== apiKey) {
+    cachedGoogleKey = apiKey
+    cachedGoogleProvider = createGoogleGenerativeAI({ apiKey })
+  }
+  return cachedGoogleProvider
+}
+
+function nextGroqProvider() {
+  const providers = getGroqProviders()
+  if (providers.length === 0) return null
+  const provider = providers[nextGroqProviderIndex % providers.length]
+  nextGroqProviderIndex = (nextGroqProviderIndex + 1) % providers.length
+  return provider
+}
+
+export function isAiConfigured() {
+  return getGroqProviders().length > 0 || getGoogleProvider() !== null
+}
+
+export function getGoogleModel(allowAdvancedModels = false) {
+  const provider = getGoogleProvider()
+  if (!provider) return null
+  return provider(allowAdvancedModels ? googleTextModelIds.advanced : googleTextModelIds.standard)
+}
 
 export function getGroqModel(allowAdvancedModels = false) {
-  const groqModelId = allowAdvancedModels ? 'openai/gpt-oss-120b' : 'openai/gpt-oss-20b'
-  const gatewayModelId = allowAdvancedModels ? 'openai/gpt-5.1-thinking' : 'openai/gpt-5-mini'
-  if (providers.length === 0) return gateway(gatewayModelId)
-
-  const provider = providers[nextProviderIndex]
-  nextProviderIndex = (nextProviderIndex + 1) % providers.length
-  return provider(groqModelId)
+  const provider = nextGroqProvider()
+  if (!provider) {
+    const googleModel = getGoogleModel(allowAdvancedModels)
+    if (googleModel) return googleModel
+    throw new Error(AI_CONFIGURATION_ERROR)
+  }
+  return provider(allowAdvancedModels ? groqTextModelIds.advanced : groqTextModelIds.standard)
 }
 
 export function getGroqModelWithKey(apiKeyName: 'GROQ_API_KEY_2', allowAdvancedModels = false) {
   const apiKey = process.env[apiKeyName]?.trim()
   if (!apiKey) throw new Error(`${apiKeyName} is not configured.`)
 
-  const modelId = allowAdvancedModels ? 'openai/gpt-oss-120b' : 'openai/gpt-oss-20b'
-  return createGroq({ apiKey })(modelId)
-}
-
-function getChatProviders() {
-  const chatKeys = Array.from(new Set(
-    ['GROQ_API_KEY_2', 'GROQ_API_KEY', 'GROQ_API_KEY_3', 'GROQ_API_KEY_4', 'GROQ_API_KEY_5']
-      .map((name) => process.env[name]?.trim())
-      .filter((key): key is string => Boolean(key)),
-  ))
-
-  return chatKeys.map((apiKey) => createGroq({ apiKey }))
+  return createGroq({ apiKey })(allowAdvancedModels ? groqTextModelIds.advanced : groqTextModelIds.standard)
 }
 
 export function getChatGroqModels(allowAdvancedModels = false) {
-  const groqModelId = allowAdvancedModels ? 'openai/gpt-oss-120b' : 'openai/gpt-oss-20b'
-  return getChatProviders().map((provider) => provider(groqModelId))
+  return getGroqProviders().map((provider) =>
+    provider(allowAdvancedModels ? groqTextModelIds.advanced : groqTextModelIds.standard))
 }
 
 export function getChatGroqVisionModels() {
-  return getChatProviders().map((provider) => provider('qwen/qwen3.8-27b'))
+  return getGroqProviders().flatMap((provider) => groqVisionModelIds.map((modelId) => provider(modelId)))
+}
+
+export function getChatTextModels(allowAdvancedModels = false) {
+  const googleModel = getGoogleModel(allowAdvancedModels)
+  return [
+    ...getChatGroqModels(allowAdvancedModels),
+    ...(googleModel ? [googleModel] : []),
+  ]
 }
 
 export function getPortfolioModels(allowAdvancedModels = false) {
-  return [
-    ...getChatGroqModels(allowAdvancedModels),
-    gateway(allowAdvancedModels ? 'openai/gpt-5.1-thinking' : 'openai/gpt-4.1-mini-fast'),
-  ]
+  return getChatTextModels(allowAdvancedModels)
+}
+
+export function getGroqTranscriptionModel() {
+  const provider = nextGroqProvider()
+  if (!provider) throw new Error(AI_CONFIGURATION_ERROR)
+  return provider.transcription('whisper-large-v3-turbo')
+}
+
+export function getGroqLiveSearchTool() {
+  return browserSearch({})
+}
+
+export function getGoogleLiveSearchTool() {
+  const provider = getGoogleProvider()
+  return provider ? provider.tools.googleSearch({}) : null
 }

@@ -1,11 +1,11 @@
-import { gateway, generateText, Output } from 'ai'
+import { generateText, Output } from 'ai'
 import { AlignmentType, Document, Footer, HeadingLevel, Header, PageNumber, Packer, Paragraph, TextRun } from 'docx'
 import ExcelJS from 'exceljs'
 import { Buffer } from 'node:buffer'
 import PDFDocument from 'pdfkit'
 import pptxgen from 'pptxgenjs'
 import { z } from 'zod'
-import { getChatGroqModels } from '@/lib/ai/groq'
+import { getChatTextModels } from '@/lib/ai/groq'
 
 export type ChatDocumentFormat = 'pdf' | 'text' | 'word' | 'excel' | 'powerpoint'
 
@@ -15,12 +15,10 @@ export type GeneratedChatDocument = {
   contentType: string
 }
 
-type ChatDocumentModel = ReturnType<typeof getChatGroqModels>[number] | ReturnType<typeof gateway>
+type ChatDocumentModel = ReturnType<typeof getChatTextModels>[number]
 
 export function getChatDocumentModels(allowAdvancedModels = false): ChatDocumentModel[] {
-  return allowAdvancedModels
-    ? [...getChatGroqModels(true), gateway('openai/gpt-oss-20b')]
-    : [gateway('openai/gpt-oss-20b'), ...getChatGroqModels()]
+  return getChatTextModels(allowAdvancedModels)
 }
 
 const titleSchema = z.string().trim().min(1).max(120)

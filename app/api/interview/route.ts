@@ -1,5 +1,5 @@
 import { generateText, Output } from 'ai'
-import { getGroqModel } from '@/lib/ai/groq'
+import { AI_CONFIGURATION_ERROR, getGroqModel, isAiConfigured } from '@/lib/ai/groq'
 import { NextResponse } from 'next/server'
 import { extractPdfText } from '@/lib/pdf-parser'
 import { z } from 'zod'
@@ -13,6 +13,8 @@ const messageSchema = z.array(z.object({
 
 export async function POST(request: Request) {
   try {
+    if (!isAiConfigured()) return NextResponse.json({ error: AI_CONFIGURATION_ERROR }, { status: 503 })
+
     const form = await request.formData()
     const resume = form.get('resume')
     if (!(resume instanceof File) || resume.type !== 'application/pdf' || resume.size === 0 || resume.size > 3 * 1024 * 1024) {
