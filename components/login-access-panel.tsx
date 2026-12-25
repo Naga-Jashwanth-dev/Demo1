@@ -3,7 +3,6 @@
 import { useState } from 'react'
 import Link from 'next/link'
 import { EmailPasswordAuthForm } from '@/components/email-password-auth-form'
-import { LoginProviderButtons } from '@/components/login-provider-buttons'
 import { TermsAndConditionsDialog } from '@/components/terms-and-conditions-dialog'
 
 type LoginAccessPanelProps = {
@@ -51,7 +50,7 @@ export function LoginAccessPanel({ authBaseUrl, initialMode = 'login', adminOnly
                 ? 'This sign-in is reserved for the designated administrator account.'
                 : isRegistering
                   ? 'Start building your portfolio studio.'
-                  : "Choose how you'd like to continue."}
+                  : 'Sign in with your email and password.'}
           </p>
       </div>
 
@@ -66,29 +65,6 @@ export function LoginAccessPanel({ authBaseUrl, initialMode = 'login', adminOnly
         onOpenTerms={() => setIsTermsDialogOpen(true)}
         onForgotPasswordChange={setIsForgotPassword}
       />
-
-      {!isForgotPassword && !adminOnly && (
-        <>
-          <div className="login-auth-divider" aria-hidden="true">
-            <span>{isRegistering ? 'or sign up with' : 'or continue with'}</span>
-          </div>
-          <LoginProviderButtons
-            authBaseUrl={authBaseUrl}
-            mode={isRegistering ? 'register' : 'login'}
-            requireTerms={!isRegistering}
-            termsAccepted={termsAccepted}
-            describedById="login-provider-note"
-          />
-          <div className="login-provider-note" id="login-provider-note" role="note">
-            <span className="login-note-dot" aria-hidden="true" />
-            <span>
-              {isRegistering
-                ? 'Google creates your account automatically and signs you in securely.'
-                : 'Continue with Google to sign in, or create an account in one step.'}
-            </span>
-          </div>
-        </>
-      )}
 
       {isRegistering && (
         <p className="login-register-note">
