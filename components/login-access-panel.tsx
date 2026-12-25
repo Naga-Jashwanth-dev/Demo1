@@ -67,21 +67,35 @@ export function LoginAccessPanel({ authBaseUrl, initialMode = 'login', adminOnly
         onForgotPasswordChange={setIsForgotPassword}
       />
 
-      {isRegistering ? (
+      {!isForgotPassword && !adminOnly && (
+        <>
+          <div className="login-auth-divider" aria-hidden="true">
+            <span>{isRegistering ? 'or sign up with' : 'or continue with'}</span>
+          </div>
+          <LoginProviderButtons
+            authBaseUrl={authBaseUrl}
+            mode={isRegistering ? 'register' : 'login'}
+            requireTerms={!isRegistering}
+            termsAccepted={termsAccepted}
+            describedById="login-provider-note"
+          />
+          <div className="login-provider-note" id="login-provider-note" role="note">
+            <span className="login-note-dot" aria-hidden="true" />
+            <span>
+              {isRegistering
+                ? 'Google creates your account automatically and signs you in securely.'
+                : 'Continue with Google to sign in, or create an account in one step.'}
+            </span>
+          </div>
+        </>
+      )}
+
+      {isRegistering && (
         <p className="login-register-note">
           Already have an account?{' '}
           <button type="button" onClick={() => selectMode('login')}>Log in</button>
         </p>
-      ) : !isForgotPassword && !adminOnly ? (
-        <>
-          <div className="login-auth-divider" aria-hidden="true"><span>or continue with</span></div>
-          <LoginProviderButtons authBaseUrl={authBaseUrl} termsAccepted={termsAccepted} />
-          <div className="login-provider-note" id="login-provider-note" role="note">
-            <span className="login-note-dot" aria-hidden="true" />
-            <span>Google and GitHub sign-in depend on OAuth providers configured for this workspace.</span>
-          </div>
-        </>
-      ) : null}
+      )}
 
       <Link className="login-back-link" href={adminOnly ? '/login' : '/admin/login'}>
         {adminOnly ? 'Back to member sign in' : 'Administrator sign in'}
