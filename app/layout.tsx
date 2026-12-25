@@ -1,9 +1,11 @@
 import { Analytics } from '@vercel/analytics/next'
 import type { Metadata, Viewport } from 'next'
+import { cookies } from 'next/headers'
 import { Manrope, Noto_Sans_Telugu, Playfair_Display } from 'next/font/google'
 import { AppLoadingGate } from '@/components/app-loading-gate'
 import { AppProviders } from '@/components/app-providers'
 import { productionPortfolioOrigin } from '@/lib/portfolio-origin'
+import { DEFAULT_THEME, THEME_COLORS, THEME_COOKIE } from '@/lib/theme'
 import '../node_modules/katex/dist/katex.min.css'
 import './globals.css'
 
@@ -44,18 +46,21 @@ export const metadata: Metadata = {
 }
 
 export const viewport: Viewport = {
-  colorScheme: 'light',
-  themeColor: '#f3f7fc',
+  colorScheme: 'dark light',
+  themeColor: THEME_COLORS.dark,
   viewportFit: 'cover',
 }
 
-export default function RootLayout({
+export default async function RootLayout({
   children,
 }: Readonly<{
   children: React.ReactNode
 }>) {
+  const storedTheme = (await cookies()).get(THEME_COOKIE)?.value
+  const theme = storedTheme === 'light' ? 'light' : DEFAULT_THEME
+
   return (
-    <html lang="en" className="bg-background">
+    <html lang="en" className={`${theme} bg-background`}>
       <body className={`antialiased ${notoSansTelugu.variable} ${playfairDisplay.variable} ${manrope.variable}`}>
         <script
           type="application/ld+json"
