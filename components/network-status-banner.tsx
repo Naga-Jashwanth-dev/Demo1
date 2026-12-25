@@ -11,7 +11,7 @@ export function NetworkStatusBanner() {
   const { mutate } = useSWRConfig()
 
   useEffect(() => {
-    let isOnline = navigator.onLine
+    let isOnline = typeof navigator === 'undefined' || navigator.onLine !== false
     if (!isOnline) setState('offline')
 
     const clearRestoredTimer = () => {

@@ -47,14 +47,38 @@ const APP_IMAGE_GROUPS: Array<{ category: string; items: AppImageSeed[] }> = [
     ],
   },
   {
-    category: 'Food & drink',
+    category: 'Food & drink — match each menu item to its own dish photo',
     items: [
-      ['food-burger', 'Gourmet double cheeseburger', 'burger cheeseburger fastfood fries'],
-      ['food-pizza', 'Wood-fired margherita pizza', 'pizza margherita italian'],
-      ['food-sushi', 'Sushi platter', 'sushi roll japanese sashimi'],
-      ['food-pasta', 'Creamy truffle pasta', 'pasta noodle noodles italian spaghetti'],
-      ['food-coffee', 'Latte with latte art and croissant', 'coffee latte cafe espresso drink tea breakfast croissant'],
-      ['food-dessert', 'Berry cheesecake slice', 'dessert cake cheesecake sweet bakery pastry'],
+      ['food-burger', 'Gourmet double cheeseburger', 'burger burgers cheeseburger hamburger patty beef'],
+      ['food-pizza', 'Wood-fired margherita pizza', 'pizza pizzas pepperoni margherita italian'],
+      ['food-sushi', 'Sushi platter', 'sushi sashimi japanese maki'],
+      ['food-ramen', 'Steaming bowl of ramen noodles', 'ramen broth'],
+      ['food-pasta', 'Creamy truffle pasta', 'pasta spaghetti fettuccine linguine alfredo carbonara penne lasagna mac macaroni noodle noodles'],
+      ['food-fries', 'Basket of cheesy french fries', 'fries fry chips cheese cheesy loaded poutine'],
+      ['food-onion-rings', 'Crispy beer-battered onion rings', 'onion onions rings ring batter appetizer'],
+      ['food-chicken', 'Crispy fried chicken wings', 'chicken wings wing drumstick drumsticks nuggets tenders'],
+      ['food-steak', 'Grilled ribeye steak with herb butter', 'steak ribeye sirloin beef grilled'],
+      ['food-bbq', 'Glazed barbecue ribs platter', 'bbq barbecue ribs rib smoked pulled pork brisket'],
+      ['food-seafood', 'Grilled salmon fillet with lemon', 'salmon fish seafood shrimp prawn prawns cod tuna lobster crab'],
+      ['food-salad', 'Fresh garden salad with parmesan', 'salad salads greens caesar garden veggie'],
+      ['food-veggie-bowl', 'Healthy grain bowl with avocado', 'bowl grain quinoa avocado buddha poke vegan vegetarian'],
+      ['food-tacos', 'Three beef tacos with lime', 'taco tacos mexican fajita fajitas'],
+      ['food-nachos', 'Loaded nachos with cheese and salsa', 'nachos nacho salsa guacamole jalapeno'],
+      ['food-wrap', 'Grilled chicken wrap', 'wrap wraps burrito burritos shawarma kebab quesadilla pita gyro'],
+      ['food-sandwich', 'Toasted club sandwich', 'sandwich sandwiches club sub panini blt toastie'],
+      ['food-hotdog', 'Classic hot dog with mustard', 'hotdog hotdogs sausage frankfurter'],
+      ['food-breakfast', 'Pancakes with maple syrup and berries', 'pancakes pancake waffle waffles breakfast eggs omelette omelet brunch french toast'],
+      ['food-coffee', 'Latte with latte art and croissant', 'coffee latte cappuccino espresso iced cafe mocha brew croissant tea chai'],
+      ['food-milkshake', 'Strawberry and chocolate milkshakes', 'milkshake milkshakes shake shakes malt float'],
+      ['food-smoothie', 'Fruit smoothie with berries', 'smoothie smoothies juice juices lemonade drink drinks beverage mocktail soda'],
+      ['food-dessert', 'Berry cheesecake slice', 'dessert desserts cake cakes cheesecake sweet sweets bakery pastry brownie brownies pie tart tiramisu'],
+      ['food-ice-cream', 'Ice cream sundae with chocolate sauce', 'ice icecream gelato sundae scoop scoops cone'],
+      ['food-donut', 'Glazed and frosted donuts', 'donut donuts doughnut doughnuts glazed sprinkles cinnamon'],
+      ['food-soup', 'Tomato basil soup with bread', 'soup soups bisque chowder stew'],
+      ['food-curry', 'Chicken curry with rice and naan', 'curry curries masala naan tikka indian biryani rice'],
+      ['food-spread', 'Shared table of dishes', 'spread feast platter buffet catering'],
+      ['restaurant-interior', 'Restaurant dining room interior', 'restaurant bistro dining interior ambience ambiance venue diner'],
+      ['cafe-interior', 'Coffee shop counter interior', 'cafe coffeehouse shop counter bakery'],
     ],
   },
   {
@@ -134,12 +158,70 @@ const APP_IMAGE_STOP_WORDS = new Set([
 export const APP_IMAGE_PROMPT_GUIDE = `IMAGE LIBRARY — ${APP_IMAGE_LIBRARY.length} professional photos are hosted for every app at these exact paths. Use them as-is; never edit or invent a path:
 ${APP_IMAGE_GROUPS.map((group) => `${group.category}:\n${group.items.map(([file, label]) => `- ${APP_IMAGE_BASE_PATH}/${file}.webp — ${label}`).join('\n')}`).join('\n')}`
 
+const APP_IMAGE_CONNECTOR_WORDS = new Set([
+  'the', 'and', 'with', 'of', 'in', 'on', 'for', 'to', 'a', 'an', 'our', 'your', 'from', 'at', 'by', 'or',
+])
+const APP_IMAGE_AVATAR_WORDS = new Set([
+  'avatar', 'profile', 'portrait', 'headshot', 'user', 'member', 'person', 'people', 'testimonial',
+])
+
 function appImageTokens(value: string) {
   return value
     .toLowerCase()
     .replace(/\.[a-z0-9]{2,5}(?=$|[?#])/g, ' ')
     .split(/[^a-z0-9]+/)
-    .filter((token) => token.length > 1 && !APP_IMAGE_STOP_WORDS.has(token))
+    .filter((token) => token.length > 1 && !APP_IMAGE_STOP_WORDS.has(token) && !APP_IMAGE_CONNECTOR_WORDS.has(token))
+}
+
+export function stemAppImageToken(token: string) {
+  if (token.length > 4 && token.endsWith('ies')) return `${token.slice(0, -3)}y`
+  if (token.length > 4 && /(ches|shes|xes|zes|sses)$/.test(token)) return token.slice(0, -2)
+  if (token.length > 3 && token.endsWith('s') && !token.endsWith('ss')) return token.slice(0, -1)
+  return token
+}
+
+const APP_IMAGE_TOKENS_BY_PATH = new Map(APP_IMAGE_LIBRARY.map((image) => {
+  const labelTokens = new Set(appImageTokens(image.label).map(stemAppImageToken))
+  const tagTokens = new Set(image.tags.map(stemAppImageToken))
+  return [image.path, { labelTokens, tagTokens }] as const
+}))
+
+function scoreAppImage(path: string, hintTokens: string[]) {
+  const tokens = APP_IMAGE_TOKENS_BY_PATH.get(path)
+  if (!tokens) return 0
+  let score = 0
+  for (const token of hintTokens) {
+    if (tokens.tagTokens.has(token)) {
+      // A word that appears in both the tags and the descriptive label is a strong signal.
+      score += tokens.labelTokens.has(token) ? 6 : 5
+      continue
+    }
+    if (tokens.labelTokens.has(token)) {
+      if (token.length >= 3) score += 3
+      continue
+    }
+    if (token.length < 4) continue
+    for (const tag of tokens.tagTokens) {
+      if (tag.length >= 4 && (tag.startsWith(token) || token.startsWith(tag))) {
+        score += 2
+        break
+      }
+    }
+  }
+  return score
+}
+
+function findBestAppImage(hintTokens: string[]) {
+  let bestPath = ''
+  let bestScore = 0
+  for (const image of APP_IMAGE_LIBRARY) {
+    const score = scoreAppImage(image.path, hintTokens)
+    if (score > bestScore) {
+      bestScore = score
+      bestPath = image.path
+    }
+  }
+  return { path: bestPath, score: bestScore }
 }
 
 export function resolveAppLibraryImage(hint: string): string {
@@ -154,41 +236,31 @@ export function resolveAppLibraryImage(hint: string): string {
   const direct = APP_IMAGES_BY_PATH.get(`${APP_IMAGE_BASE_PATH}/${stem}.webp`)
   if (direct) return direct.path
 
-  const tokens = appImageTokens(cleaned)
-  const wantsAvatar = tokens.some((token) =>
-    ['avatar', 'profile', 'portrait', 'headshot', 'user', 'member', 'person', 'people', 'testimonial'].includes(token),
-  )
-  if (wantsAvatar && APP_AVATAR_PATHS.length) {
+  const tokens = appImageTokens(cleaned).map(stemAppImageToken)
+  if (tokens.some((token) => APP_IMAGE_AVATAR_WORDS.has(token)) && APP_AVATAR_PATHS.length) {
     const hash = Array.from(raw).reduce((acc, char) => (acc * 31 + char.charCodeAt(0)) >>> 0, 7)
     return APP_AVATAR_PATHS[hash % APP_AVATAR_PATHS.length]
   }
 
-  let bestPath: string | null = null
-  let bestScore = 0
-  for (const image of APP_IMAGE_LIBRARY) {
-    let score = 0
-    for (const tag of image.tags) {
-      if (tag.length <= 3) {
-        if (tokens.includes(tag)) score += 4
-        continue
-      }
-      if (raw.includes(tag)) {
-        score += 5
-        continue
-      }
-      if (tokens.some((token) => token.length >= 4 && (token.startsWith(tag) || tag.startsWith(token)))) score += 4
-    }
-    const labelTokens = appImageTokens(image.label)
-    for (const token of tokens) {
-      if (token.length >= 4 && labelTokens.includes(token)) score += 3
-    }
-    if (score > bestScore) {
-      bestScore = score
-      bestPath = image.path
-    }
-  }
+  const best = findBestAppImage(tokens.filter((token) => !APP_IMAGE_AVATAR_WORDS.has(token)))
+  return best.path || APP_IMAGE_FALLBACK
+}
 
-  return bestPath ?? APP_IMAGE_FALLBACK
+// Corrects a library photo that the model attached to the wrong item (for example a
+// pasta photo on "Onion Rings"). The item name in the alt/title text wins when it
+// clearly points at a different dish than the current photo.
+export function reMatchGeneratedAppImage(currentPath: string, contextHint: string): string {
+  const existing = APP_IMAGES_BY_PATH.get(currentPath)
+  const hint = (contextHint || '').trim()
+  if (!existing || !hint || /\b(logo|icon|brand)\b/i.test(hint)) return currentPath
+
+  const tokens = appImageTokens(hint).map(stemAppImageToken)
+  if (!tokens.length) return currentPath
+
+  const existingScore = scoreAppImage(currentPath, tokens)
+  const best = findBestAppImage(tokens)
+  if (best.path && best.path !== currentPath && best.score >= Math.max(5, existingScore + 2)) return best.path
+  return currentPath
 }
 
 function isDynamicAssetReference(value: string): boolean {
@@ -201,10 +273,16 @@ export function normalizeGeneratedAppImages(html: string): string {
     if (!srcMatch) return tag
     const value = (srcMatch[1] ?? srcMatch[2] ?? srcMatch[3] ?? '').trim()
     if (!value || /^(data:|blob:)/i.test(value)) return tag
-    if (APP_IMAGES_BY_PATH.has(value.split(/[?#]/)[0])) return tag
-    if (isDynamicAssetReference(value) || isDynamicAssetReference(tag)) return tag
     const altMatch = tag.match(/\balt\s*=\s*(?:"([^"]*)"|'([^']*)')/i)
-    const replacement = resolveAppLibraryImage(`${value} ${altMatch?.[1] ?? altMatch?.[2] ?? ''}`)
+    const titleMatch = tag.match(/\btitle\s*=\s*(?:"([^"]*)"|'([^']*)')/i)
+    const context = `${altMatch?.[1] ?? altMatch?.[2] ?? ''} ${titleMatch?.[1] ?? titleMatch?.[2] ?? ''}`.trim()
+    const cleaned = value.split(/[?#]/)[0]
+    if (APP_IMAGES_BY_PATH.has(cleaned)) {
+      const corrected = reMatchGeneratedAppImage(cleaned, context)
+      return corrected === cleaned ? tag : tag.replace(srcMatch[0], `src="${corrected}"`)
+    }
+    if (isDynamicAssetReference(value) || isDynamicAssetReference(tag)) return tag
+    const replacement = resolveAppLibraryImage(`${value} ${context}`)
     return tag.replace(srcMatch[0], `src="${replacement}"`)
   })
 
@@ -259,6 +337,7 @@ PHOTOGRAPHY — REAL IMAGES ARE MANDATORY
 - Inline SVG and canvas stay in reserve for icons, logos, charts, maps, flags, and abstract art only — never as a stand-in for photographic content. Use consistent stroke-based SVG icons at 20-24px. No emojis as UI icons, no external image URLs, no hotlinking.
 - Never write "image", "photo", "img-1", "banner" or a color name as an image src or CSS filename. Every src must be one of the library paths below.
 - Match every record to its own photo by its name: headphones get the headphones photo, earbuds get the earbuds photo, a sofa gets the sofa photo — never reuse one photo across a catalog. In data-driven apps, store the exact library path on each seed record (e.g. image: "/app-builder-images/product-headphones.webp") and render it with <img src="\${item.image}" alt="\${item.name}">; never assemble image paths from product names at render time.
+- Restaurant, cafe, and delivery menus: give every dish its own matching dish photo and keep alt text equal to the dish name — Cheese Fries → /app-builder-images/food-fries.webp, Milkshake → /app-builder-images/food-milkshake.webp, Onion Rings → /app-builder-images/food-onion-rings.webp, Classic Burger → /app-builder-images/food-burger.webp. Never put a burger photo on fries, a cake photo on a milkshake, or a pasta photo on onion rings. If a dish is not listed, choose the closest photo of the same dish type (sides → food-fries, drinks → food-smoothie or food-milkshake, desserts → food-dessert or food-ice-cream).
 
 ${APP_IMAGE_PROMPT_GUIDE}
 - Accessibility: semantic landmarks (header, nav, main, section), real buttons for actions, labeled inputs, aria-label on icon-only controls, aria-current/aria-pressed where useful, visible :focus-visible styles, Esc closes modals, adequate color contrast.
@@ -348,6 +427,8 @@ export const APP_SAFE_RUNTIME = `<script id="${APP_SAFE_RUNTIME_ID}">
   var IMAGE_BY_FILE = {};
   var IMAGE_STOP_WORDS = { app: 1, builder: 1, image: 1, images: 1, img: 1, photo: 1, photos: 1, product: 1, products: 1, assets: 1, static: 1, webp: 1, png: 1, jpg: 1, jpeg: 1, svg: 1, https: 1, http: 1, www: 1, com: 1, cdn: 1, file: 1, files: 1, src: 1, placeholder: 1, placehold: 1, unsplash: 1, pexels: 1, picsum: 1, source: 1, external: 1, upload: 1, uploads: 1 };
   var IMAGE_AVATAR_WORDS = ['avatar', 'profile', 'portrait', 'headshot', 'user', 'member', 'person', 'people', 'testimonial'];
+  var IMAGE_CONNECTOR_WORDS = { the: 1, and: 1, with: 1, of: 1, in: 1, on: 1, for: 1, to: 1, a: 1, an: 1, our: 1, your: 1, from: 1, at: 1, by: 1, or: 1 };
+  var IMAGE_TOKENS_BY_FILE = {};
   var libraryIndex;
   for (libraryIndex = 0; libraryIndex < IMAGE_LIBRARY.length; libraryIndex += 1) {
     IMAGE_BY_FILE[IMAGE_LIBRARY[libraryIndex][0]] = IMAGE_LIBRARY[libraryIndex];
@@ -363,13 +444,77 @@ export const APP_SAFE_RUNTIME = `<script id="${APP_SAFE_RUNTIME_ID}">
     return base.replace(/\\.[a-z0-9]+$/i, '').toLowerCase();
   }
 
+  function stemToken(token) {
+    if (token.length > 4 && token.slice(-3) === 'ies') return token.slice(0, -3) + 'y';
+    if (token.length > 4 && /(ches|shes|xes|zes|sses)$/.test(token)) return token.slice(0, -2);
+    if (token.length > 3 && token.slice(-1) === 's' && token.slice(-2) !== 'ss') return token.slice(0, -1);
+    return token;
+  }
+
   function imageTokens(value) {
     var out = [];
     var parts = String(value || '').toLowerCase().replace(/\\.[a-z0-9]{2,5}(?=$|[?#])/g, ' ').split(/[^a-z0-9]+/);
     for (var i = 0; i < parts.length; i += 1) {
-      if (parts[i].length > 1 && !IMAGE_STOP_WORDS[parts[i]]) out.push(parts[i]);
+      if (parts[i].length > 1 && !IMAGE_STOP_WORDS[parts[i]] && !IMAGE_CONNECTOR_WORDS[parts[i]]) out.push(stemToken(parts[i]));
     }
     return out;
+  }
+
+  function buildEntryTokens(entry) {
+    var label = {};
+    var labelTokens = imageTokens(entry[1]);
+    for (var l = 0; l < labelTokens.length; l += 1) label[labelTokens[l]] = 1;
+    var tags = {};
+    var rawTags = String(entry[2] || '').split(' ');
+    for (var t = 0; t < rawTags.length; t += 1) {
+      var tag = stemToken(String(rawTags[t]).toLowerCase());
+      if (tag) tags[tag] = 1;
+    }
+    return { label: label, tags: tags };
+  }
+
+  for (libraryIndex = 0; libraryIndex < IMAGE_LIBRARY.length; libraryIndex += 1) {
+    IMAGE_TOKENS_BY_FILE[IMAGE_LIBRARY[libraryIndex][0]] = buildEntryTokens(IMAGE_LIBRARY[libraryIndex]);
+  }
+
+  function scoreImageFile(file, tokens) {
+    var entry = IMAGE_TOKENS_BY_FILE[file];
+    if (!entry) return 0;
+    var score = 0;
+    for (var i = 0; i < tokens.length; i += 1) {
+      var token = tokens[i];
+      if (entry.tags[token]) {
+        score += entry.label[token] ? 6 : 5;
+        continue;
+      }
+      if (entry.label[token]) {
+        if (token.length >= 3) score += 3;
+        continue;
+      }
+      if (token.length >= 4) {
+        for (var tag in entry.tags) {
+          if (tag.length >= 4 && (tag.indexOf(token) === 0 || token.indexOf(tag) === 0)) {
+            score += 2;
+            break;
+          }
+        }
+      }
+    }
+    return score;
+  }
+
+  function bestImageFileForTokens(tokens) {
+    var bestFile = '';
+    var bestScore = 0;
+    for (var i = 0; i < IMAGE_LIBRARY.length; i += 1) {
+      var file = IMAGE_LIBRARY[i][0];
+      var score = scoreImageFile(file, tokens);
+      if (score > bestScore) {
+        bestScore = score;
+        bestFile = file;
+      }
+    }
+    return { file: bestFile, score: bestScore };
   }
 
   function resolveImageHint(hint) {
@@ -388,40 +533,21 @@ export const APP_SAFE_RUNTIME = `<script id="${APP_SAFE_RUNTIME_ID}">
         return IMAGE_BASE + IMAGE_AVATARS[hash % IMAGE_AVATARS.length] + '.webp';
       }
     }
-    var bestFile = '';
-    var bestScore = 0;
-    for (var i = 0; i < IMAGE_LIBRARY.length; i += 1) {
-      var entry = IMAGE_LIBRARY[i];
-      var tags = entry[2].split(' ');
-      var labelTokens = imageTokens(entry[1]);
-      var score = 0;
-      for (var t = 0; t < tags.length; t += 1) {
-        var tag = tags[t];
-        if (tag.length <= 3) {
-          if (tokens.indexOf(tag) !== -1) score += 4;
-          continue;
-        }
-        if (raw.indexOf(tag) !== -1) {
-          score += 5;
-          continue;
-        }
-        for (var q = 0; q < tokens.length; q += 1) {
-          var token = tokens[q];
-          if (token.length >= 4 && (token.indexOf(tag) === 0 || tag.indexOf(token) === 0)) {
-            score += 4;
-            break;
-          }
-        }
-      }
-      for (var l = 0; l < tokens.length; l += 1) {
-        if (tokens[l].length >= 4 && labelTokens.indexOf(tokens[l]) !== -1) score += 3;
-      }
-      if (score > bestScore) {
-        bestScore = score;
-        bestFile = entry[0];
-      }
-    }
-    return bestFile ? IMAGE_BASE + bestFile + '.webp' : '';
+    var best = bestImageFileForTokens(tokens);
+    return best.file ? IMAGE_BASE + best.file + '.webp' : '';
+  }
+
+  function refineLibraryImage(existingPath, context) {
+    var file = referenceFile(existingPath);
+    if (!file || !IMAGE_BY_FILE[file]) return existingPath;
+    var hint = String(context || '').toLowerCase();
+    if (!hint || /(^|[^a-z])(logo|icon)([^a-z]|$)/.test(hint)) return existingPath;
+    var tokens = imageTokens(hint);
+    if (!tokens.length) return existingPath;
+    var existingScore = scoreImageFile(file, tokens);
+    var best = bestImageFileForTokens(tokens);
+    if (!best.file || IMAGE_BASE + best.file + '.webp' === existingPath) return existingPath;
+    return best.score >= Math.max(5, existingScore + 2) ? IMAGE_BASE + best.file + '.webp' : existingPath;
   }
 
   function elementContext(element) {
@@ -453,12 +579,20 @@ export const APP_SAFE_RUNTIME = `<script id="${APP_SAFE_RUNTIME_ID}">
     if (current && /^(data:|blob:)/i.test(current)) return;
     var existing = libraryPath(referenceFile(current));
     if (existing) {
-      var contextMatch = resolveImageHint(elementContext(img));
-      var shouldRefine = existing === IMAGE_FALLBACK || Boolean(duplicated && duplicated[existing]);
-      if (shouldRefine && contextMatch && contextMatch !== existing) {
+      var context = elementContext(img);
+      var refined = refineLibraryImage(existing, context);
+      if (refined !== existing) {
         if (img.hasAttribute('srcset')) img.removeAttribute('srcset');
-        img.setAttribute('src', contextMatch);
+        img.setAttribute('src', refined);
         return;
+      }
+      if (duplicated && duplicated[existing]) {
+        var duplicateMatch = resolveImageHint(context);
+        if (duplicateMatch && duplicateMatch !== IMAGE_FALLBACK && duplicateMatch !== existing) {
+          if (img.hasAttribute('srcset')) img.removeAttribute('srcset');
+          img.setAttribute('src', duplicateMatch);
+          return;
+        }
       }
       if (existing !== current) {
         if (img.hasAttribute('srcset')) img.removeAttribute('srcset');

@@ -83,7 +83,10 @@ async function fetchMembership(url: string): Promise<MembershipResponse> {
 
 function createRequestTimeoutSignal(timeoutMs: number) {
   if (typeof AbortSignal !== 'undefined' && typeof AbortSignal.timeout === 'function') return AbortSignal.timeout(timeoutMs)
-  return undefined
+  if (typeof AbortController === 'undefined') return undefined
+  const controller = new AbortController()
+  window.setTimeout(() => controller.abort(), timeoutMs)
+  return controller.signal
 }
 
 async function readPortfolioError(response: Response, fallback: string) {

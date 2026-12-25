@@ -22,6 +22,22 @@ function getPhoto(key?: string) {
   return (key && photos[key]) || photos.laptop
 }
 
+function readStoredAppState<T>(key: string): T | null {
+  try {
+    return JSON.parse(window.localStorage.getItem(key) || 'null') as T | null
+  } catch {
+    return null
+  }
+}
+
+function writeStoredAppState(key: string, value: unknown) {
+  try {
+    window.localStorage.setItem(key, JSON.stringify(value))
+  } catch {
+    // Private browsing modes and sandboxed frames block storage; the app keeps working in memory.
+  }
+}
+
 export default function PublicStatelessAppPage() {
   const [spec, setSpec] = useState<CatalogSpec | null>(null)
   const [legacyHtml, setLegacyHtml] = useState<string | null>(null)
@@ -62,7 +78,7 @@ export default function PublicStatelessAppPage() {
       const catalog = decoded.spec
       setSpec(catalog)
       const storageKey = `ic_app_${String(catalog.appName || 'app').replace(/\W+/g, '_')}`
-      const saved = JSON.parse(localStorage.getItem(storageKey) || 'null') as { items?: CatalogSpec['items']; cart?: Array<{ id: string; qty: number }> } | null
+      const saved = readStoredAppState<{ items?: CatalogSpec['items']; cart?: Array<{ id: string; qty: number }> }>(storageKey)
       setItems(saved?.items || catalog.items || [])
       setCart(saved?.cart || [])
       setLogs([`[${new Date().toLocaleTimeString()}] GET /api/items -> 200 OK`])
@@ -74,7 +90,7 @@ export default function PublicStatelessAppPage() {
   function sync(nextItems: CatalogItem[], nextCart: Array<{ id: string; qty: number }>, message: string) {
     if (!spec) return
     const storageKey = `ic_app_${String(spec.appName || 'app').replace(/\W+/g, '_')}`
-    localStorage.setItem(storageKey, JSON.stringify({ items: nextItems, cart: nextCart }))
+    writeStoredAppState(storageKey, { items: nextItems, cart: nextCart })
     setLogs((previous) => [`[${new Date().toLocaleTimeString()}] ${message}`, ...previous.slice(0, 20)])
   }
 

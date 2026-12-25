@@ -28,14 +28,22 @@ export function getGroqModelWithKey(apiKeyName: 'GROQ_API_KEY_2', allowAdvancedM
   return createGroq({ apiKey })(modelId)
 }
 
+let chatProviderRotation = 0
+
 function getChatProviders() {
   const chatKeys = Array.from(new Set(
     ['GROQ_API_KEY_2', 'GROQ_API_KEY', 'GROQ_API_KEY_3', 'GROQ_API_KEY_4', 'GROQ_API_KEY_5']
       .map((name) => process.env[name]?.trim())
       .filter((key): key is string => Boolean(key)),
   ))
+  const providers = chatKeys.map((apiKey) => createGroq({ apiKey }))
+  if (providers.length <= 1) return providers
 
-  return chatKeys.map((apiKey) => createGroq({ apiKey }))
+  // Start each request on a different key so concurrent users spread across all keys
+  // instead of everyone hitting the same key first and waiting on a rate limit.
+  const start = chatProviderRotation % providers.length
+  chatProviderRotation = (chatProviderRotation + 1) % 1_000_000
+  return providers.map((_, offset) => providers[(start + offset) % providers.length])
 }
 
 export function getChatGroqModels(allowAdvancedModels = false) {
