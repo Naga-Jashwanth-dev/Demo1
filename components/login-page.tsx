@@ -3,7 +3,7 @@ import Link from 'next/link'
 import { LoginAccessPanel } from '@/components/login-access-panel'
 import { LegalPolicyLinks } from '@/components/legal-policy-page'
 
-export function LoginPage({ authBaseUrl, initialMode = 'login', adminOnly = false, adminAccountRejected = false }: { authBaseUrl?: string; initialMode?: 'login' | 'register'; adminOnly?: boolean; adminAccountRejected?: boolean }) {
+export function LoginPage({ authBaseUrl, initialMode = 'login', adminOnly = false, adminAccountRejected = false, oauthFailed = false }: { authBaseUrl?: string; initialMode?: 'login' | 'register'; adminOnly?: boolean; adminAccountRejected?: boolean; oauthFailed?: boolean }) {
   return (
     <main className="login-shell">
       <header className="login-header">
@@ -32,6 +32,11 @@ export function LoginPage({ authBaseUrl, initialMode = 'login', adminOnly = fals
           {adminAccountRejected && (
             <p className="login-auth-error" role="status">
               That account is reserved for administrator access. Choose a different account to continue as a user.
+            </p>
+          )}
+          {oauthFailed && (
+            <p className="login-auth-error" role="status">
+              Google sign-in was cancelled or could not be completed. Please try again.
             </p>
           )}
           <LoginAccessPanel authBaseUrl={authBaseUrl} initialMode={initialMode} adminOnly={adminOnly} />
