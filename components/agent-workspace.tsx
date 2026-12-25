@@ -176,6 +176,37 @@ async function optimizePortfolioPortrait(file: File) {
   }
 }
 
+type PendingPortraitUpload = {
+  file: File
+  controller: AbortController
+  promise: Promise<string>
+}
+
+async function uploadPortraitFile(file: File, signal?: AbortSignal) {
+  const portraitForm = new FormData()
+  portraitForm.set('portrait', await optimizePortfolioPortrait(file))
+  const portraitResponse = await fetch('/api/portfolios/photo', {
+    method: 'POST',
+    credentials: 'same-origin',
+    body: portraitForm,
+    signal: signal ?? createRequestTimeoutSignal(60_000),
+  })
+  const portraitRaw = await portraitResponse.text().catch(() => '')
+  let portraitResult: { portraitPath?: string; error?: string } | null = null
+  try {
+    portraitResult = portraitRaw ? JSON.parse(portraitRaw) as { portraitPath?: string; error?: string } : null
+  } catch {
+    portraitResult = null
+  }
+  if (!portraitResponse.ok || !portraitResult?.portraitPath) {
+    throw new Error(portraitResult?.error
+      || (portraitResponse.status >= 500
+        ? 'The portrait upload is temporarily unavailable. Please try again in a moment.'
+        : 'The portrait could not be uploaded. Please try again.'))
+  }
+  return portraitResult.portraitPath
+}
+
 const prompts = [
   'Turn my experience into a portfolio',
   'Help me tell my career story',
@@ -294,6 +325,7 @@ export function AgentWorkspace({ authBaseUrl }: { authBaseUrl?: string }) {
   const inputRef = useRef<HTMLTextAreaElement>(null)
   const resumeRef = useRef<HTMLInputElement>(null)
   const portraitRef = useRef<HTMLInputElement>(null)
+  const portraitUploadRef = useRef<PendingPortraitUpload | null>(null)
 
   useEffect(() => {
     const url = new URL(window.location.href)
@@ -377,6 +409,27 @@ export function AgentWorkspace({ authBaseUrl }: { authBaseUrl?: string }) {
     return () => window.clearInterval(timer)
   }, [loading])
 
+  useEffect(() => {
+    if (candidate?.id) return
+    portraitUploadRef.current?.controller.abort()
+    portraitUploadRef.current = null
+  }, [candidate?.id])
+
+  useEffect(() => {
+    return () => portraitUploadRef.current?.controller.abort()
+  }, [])
+
+  function startPortraitUpload(file: File) {
+    portraitUploadRef.current?.controller.abort()
+    const controller = new AbortController()
+    const timeoutId = window.setTimeout(() => controller.abort(), 60_000)
+    const promise = uploadPortraitFile(file, controller.signal)
+    const stopTimer = () => window.clearTimeout(timeoutId)
+    promise.then(stopTimer, stopTimer)
+    portraitUploadRef.current = { file, controller, promise }
+    return promise
+  }
+
   function openTemplateChooser(event?: FormEvent) {
     event?.preventDefault()
     setError('')
@@ -429,29 +482,13 @@ export function AgentWorkspace({ authBaseUrl }: { authBaseUrl?: string }) {
     try {
       let portraitPath = uploadedPortrait?.file === portrait ? uploadedPortrait.path : ''
       if (!portraitPath) {
-        const portraitForm = new FormData()
-        const portraitToUpload = await optimizePortfolioPortrait(portrait)
-        portraitForm.set('portrait', portraitToUpload)
-        const portraitResponse = await fetch('/api/portfolios/photo', {
-          method: 'POST',
-          credentials: 'same-origin',
-          body: portraitForm,
-          signal: createRequestTimeoutSignal(60_000),
-        })
-        const portraitRaw = await portraitResponse.text().catch(() => '')
-        let portraitResult: { portraitPath?: string; error?: string } | null = null
+        const pendingUpload = portraitUploadRef.current?.file === portrait ? portraitUploadRef.current : null
         try {
-          portraitResult = portraitRaw ? JSON.parse(portraitRaw) as { portraitPath?: string; error?: string } : null
-        } catch {
-          portraitResult = null
+          portraitPath = await (pendingUpload ? pendingUpload.promise : startPortraitUpload(portrait))
+        } catch (uploadError) {
+          if (!pendingUpload) throw uploadError
+          portraitPath = await startPortraitUpload(portrait)
         }
-        if (!portraitResponse.ok || !portraitResult?.portraitPath) {
-          throw new Error(portraitResult?.error
-            || (portraitResponse.status >= 500
-              ? 'The portrait upload is temporarily unavailable. Please try again in a moment.'
-              : 'The portrait could not be uploaded. Please try again.'))
-        }
-        portraitPath = portraitResult.portraitPath
         setUploadedPortrait({ file: portrait, path: portraitPath })
       }
       form.set('portraitPath', portraitPath)
@@ -912,7 +949,7 @@ export function AgentWorkspace({ authBaseUrl }: { authBaseUrl?: string }) {
                   </label>
                 </div>
               </div>}
-              {(resume || portrait) && <div className="agent-attachments">{resume && <div className="agent-file-pill"><FileText size={15} /><span>{resume.name}</span><button type="button" aria-label="Remove resume" onClick={() => { setResume(null); if (resumeRef.current) resumeRef.current.value = '' }}><X size={14} /></button></div>}{portrait && <div className="agent-file-pill"><ImagePlus size={15} /><span>{portrait.name}</span><button type="button" aria-label="Remove portrait" onClick={() => { setPortrait(null); setUploadedPortrait(null); if (portraitRef.current) portraitRef.current.value = '' }}><X size={14} /></button></div>}</div>}
+              {(resume || portrait) && <div className="agent-attachments">{resume && <div className="agent-file-pill"><FileText size={15} /><span>{resume.name}</span><button type="button" aria-label="Remove resume" onClick={() => { setResume(null); if (resumeRef.current) resumeRef.current.value = '' }}><X size={14} /></button></div>}{portrait && <div className="agent-file-pill"><ImagePlus size={15} /><span>{portrait.name}</span><button type="button" aria-label="Remove portrait" onClick={() => { portraitUploadRef.current?.controller.abort(); portraitUploadRef.current = null; setPortrait(null); setUploadedPortrait(null); if (portraitRef.current) portraitRef.current.value = '' }}><X size={14} /></button></div>}</div>}
               <div className="agent-composer-toolbar">
                 <div className="agent-upload-actions">
                   <button className="agent-attach-button" type="button" onClick={() => resumeRef.current?.click()} disabled={!candidate}><Plus size={16} /> Add resume</button>
@@ -942,6 +979,8 @@ export function AgentWorkspace({ authBaseUrl }: { authBaseUrl?: string }) {
                 const file = event.target.files?.[0]
                 if (!file) return
                 if (!isSupportedPortfolioPortraitFile(file)) {
+                  portraitUploadRef.current?.controller.abort()
+                  portraitUploadRef.current = null
                   setPortrait(null)
                   setUploadedPortrait(null)
                   setError(`Choose a JPG, PNG, or WebP portrait up to ${portfolioPortraitSourceMaxBytes / (1024 * 1024)} MB.`)
@@ -951,6 +990,7 @@ export function AgentWorkspace({ authBaseUrl }: { authBaseUrl?: string }) {
                 setError('')
                 setUploadedPortrait(null)
                 setPortrait(file)
+                void startPortraitUpload(file).catch(() => undefined)
               }} disabled={!candidate} />
             </form>
             <PortfolioTemplateDialog

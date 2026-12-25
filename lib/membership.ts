@@ -1,4 +1,4 @@
-import { and, count, eq, gte, gt, lt, sql } from 'drizzle-orm'
+import { and, count, eq, gte, gt, inArray, lt, sql } from 'drizzle-orm'
 import { canAccessAdmin } from '@/lib/auth/admin-policy'
 import { db } from '@/lib/db'
 import { appBuilderHistory, generatedApps, membershipPlans, memberships, membershipUsage, resumes } from '@/lib/db/schema'
@@ -98,7 +98,10 @@ async function getUsageForUser(userId: string): Promise<MembershipUsageView> {
   return usage
 }
 
-export async function getMembershipContext(account: MembershipAccountIdentity): Promise<MembershipContext> {
+export async function getMembershipContext(
+  account: MembershipAccountIdentity,
+  options: { includeUsage?: boolean } = {},
+): Promise<MembershipContext> {
   if (canAccessAdmin(account)) return { isAdmin: true, membership: null }
 
   await db.insert(memberships).values({
@@ -123,16 +126,13 @@ export async function getMembershipContext(account: MembershipAccountIdentity): 
     .limit(1)
 
   const assignedPlanCode: PlanCode = isPlanCode(assignment?.planCode) ? assignment.planCode : 'FREE'
-  const [assignedPlan] = await db
+  const planCodes: PlanCode[] = assignedPlanCode === 'FREE' ? ['FREE'] : [assignedPlanCode, 'FREE']
+  const planRows = await db
     .select()
     .from(membershipPlans)
-    .where(eq(membershipPlans.code, assignedPlanCode))
-    .limit(1)
-  const [freePlan] = assignedPlanCode === 'FREE' ? [assignedPlan] : await db
-    .select()
-    .from(membershipPlans)
-    .where(eq(membershipPlans.code, 'FREE'))
-    .limit(1)
+    .where(inArray(membershipPlans.code, planCodes))
+  const assignedPlan = planRows.find((row) => row.code === assignedPlanCode)
+  const freePlan = planRows.find((row) => row.code === 'FREE')
 
   if (!freePlan && !assignedPlan) throw new Error('Membership plans are not configured.')
 
@@ -141,7 +141,7 @@ export async function getMembershipContext(account: MembershipAccountIdentity): 
   if (!effectivePlan) throw new Error('The assigned membership plan is not available.')
 
   const plan = toPlanView(effectivePlan)
-  const usage = await getUsageForUser(account.id)
+  const usage = options.includeUsage === false ? zeroUsage() : await getUsageForUser(account.id)
   const membership: MembershipSummary = {
     plan,
     planCode: plan.code,

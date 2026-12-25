@@ -16,22 +16,22 @@ export async function POST(request: Request) {
   }
 
   try {
+    const formPromise = request.formData().catch(() => null)
+
     const sessionResult = await getAuth().getSession()
     const user = sessionResult.data?.user
     if (sessionResult.error || !user?.id) {
       return NextResponse.json({ error: 'Sign in before uploading a portfolio portrait.' }, { status: 401 })
     }
 
-    const membershipContext = await getMembershipContext(user)
+    const membershipContext = await getMembershipContext(user, { includeUsage: false })
     const memberPlan = membershipContext.membership?.plan
     if (!membershipContext.isAdmin && (!memberPlan?.allowPortfolioBuilder || memberPlan.monthlyPortfolioLimit === 0)) {
       return NextResponse.json({ error: getFeatureUpgradeMessage(memberPlan?.code ?? 'FREE', 'Portfolio generation') }, { status: 403 })
     }
 
-    let form: FormData
-    try {
-      form = await request.formData()
-    } catch {
+    const form = await formPromise
+    if (!form) {
       return NextResponse.json({ error: 'Choose a JPG, PNG, or WebP portrait up to 3 MB.' }, { status: 400 })
     }
 
