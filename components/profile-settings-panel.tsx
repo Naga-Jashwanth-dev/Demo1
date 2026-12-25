@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { CircleUserRound, ImagePlus } from 'lucide-react'
+import { AppearanceSettings } from '@/components/appearance-settings'
 
 type AccountProfile = {
   name: string | null
@@ -133,6 +134,7 @@ export function ProfileSettingsPanel({
               <button className="agent-profile-save-button" type="submit" disabled={saving}>{saving ? 'Saving…' : 'Save settings'}</button>
             </form>
           </>}
+      <AppearanceSettings />
     </section>
   )
 }
