@@ -1,5 +1,5 @@
-import { gateway, generateText, Output } from 'ai'
-import { getGroqModel } from '@/lib/ai/groq'
+import { generateText, Output } from 'ai'
+import { AI_CONFIGURATION_ERROR, getChatTextModels } from '@/lib/ai/groq'
 import { NextResponse } from 'next/server'
 import { z } from 'zod'
 import { getCurrentAccount } from '@/lib/auth/admin'
@@ -54,10 +54,14 @@ export async function POST(request: Request) {
       `Current field text:\n${content[field] || 'Not provided'}`,
       `Write a suitable ${field === 'objective' ? 'career objective' : 'professional summary'} based on the candidate data.`,
     ].join('\n\n')
+    const models = getChatTextModels()
+    if (models.length === 0) {
+      return NextResponse.json({ error: AI_CONFIGURATION_ERROR }, { status: 503 })
+    }
     let suggestion: string | undefined
     let generationError: unknown
 
-    for (const [index, model] of [getGroqModel(), gateway('openai/gpt-4.1-mini')].entries()) {
+    for (const [index, model] of models.entries()) {
       try {
         const result = await generateText({
           model,
@@ -71,7 +75,7 @@ export async function POST(request: Request) {
         break
       } catch (error) {
         generationError = error
-        if (index === 0) console.warn('Resume suggestion provider failed; trying the fallback model.', { name: error instanceof Error ? error.name : 'UnknownError' })
+        if (index < models.length - 1) console.warn('Resume suggestion provider failed; trying the fallback model.', { name: error instanceof Error ? error.name : 'UnknownError' })
       }
     }
 
@@ -81,10 +85,8 @@ export async function POST(request: Request) {
     console.error('Resume suggestion failed:', {
       name: error instanceof Error ? error.name : 'UnknownError',
     })
-    const gatewayError = error as { statusCode?: unknown; message?: unknown; cause?: { message?: unknown } }
-    const gatewayErrorMessage = `${gatewayError.message ?? ''} ${gatewayError.cause?.message ?? ''}`
-    if (gatewayError.statusCode === 403 && /customer_verification_required|add a credit card/i.test(gatewayErrorMessage)) {
-      return NextResponse.json({ error: 'AI Gateway billing verification is required before this suggestion can run. Complete verification for this Vercel project, then try again.' }, { status: 503 })
+    if (error instanceof Error && error.message === AI_CONFIGURATION_ERROR) {
+      return NextResponse.json({ error: AI_CONFIGURATION_ERROR }, { status: 503 })
     }
     return NextResponse.json({ error: 'A resume suggestion could not be generated right now. Please try again.' }, { status: 503 })
   }

@@ -1,5 +1,5 @@
 import { generateText, NoObjectGeneratedError, Output } from 'ai'
-import { getPortfolioModels } from '@/lib/ai/groq'
+import { AI_CONFIGURATION_ERROR, getPortfolioModels } from '@/lib/ai/groq'
 import { randomBytes } from 'node:crypto'
 import { isOwnedPortfolioPortraitPath } from '@/lib/portfolio-photo-path'
 import { portfolioPortraitMaxBytes, portfolioPortraitMimeTypes, portfolioResumeMaxBytes } from '@/lib/portfolio-upload-limits'
@@ -34,8 +34,8 @@ const perModelAttemptTimeoutMs = 45_000
 
 async function generatePortfolioOutput(prompt: string, allowAdvancedModels: boolean) {
   const models = getPortfolioModels(allowAdvancedModels)
+  if (models.length === 0) throw new Error(AI_CONFIGURATION_ERROR)
   const deadline = Date.now() + portfolioModelBudgetMs
-  const failures: unknown[] = []
   let lastError: unknown
 
   for (const model of models) {
@@ -56,7 +56,6 @@ async function generatePortfolioOutput(prompt: string, allowAdvancedModels: bool
       throw new Error('The model returned no structured portfolio.')
     } catch (error) {
       lastError = error
-      failures.push(error)
       if (!isStructuredOutputShapeError(error)) continue
 
       const correctedPrompt = [
@@ -70,13 +69,11 @@ async function generatePortfolioOutput(prompt: string, allowAdvancedModels: bool
         lastError = new Error('The model returned no structured portfolio after format correction.')
       } catch (retryError) {
         lastError = retryError
-        failures.push(retryError)
       }
     }
   }
 
-  const actionableFailure = failures.find((failure) => !(failure instanceof Error && /to use free ai gateway credit, add a credit card/i.test(failure.message)))
-  throw actionableFailure ?? lastError ?? new Error('Portfolio generation is temporarily unavailable. Please try again.')
+  throw lastError ?? new Error('Portfolio generation is temporarily unavailable. Please try again.')
 }
 
 export async function GET(request: Request) {
@@ -272,8 +269,8 @@ export async function POST(request: Request) {
       name: error instanceof Error ? error.name : 'UnknownError',
       message: error instanceof Error ? error.message : 'Unknown error',
     })
-    if (error instanceof Error && /to use free ai gateway credit, add a credit card/i.test(error.message)) {
-      return NextResponse.json({ error: 'Portfolio generation is paused until the site owner enables billing for the AI service.' }, { status: 503 })
+    if (error instanceof Error && error.message === AI_CONFIGURATION_ERROR) {
+      return NextResponse.json({ error: AI_CONFIGURATION_ERROR }, { status: 503 })
     }
     if (error instanceof Error && (error.name === 'TimeoutError' || error.name === 'AbortError' || /timed out|timeout/i.test(error.message))) {
       return NextResponse.json({ error: 'Portfolio generation took too long to respond. Check your connection and try again.' }, { status: 504 })

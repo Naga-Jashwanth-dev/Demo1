@@ -1,6 +1,7 @@
-import { gateway, transcribe } from 'ai'
+import { transcribe } from 'ai'
 import { NextResponse } from 'next/server'
 import { getCurrentAccount } from '@/lib/auth/admin'
+import { AI_CONFIGURATION_ERROR, getGroqTranscriptionModel } from '@/lib/ai/groq'
 import { getMembershipContext, getFeatureUpgradeMessage } from '@/lib/membership'
 
 export const runtime = 'nodejs'
@@ -56,22 +57,21 @@ export async function POST(request: Request) {
   }
 
   const audioBytes = new Uint8Array(await audio.arrayBuffer())
-  const audioUrl = URL.createObjectURL(new Blob([audioBytes], { type: mediaType }))
 
   try {
     const result = await transcribe({
-      model: gateway.transcriptionModel('openai/gpt-4o-mini-transcribe'),
-      audio: new URL(audioUrl),
-      download: async () => ({ data: audioBytes, mediaType }),
+      model: getGroqTranscriptionModel(),
+      audio: audioBytes,
       abortSignal: AbortSignal.timeout(25_000),
     })
 
     return NextResponse.json({ text: result.text }, {
       headers: { 'Cache-Control': 'private, no-store', 'X-Content-Type-Options': 'nosniff' },
     })
-  } catch {
+  } catch (error) {
+    if (error instanceof Error && error.message === AI_CONFIGURATION_ERROR) {
+      return NextResponse.json({ error: AI_CONFIGURATION_ERROR }, { status: 503 })
+    }
     return NextResponse.json({ error: 'Voice transcription could not finish. Check your connection and try again.' }, { status: 502 })
-  } finally {
-    URL.revokeObjectURL(audioUrl)
   }
 }

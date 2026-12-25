@@ -1,5 +1,4 @@
 import { del, put } from '@vercel/blob'
-import { generateImage } from 'ai'
 import { Buffer } from 'node:buffer'
 import { and, eq } from 'drizzle-orm'
 import { NextResponse } from 'next/server'

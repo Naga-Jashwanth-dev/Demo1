@@ -1,10 +1,10 @@
-import { gateway, generateText, Output } from 'ai'
+import { generateText, Output } from 'ai'
 import { eq } from 'drizzle-orm'
 import { NextResponse } from 'next/server'
 import { z } from 'zod'
 import { getCurrentAccount } from '@/lib/auth/admin'
 import { canAccessAdmin } from '@/lib/auth/admin-policy'
-import { getGroqModel } from '@/lib/ai/groq'
+import { AI_CONFIGURATION_ERROR, getGroqModel, isAiConfigured } from '@/lib/ai/groq'
 import { isSameOriginRequest } from '@/lib/membership-billing'
 import { db } from '@/lib/db'
 import { getFeatureUpgradeMessage, getMembershipContext, getUsageLimitMessage } from '@/lib/membership'
@@ -23,6 +23,7 @@ export async function POST(request: Request) {
   const current = await getCurrentAccount()
   if (!current.authenticated || !current.account?.id) return NextResponse.json({ error: 'Sign in to generate a resume.' }, { status: 401 })
   if (!isSameOriginRequest(request)) return NextResponse.json({ error: 'Request origin is not allowed.' }, { status: 403 })
+  if (!isAiConfigured()) return NextResponse.json({ error: AI_CONFIGURATION_ERROR }, { status: 503 })
 
   try {
     const form = await request.formData()
@@ -83,7 +84,7 @@ export async function POST(request: Request) {
     let generatedContent: unknown
     let generationError: unknown
 
-        for (const [index, model] of [getGroqModel(true), getGroqModel(false)].entries()) {
+    for (const [index, model] of [getGroqModel(true), getGroqModel(false)].entries()) {
       try {
         const result = await generateText({
           model,
