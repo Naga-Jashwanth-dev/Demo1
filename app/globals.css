@@ -4791,28 +4791,7 @@ a.agent-history-card:hover { border-color: var(--halo-hover-line); background: v
 .admin-membership-save.is-primary:hover:not(:disabled) { background: var(--halo-azure-solid-hover); }
 .admin-shell ::placeholder { color: var(--halo-faint); }
 
-/* Loading and generation screens */
-.app-loading-screen {
-  color: var(--halo-ink);
-  background-color: var(--halo-canvas);
-  background-image:
-    radial-gradient(circle at 50% 42%, transparent 0 147px, var(--halo-ring-c) 148px 149px, transparent 150px 197px, var(--halo-ring-d) 198px 199px, transparent 200px),
-    linear-gradient(180deg, var(--halo-bg-a) 0%, var(--halo-bg-b) 100%);
-  background-repeat: no-repeat;
-}
-.app-loading-screen::before { background: none; }
-.app-loading-logo-shell::before { inset: -14px; border-color: var(--halo-control-line); border-right-color: var(--halo-azure); filter: none; animation: none; }
-.app-loading-logo-shell::after { display: none; }
-.app-loading-logo { filter: none; box-shadow: 0 14px 32px rgb(var(--halo-glow) / 18%); }
-.app-loading-team { color: var(--halo-muted); }
-.app-loading-title {
-  background: linear-gradient(105deg, var(--halo-ink) 12%, var(--halo-azure) 62%, var(--halo-cyan) 100%);
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
-}
-.app-loading-message { color: var(--halo-ink-soft); }
-.app-loading-indicator span { background: var(--halo-azure-solid); box-shadow: none; }
+/* Generation screen */
 .agent-generation-screen {
   color: var(--halo-ink);
   background-color: var(--halo-canvas);
