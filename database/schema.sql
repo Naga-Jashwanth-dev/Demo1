@@ -129,12 +129,15 @@ CREATE TABLE IF NOT EXISTS resumes (
   owner_user_id uuid NOT NULL,
   created_by_user_id uuid NOT NULL,
   title text NOT NULL DEFAULT 'Untitled resume',
+  template text NOT NULL DEFAULT 'modern',
   content jsonb NOT NULL,
   job_description text,
   ats_score integer,
   created_at timestamptz NOT NULL DEFAULT now(),
   updated_at timestamptz NOT NULL DEFAULT now()
-);
+  );
+
+ALTER TABLE public.resumes ADD COLUMN IF NOT EXISTS template text NOT NULL DEFAULT 'modern';
 
 CREATE INDEX IF NOT EXISTS resumes_owner_updated_idx
   ON resumes (owner_user_id, updated_at);

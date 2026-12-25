@@ -8,6 +8,14 @@ import { getFeatureUpgradeMessage, getMembershipContext, getUsageLimitMessage, r
 import { db } from '@/lib/db'
 import { authUsers, resumes } from '@/lib/db/schema'
 import { calculateKeywordCoverage, resumeContentSchema } from '@/lib/resume-builder'
+import { ensureResumeTemplateSchema } from '@/lib/resume-templates-server'
+import {
+  defaultResumeTemplateId,
+  getResumeTemplateDefinition,
+  getResumeTemplateUnavailableMessage,
+  isResumeTemplateAvailableForPlan,
+  resumeTemplateSchema,
+} from '@/lib/resume-templates'
 
 export const runtime = 'nodejs'
 export const dynamic = 'force-dynamic'
@@ -17,6 +25,7 @@ const saveSchema = z.object({
   title: z.string().trim().min(1).max(160),
   content: resumeContentSchema,
   jobDescription: z.string().max(12000).nullable().optional(),
+  template: resumeTemplateSchema.optional(),
 }).strict()
 
 const updateSchema = saveSchema.extend({ id: z.string().uuid() }).strict()
@@ -28,12 +37,14 @@ export async function GET() {
   const isAdmin = canAccessAdmin(current.account)
 
   try {
+    await ensureResumeTemplateSchema()
     const [records, accounts] = await Promise.all([
       db.select({
         id: resumes.id,
         ownerUserId: resumes.ownerUserId,
         createdByUserId: resumes.createdByUserId,
         title: resumes.title,
+        template: resumes.template,
         content: resumes.content,
         jobDescription: resumes.jobDescription,
         atsScore: resumes.atsScore,
@@ -69,6 +80,7 @@ export async function POST(request: Request) {
 
   const isAdmin = canAccessAdmin(current.account)
   const ownerUserId = isAdmin ? parsed.data.ownerUserId ?? current.account.id : current.account.id
+  const template = parsed.data.template ?? defaultResumeTemplateId
   let usageReserved = false
   try {
     if (!isAdmin) {
@@ -77,6 +89,10 @@ export async function POST(request: Request) {
         const plan = membershipContext.membership.plan
         if (plan.monthlyResumeLimit <= 0) {
           return NextResponse.json({ error: getFeatureUpgradeMessage(plan.code, 'Resume builder') }, { status: 403 })
+        }
+        const definition = getResumeTemplateDefinition(template)
+        if (!isResumeTemplateAvailableForPlan(definition, { planCode: plan.code, isAdmin: false })) {
+          return NextResponse.json({ error: getResumeTemplateUnavailableMessage(definition) }, { status: 403 })
         }
         await synchronizeSavedResumeUsage(current.account.id)
         const reservation = await reserveMonthlyUsage(current.account.id, 'resume_generations', plan.monthlyResumeLimit)
@@ -87,10 +103,12 @@ export async function POST(request: Request) {
       }
     }
 
+    await ensureResumeTemplateSchema()
     const [saved] = await db.insert(resumes).values({
       ownerUserId,
       createdByUserId: current.account.id,
       title: parsed.data.title,
+      template,
       content: parsed.data.content,
       jobDescription: parsed.data.jobDescription ?? null,
       atsScore: calculateKeywordCoverage(parsed.data.jobDescription ?? '', parsed.data.content),
@@ -118,8 +136,19 @@ export async function PATCH(request: Request) {
     : and(eq(resumes.id, parsed.data.id), eq(resumes.ownerUserId, current.account.id))
 
   try {
+    if (!isAdmin && parsed.data.template) {
+      const membershipContext = await getMembershipContext(current.account)
+      if (!membershipContext.isAdmin) {
+        const definition = getResumeTemplateDefinition(parsed.data.template)
+        if (!isResumeTemplateAvailableForPlan(definition, { planCode: membershipContext.membership.plan.code, isAdmin: false })) {
+          return NextResponse.json({ error: getResumeTemplateUnavailableMessage(definition) }, { status: 403 })
+        }
+      }
+    }
+    await ensureResumeTemplateSchema()
     const [updated] = await db.update(resumes).set({
       title: parsed.data.title,
+      template: parsed.data.template ?? defaultResumeTemplateId,
       content: parsed.data.content,
       jobDescription: parsed.data.jobDescription ?? null,
       atsScore: calculateKeywordCoverage(parsed.data.jobDescription ?? '', parsed.data.content),

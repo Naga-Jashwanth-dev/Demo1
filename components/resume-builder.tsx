@@ -1,10 +1,19 @@
 'use client'
 
 import { useEffect, useRef, useState, type ChangeEvent, type FormEvent } from 'react'
-import { Check, Clock3, FileText, LoaderCircle, Plus, Save, Sparkles, Target, Trash2, X } from 'lucide-react'
+import { Check, Clock3, FileText, LoaderCircle, Lock, Plus, Save, Sparkles, Target, Trash2, X } from 'lucide-react'
 import useSWR from 'swr'
+import { ResumePreview } from '@/components/resume-preview'
 import { calculateKeywordCoverage, emptyResumeContent, resumeContentSchema, type ResumeContent } from '@/lib/resume-builder'
 import { supportedResumeExtensions } from '@/lib/resume-file-types'
+import {
+  buildResumeTemplateOfferings,
+  defaultResumeTemplateId,
+  getResumeTemplateDefinition,
+  getResumeTemplatePlanLabel,
+  resolveResumeTemplateId,
+  type ResumeTemplateId,
+} from '@/lib/resume-templates'
 import type { MembershipSummary } from '@/lib/membership-types'
 
 type ResumeAccount = { id: string; name: string; email: string }
@@ -12,6 +21,7 @@ type SavedResume = {
   id: string
   ownerUserId: string
   title: string
+  template?: string
   content: ResumeContent
   jobDescription: string | null
   atsScore: number | null
@@ -21,7 +31,7 @@ type SavedResume = {
   ownerEmail: string | null
 }
 type ResumeResponse = { resumes: SavedResume[]; accounts: ResumeAccount[] }
-type GeneratedResume = { title: string; content: ResumeContent; atsScore: number | null; jobDescription: string | null }
+type GeneratedResume = { title: string; template?: string; content: ResumeContent; atsScore: number | null; jobDescription: string | null }
 const commaSeparatedFields = ['skills', 'programmingLanguages', 'frameworks', 'tools', 'softSkills', 'languages', 'awards', 'achievements', 'internships', 'volunteerExperience'] as const
 type CommaSeparatedField = typeof commaSeparatedFields[number]
 type CommaSeparatedInputs = Record<CommaSeparatedField, string>
@@ -50,12 +60,21 @@ export function ResumeBuilder({ userId, isAdmin, initialResumeId, membership }: 
   const [resumeFile, setResumeFile] = useState<File | null>(null)
   const resumeFileInputRef = useRef<HTMLInputElement>(null)
   const loadedResumeIdRef = useRef<string | null>(null)
-  const [template, setTemplate] = useState<'modern' | 'classic' | 'fresher'>('modern')
+  const [template, setTemplate] = useState<ResumeTemplateId>(defaultResumeTemplateId)
   const [activeStep, setActiveStep] = useState(1)
   const [showHistory, setShowHistory] = useState(false)
   const [busy, setBusy] = useState<'generate' | 'save' | 'delete' | 'pdf' | 'docx' | 'objective' | 'summary' | null>(null)
   const [error, setError] = useState('')
   const [notice, setNotice] = useState('')
+
+  const planCode = membership?.planCode ?? membership?.plan.code ?? 'FREE'
+  const templateOfferings = buildResumeTemplateOfferings({ planCode, isAdmin })
+  const templateName = (id: ResumeTemplateId) => templateOfferings.find((option) => option.id === id)?.name ?? getResumeTemplateDefinition(id).name
+  function allowedTemplate(value: unknown): ResumeTemplateId {
+    const resolved = resolveResumeTemplateId(value)
+    if (templateOfferings.some((option) => option.id === resolved && option.available)) return resolved
+    return templateOfferings.find((option) => option.available)?.id ?? defaultResumeTemplateId
+  }
 
   function openSavedResume(savedResume: SavedResume) {
     const parsedContent = resumeContentSchema.parse(savedResume.content)
@@ -63,6 +82,7 @@ export function ResumeBuilder({ userId, isAdmin, initialResumeId, membership }: 
     if (isAdmin) setOwnerUserId(savedResume.ownerUserId)
     setSelectedId(savedResume.id)
     setTitle(savedResume.title)
+    setTemplate(allowedTemplate(savedResume.template))
     setContent(parsedContent)
     setCommaSeparatedInputs(toCommaSeparatedInputs(parsedContent))
     setJobDescription(savedResume.jobDescription ?? '')
@@ -85,7 +105,6 @@ export function ResumeBuilder({ userId, isAdmin, initialResumeId, membership }: 
   }, [data?.resumes, initialResumeId, isAdmin])
 
   const liveAtsScore = calculateKeywordCoverage(jobDescription, content)
-  const exportTemplate = template === 'fresher' ? 'modern' : template
 
   function startNewResume(targetOwnerId = ownerUserId) {
     const account = isAdmin ? data?.accounts.find((item) => item.id === targetOwnerId) : undefined
@@ -143,12 +162,14 @@ export function ResumeBuilder({ userId, isAdmin, initialResumeId, membership }: 
     setBusy('generate')
     setError('')
     setNotice('')
+    const requestedTemplate = allowedTemplate(template)
     try {
       const makeFormData = () => {
         const form = new FormData()
         if (resumeFile) form.set('resume', resumeFile)
         form.set('notes', sourceNotes)
         form.set('jobDescription', jobDescription)
+        form.set('template', requestedTemplate)
         if (isAdmin && ownerUserId) form.set('ownerUserId', ownerUserId)
         return form
       }
@@ -165,11 +186,15 @@ export function ResumeBuilder({ userId, isAdmin, initialResumeId, membership }: 
       if (!response) throw new Error('The resume service could not be reached. Your selected file is still attached; check your connection and try again.')
       const result = await response.json().catch(() => null) as GeneratedResume & { error?: string } | null
       if (!response.ok || !result?.content) throw new Error(result?.error || 'Resume generation failed. Try again.')
+      const generatedTemplate = allowedTemplate(result.template ?? requestedTemplate)
+      setTemplate(generatedTemplate)
       setContent(result.content)
       setCommaSeparatedInputs(toCommaSeparatedInputs(result.content))
       setTitle(result.title || 'Professional resume')
       setSelectedId('')
-      setNotice(result.atsScore === null ? 'Draft generated. Save this resume to keep it in your account.' : `Draft generated. Keyword coverage: ${result.atsScore}%. Save this resume to keep it in your account.`)
+      setNotice(result.atsScore === null
+        ? `Draft generated in the ${templateName(generatedTemplate)} template. Save this resume to keep it in your account.`
+        : `Draft generated in the ${templateName(generatedTemplate)} template. Keyword coverage: ${result.atsScore}%. Save this resume to keep it in your account.`)
     } catch (caught) {
       setError(caught instanceof TypeError
         ? 'The resume service could not be reached after retrying. Your selected file is still attached; check your connection and try again.'
@@ -196,6 +221,7 @@ export function ResumeBuilder({ userId, isAdmin, initialResumeId, membership }: 
           ...(selectedId ? { id: selectedId } : {}),
           ...(isAdmin ? { ownerUserId } : {}),
           title,
+          template,
           content,
           jobDescription: jobDescription || null,
         }),
@@ -244,7 +270,7 @@ export function ResumeBuilder({ userId, isAdmin, initialResumeId, membership }: 
     setBusy(format)
     setError('')
     try {
-      const response = await fetch(`/api/resumes/${resumeId}/export?format=${format}&template=${exportTemplate}`, { credentials: 'same-origin' })
+      const response = await fetch(`/api/resumes/${resumeId}/export?format=${format}&template=${template}`, { credentials: 'same-origin' })
       if (!response.ok) {
         const result = await response.json().catch(() => null)
         throw new Error(result?.error || 'The resume export could not be prepared.')
@@ -304,7 +330,7 @@ export function ResumeBuilder({ userId, isAdmin, initialResumeId, membership }: 
             : data?.resumes.length ? <ul>{data.resumes.map((savedResume) => (
               <li key={savedResume.id}>
                 <button type="button" className={selectedId === savedResume.id ? 'is-selected' : ''} aria-current={selectedId === savedResume.id ? 'true' : undefined} onClick={() => openSavedResume(savedResume)}>
-                  <FileText aria-hidden="true" /><span><strong>{savedResume.title}</strong><small>Updated {new Intl.DateTimeFormat('en', { dateStyle: 'medium' }).format(new Date(savedResume.updatedAt))}{isAdmin && savedResume.ownerName ? ` · ${savedResume.ownerName}` : ''}</small></span>
+                  <FileText aria-hidden="true" /><span><strong>{savedResume.title}</strong><small>Updated {new Intl.DateTimeFormat('en', { dateStyle: 'medium' }).format(new Date(savedResume.updatedAt))} · {getResumeTemplateDefinition(savedResume.template).name}{isAdmin && savedResume.ownerName ? ` · ${savedResume.ownerName}` : ''}</small></span>
                 </button>
               </li>
             ))}</ul> : <p className="resume-builder-history-status">Resumes you save will appear here.</p>}
@@ -348,6 +374,41 @@ export function ResumeBuilder({ userId, isAdmin, initialResumeId, membership }: 
               <span>Target job description <small>(optional)</small></span>
               <textarea value={jobDescription} onChange={(event) => setJobDescription(event.target.value)} maxLength={12000} rows={3} placeholder="Paste the role requirements to highlight relevant verified experience" />
             </label>
+            <fieldset className="resume-builder-template-field resume-builder-field-wide">
+              <legend>
+                <span>Generate using template</span>
+                <small>Pick the layout for this resume. The draft is generated in the template you choose here.</small>
+              </legend>
+              <div className="resume-generate-templates">
+                {templateOfferings.map((option) => {
+                  const optionId = `resume-generate-template-${option.id}`
+                  const selected = template === option.id
+                  return (
+                    <label key={option.id} htmlFor={optionId} className={`resume-generate-template${selected ? ' is-selected' : ''}${option.available ? '' : ' is-locked'}`}>
+                      <input
+                        id={optionId}
+                        type="radio"
+                        name="resumeTemplate"
+                        value={option.id}
+                        checked={selected}
+                        disabled={!option.available || busy !== null}
+                        onChange={() => setTemplate(option.id)}
+                      />
+                      <span className={`resume-template-mini resume-template-mini-${option.id}`} aria-hidden="true"><b /><i /><i /><i /></span>
+                      <span className="resume-generate-template-copy">
+                        <strong>{option.name}</strong>
+                        <small>
+                          {option.available
+                            ? option.description
+                            : <><Lock aria-hidden="true" /> Available on {getResumeTemplatePlanLabel(option)}</>}
+                        </small>
+                      </span>
+                      {selected && <Check aria-hidden="true" />}
+                    </label>
+                  )
+                })}
+              </div>
+            </fieldset>
             <button className="resume-builder-button" type="submit" disabled={busy !== null}>
               {busy === 'generate' ? <LoaderCircle aria-hidden="true" className="is-spinning" /> : <Sparkles aria-hidden="true" />}
               {busy === 'generate' ? 'Generating draft…' : resumeFile ? 'Generate resume from document' : 'Generate resume'}
@@ -455,15 +516,8 @@ export function ResumeBuilder({ userId, isAdmin, initialResumeId, membership }: 
               {liveAtsScore !== null && (
                 <div className="resume-builder-score"><Target aria-hidden="true" /><span><strong>{liveAtsScore}%</strong> keyword coverage</span><small>Based on terms from the job description; not a hiring prediction.</small></div>
               )}
-              <article id="resume-preview" className={`resume-preview resume-template-${template === 'fresher' ? 'modern' : template}`} aria-label="Resume preview">
-                <header><h2>{content.fullName || 'Your name'}</h2><p>{content.headline || 'Professional headline'}</p><small>{[content.email, content.phone, content.location, content.linkedin, content.github, content.portfolio].filter(Boolean).join(' · ') || 'Contact information'}</small></header>
-                {(content.objective || content.summary) && <section><h3>Profile</h3>{content.objective && <p>{content.objective}</p>}{content.summary && <p>{content.summary}</p>}</section>}
-                {content.experience.length > 0 && <section><h3>Experience</h3>{content.experience.map((item, index) => <div className="resume-preview-entry" key={`${item.role}-${index}`}><h4>{item.role || 'Role'}{item.company ? ` · ${item.company}` : ''}</h4>{item.dates && <small>{item.dates}</small>}{item.description && <p>{item.description}</p>}{item.achievements && <p>{item.achievements}</p>}</div>)}</section>}
-                {content.education.length > 0 && <section><h3>Education</h3>{content.education.map((item, index) => <div className="resume-preview-entry" key={`${item.degree}-${index}`}><h4>{item.degree}</h4><p>{[item.specialization, item.school, item.graduationYear || item.dates, item.score].filter(Boolean).join(' · ')}</p></div>)}</section>}
-                {[...content.skills, ...content.programmingLanguages, ...content.frameworks, ...content.tools, ...content.softSkills].length > 0 && <section><h3>Skills</h3><p>{[...content.skills, ...content.programmingLanguages, ...content.frameworks, ...content.tools, ...content.softSkills].join(' · ')}</p></section>}
-                {content.projects.length > 0 && <section><h3>Projects</h3>{content.projects.map((item, index) => <div className="resume-preview-entry" key={`${item.name}-${index}`}><h4>{item.name}</h4><p>{[item.description, item.technologies, item.url].filter(Boolean).join(' · ')}</p></div>)}</section>}
-                {content.certifications.length > 0 && <section><h3>Certifications</h3>{content.certifications.map((item, index) => <div className="resume-preview-entry" key={`${item.name}-${index}`}><h4>{item.name}</h4>{item.issuer && <p>{item.issuer}</p>}</div>)}</section>}
-                {[...content.languages, ...content.awards, ...content.achievements, ...content.internships, ...content.volunteerExperience].length > 0 && <section><h3>Additional</h3><p>{[...content.languages, ...content.awards, ...content.achievements, ...content.internships, ...content.volunteerExperience].join(' · ')}</p></section>}
+              <article id="resume-preview" className={`resume-preview resume-template-${template === 'fresher' ? 'modern' : template}`} aria-label={`Resume preview — ${templateName(template)} template`}>
+                <ResumePreview content={content} template={template} />
               </article>
               <div className="resume-builder-export" id="resume-download">
                 <button className="resume-builder-button resume-builder-button-secondary" type="button" onClick={() => void downloadResume('pdf')} disabled={busy !== null}>
@@ -478,12 +532,26 @@ export function ResumeBuilder({ userId, isAdmin, initialResumeId, membership }: 
             <aside className="resume-builder-template-panel" id="resume-templates" aria-labelledby="resume-template-title">
               <div className="resume-builder-section-heading"><div><Target aria-hidden="true" /><h2 id="resume-template-title">Templates</h2></div></div>
               <div className="resume-template-choices" role="group" aria-label="Choose resume template">
-                {[['classic', 'Classic Professional', 'Timeless, structured layout'], ['modern', 'Modern Minimal', 'Clean, contemporary style'], ['fresher', 'Fresher Professional', 'Simple format for early careers']].map(([value, name, description]) => (
-                  <button type="button" key={value} className={`resume-template-choice ${template === value ? 'is-selected' : ''}`} onClick={() => setTemplate(value as 'modern' | 'classic' | 'fresher')} aria-pressed={template === value}>
-                    <span className={`resume-template-mini resume-template-mini-${value}`}><b /><i /><i /><i /></span><span><strong>{name}</strong><small>{description}</small></span>{template === value && <Check aria-hidden="true" />}
+                {templateOfferings.map((option) => (
+                  <button
+                    type="button"
+                    key={option.id}
+                    className={`resume-template-choice${template === option.id ? ' is-selected' : ''}${option.available ? '' : ' is-locked'}`}
+                    onClick={() => { if (option.available) setTemplate(option.id) }}
+                    aria-pressed={template === option.id}
+                    aria-disabled={!option.available}
+                    title={option.available ? undefined : `Available on ${getResumeTemplatePlanLabel(option)}`}
+                  >
+                    <span className={`resume-template-mini resume-template-mini-${option.id}`} aria-hidden="true"><b /><i /><i /><i /></span>
+                    <span>
+                      <strong>{option.name}{!option.available && <Lock aria-hidden="true" className="resume-template-lock" />}</strong>
+                      <small>{option.available ? option.description : `${option.description} · Available on ${getResumeTemplatePlanLabel(option)}`}</small>
+                    </span>
+                    {template === option.id && <Check aria-hidden="true" />}
                   </button>
                 ))}
               </div>
+              <p className="resume-builder-template-note">Templates are applied when you generate the resume. Switching here re-styles the preview and downloads.</p>
             </aside>
           </div>
           {error && <p className="resume-builder-message is-error" role="alert">{error}</p>}
