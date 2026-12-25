@@ -25,7 +25,7 @@ import {
 import type { portfolios } from '@/lib/db/schema'
 import { PortfolioEditLauncher } from '@/components/portfolio-edit-launcher'
 import { getPortfolioCertificateTypeLabel } from '@/lib/portfolio-certificates'
-import { getPortfolioCertifications, getPortfolioContactHref, isCertificationResumeSection } from '@/lib/portfolio-edit'
+import { getPortfolioCertifications, getPortfolioContactHref, isCertificationResumeSection, normalizePortfolioProjectLink } from '@/lib/portfolio-edit'
 
 type Portfolio = InferSelectModel<typeof portfolios>
 
@@ -37,6 +37,7 @@ type ProjectCard = {
   badge: string
   tags: string[]
   featured: boolean
+  link: string | null
 }
 
 type CertificationCard = {
@@ -412,6 +413,7 @@ export function PortfolioNeuralCoreTemplate({ profile }: { profile: Portfolio })
         badge: index === 0 ? 'Flagship highlight' : 'Highlight',
         tags: matchSkills(`${title} ${evidence}`, skills),
         featured: index === 0,
+        link: normalizePortfolioProjectLink(item.link),
       })
     })
     resumeSections.forEach((section) => {
@@ -426,6 +428,7 @@ export function PortfolioNeuralCoreTemplate({ profile }: { profile: Portfolio })
           badge: section.title.trim(),
           tags: matchSkills(`${parsed.title} ${parsed.evidence}`, skills),
           featured: false,
+          link: normalizePortfolioProjectLink(section.links?.[lineIndex]),
         })
       })
     })
@@ -628,12 +631,25 @@ export function PortfolioNeuralCoreTemplate({ profile }: { profile: Portfolio })
                     <span className={`neural-pill${project.badge === 'Flagship highlight' ? ' neural-pill-green' : ''}`}>{project.badge}</span>
                     <span className="neural-project-category">{project.category}</span>
                   </div>
-                  <h3>{project.title}</h3>
+                  <h3>
+                    {project.link
+                      ? (
+                        <a className="neural-project-title-link" href={project.link} target="_blank" rel="noopener noreferrer">
+                          {project.title}
+                        </a>
+                      )
+                      : project.title}
+                  </h3>
                   {project.evidence && <p>{project.evidence}</p>}
                   {project.tags.length > 0 && (
                     <div className="neural-tags">
                       {project.tags.map((tag) => <span key={tag}>{tag}</span>)}
                     </div>
+                  )}
+                  {project.link && (
+                    <a className="neural-cert-link neural-project-link" href={project.link} target="_blank" rel="noopener noreferrer">
+                      Open project <ExternalLink size={12} aria-hidden="true" />
+                    </a>
                   )}
                 </article>
               ))}

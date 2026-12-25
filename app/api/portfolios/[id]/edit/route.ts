@@ -7,7 +7,7 @@ import { portfolios } from '@/lib/db/schema'
 import { isSameOriginRequest } from '@/lib/membership-billing'
 import { isOwnedPortfolioCertificatePath } from '@/lib/portfolio-certificate-path'
 import { isPortfolioCertificateMimeType, portfolioCertificateMaxBytes, sanitizePortfolioCertificateFileName } from '@/lib/portfolio-certificates'
-import { buildPortfolioHighlights, createPortfolioCertificateId, isPortfolioUuid, toEditablePortfolio, type EditableCertification } from '@/lib/portfolio-edit'
+import { buildPortfolioHighlights, createPortfolioCertificateId, isPortfolioUuid, normalizePortfolioProjectLink, toEditablePortfolio, type EditableCertification } from '@/lib/portfolio-edit'
 import { getPortfolioEditAccess } from '@/lib/portfolio-edit-access'
 import { deleteProfileBlob } from '@/lib/profile-blob-storage'
 
@@ -28,10 +28,15 @@ const editSchema = z.object({
   experience: z.array(z.object({ role: trimmed(180), company: trimmed(180), dates: trimmed(100), description: trimmed(1400) })).max(100),
   education: z.array(z.object({ degree: trimmed(180), school: trimmed(180), dates: trimmed(100) })).max(100),
   skills: z.array(z.string().trim().min(1).max(100)).max(200),
-  highlights: z.array(z.object({ title: trimmed(180), evidence: trimmed(1400) })).max(100),
+  highlights: z.array(z.object({
+    title: trimmed(180),
+    evidence: trimmed(1400),
+    link: trimmed(500).optional(),
+  })).max(100),
   resumeSections: z.array(z.object({
     title: trimmed(100),
     entries: z.array(z.string().trim().max(1200)).max(100),
+    links: z.array(z.string().trim().max(500)).max(100).optional(),
   })).max(100),
   certifications: z.array(z.object({
     certificateId: z.string().trim().max(80).optional(),
@@ -98,10 +103,26 @@ export async function PATCH(request: Request, { params }: RouteContext) {
     const experience = data.experience.filter((item) => item.role || item.company || item.dates || item.description)
     const education = data.education.filter((item) => item.degree || item.school || item.dates)
     const highlights = data.highlights
-      .map((item) => ({ title: item.title.trim(), evidence: item.evidence.trim() }))
+      .map((item) => ({
+        title: item.title.trim(),
+        evidence: item.evidence.trim(),
+        link: normalizePortfolioProjectLink(item.link) ?? '',
+      }))
       .filter((item) => item.title || item.evidence)
     const resumeSections = data.resumeSections
-      .map((section) => ({ title: section.title.trim(), entries: section.entries.map((entry) => entry.trim()).filter(Boolean) }))
+      .map((section) => {
+        const pairs = section.entries
+          .map((entry, index) => ({
+            entry: entry.trim(),
+            link: normalizePortfolioProjectLink(section.links?.[index]) ?? '',
+          }))
+          .filter((pair) => pair.entry)
+        return {
+          title: section.title.trim(),
+          entries: pairs.map((pair) => pair.entry),
+          links: pairs.map((pair) => pair.link),
+        }
+      })
       .filter((section) => section.title && section.entries.length > 0)
     const skills = Array.from(new Set(data.skills.map((skill) => skill.trim()).filter(Boolean)))
 

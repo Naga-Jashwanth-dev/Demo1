@@ -3,7 +3,7 @@ import type { InferSelectModel } from 'drizzle-orm'
 import type { portfolios } from '@/lib/db/schema'
 import { PortfolioEditLauncher } from '@/components/portfolio-edit-launcher'
 import { getPortfolioCertificateTypeLabel } from '@/lib/portfolio-certificates'
-import { isCertificationResumeSection, getPortfolioCertifications, getPortfolioContactHref } from '@/lib/portfolio-edit'
+import { isCertificationResumeSection, getPortfolioCertifications, getPortfolioContactHref, normalizePortfolioProjectLink } from '@/lib/portfolio-edit'
 
 type Portfolio = InferSelectModel<typeof portfolios>
 
@@ -88,12 +88,23 @@ export function PortfolioEditorialTemplate({ profile }: { profile: Portfolio }) 
         <section className="portfolio-section" aria-labelledby="portfolio-highlights-title">
           <div className="portfolio-section-heading"><p>02 / PROOF OF WORK</p><h2 id="portfolio-highlights-title">Selected highlights</h2></div>
           <div className="portfolio-section-body portfolio-highlights">
-            {highlights.map((item, index) => (
-              <article className="portfolio-highlight" key={`${item.title}-${index}`}>
-                <span>{String(index + 1).padStart(2, '0')}</span>
-                <div><h3>{item.title || 'Additional evidence'}</h3><p>{item.evidence}</p></div>
-              </article>
-            ))}
+            {highlights.map((item, index) => {
+              const link = normalizePortfolioProjectLink(item.link)
+              return (
+                <article className="portfolio-highlight" key={`${item.title}-${index}`}>
+                  <span>{String(index + 1).padStart(2, '0')}</span>
+                  <div>
+                    <h3>
+                      {link
+                        ? <a className="portfolio-project-title-link" href={link} target="_blank" rel="noopener noreferrer">{item.title || 'Additional evidence'}</a>
+                        : (item.title || 'Additional evidence')}
+                    </h3>
+                    <p>{item.evidence}</p>
+                    {link && <a className="portfolio-project-link" href={link} target="_blank" rel="noopener noreferrer">Open project ↗</a>}
+                  </div>
+                </article>
+              )
+            })}
           </div>
         </section>
       )}
@@ -102,7 +113,16 @@ export function PortfolioEditorialTemplate({ profile }: { profile: Portfolio }) 
         <section className="portfolio-section" key={`${section.title}-${index}`}>
           <div className="portfolio-section-heading"><p>RESUME SECTION / {String(index + 1).padStart(2, '0')}</p><h2>{section.title}</h2></div>
           <div className="portfolio-section-body portfolio-additional-content">
-            {section.evidence.split('\n').map((entry) => entry.trim()).filter(Boolean).map((entry, entryIndex) => <p key={`${entryIndex}-${entry.slice(0, 24)}`}>{entry}</p>)}
+            {section.evidence.split('\n').map((entry) => entry.trim()).filter(Boolean).map((entry, entryIndex) => {
+              const link = normalizePortfolioProjectLink(section.links?.[entryIndex])
+              return (
+                <p key={`${entryIndex}-${entry.slice(0, 24)}`}>
+                  {link
+                    ? <a className="portfolio-project-link" href={link} target="_blank" rel="noopener noreferrer">{entry} ↗</a>
+                    : entry}
+                </p>
+              )
+            })}
           </div>
         </section>
       ))}
