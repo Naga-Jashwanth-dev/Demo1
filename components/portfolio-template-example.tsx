@@ -26,7 +26,7 @@ function EditorialExample() {
       <div className="tex-ed-hero">
         <div>
           <p className="tex-ed-overline">A CAREER, TOLD WITH CLARITY</p>
-          <h3>Riya Sharma</h3>
+          <h3>INFINITY CODERS AI</h3>
           <p className="tex-ed-role">Software Engineer</p>
           <p className="tex-ed-loc">Hyderabad, India</p>
           <p className="tex-ed-summary">Building reliable web products with a focus on clean interfaces, fast APIs and measurable outcomes.</p>
@@ -37,7 +37,7 @@ function EditorialExample() {
           </div>
         </div>
         <div className="tex-ed-portrait">
-          <span className="tex-ed-monogram">RS</span>
+          <span className="tex-ed-monogram">IC</span>
           <em>CANDIDATE-OWNED PROFILE</em>
         </div>
       </div>
@@ -62,14 +62,14 @@ function ModernExample() {
   return (
     <div className="template-example tex-modern">
       <div className="tex-mo-bar">
-        <span className="tex-mo-brand"><span className="tex-mo-avatar">RS</span>Riya Sharma</span>
+        <span className="tex-mo-brand"><span className="tex-mo-avatar">IC</span>INFINITY CODERS AI</span>
         <span className="tex-mo-nav"><span>About</span><span>Skills</span><span>Projects</span><span>Contact</span></span>
         <span className="tex-mo-print">Print</span>
       </div>
       <div className="tex-mo-hero">
         <div>
           <p className="tex-mo-status"><i aria-hidden="true" />B.Tech CSE • 2022 — 2026</p>
-          <h3>Riya Sharma</h3>
+          <h3>INFINITY CODERS AI</h3>
           <p className="tex-mo-role">Software Engineer</p>
           <p className="tex-mo-summary">Bright, product-minded engineer shipping accessible interfaces and dependable APIs.</p>
           <div className="tex-mo-ctas">
@@ -79,7 +79,7 @@ function ModernExample() {
           </div>
         </div>
         <div className="tex-mo-portrait">
-          <div className="tex-mo-portrait-face">RS</div>
+          <div className="tex-mo-portrait-face">IC</div>
           <div className="tex-mo-stats">
             <span><b>8.7</b>CGPA</span>
             <span><b>05</b>Projects</span>
@@ -110,15 +110,15 @@ function NeuralCoreExample() {
   return (
     <div className="template-example tex-neural">
       <div className="tex-ne-bar">
-        <span className="tex-ne-avatar">RS</span>
-        <span className="tex-ne-brand">Riya Sharma</span>
+        <span className="tex-ne-avatar">IC</span>
+        <span className="tex-ne-brand">INFINITY CODERS AI</span>
         <span className="tex-ne-links"><span>About</span><span>Projects</span><span>Skills</span></span>
         <span className="tex-ne-print">Print</span>
       </div>
       <div className="tex-ne-hero">
         <div>
           <p className="tex-ne-badge"><i aria-hidden="true" />3D Interactive Portfolio • Software Engineer</p>
-          <h3>Riya <span>Sharma</span></h3>
+          <h3>INFINITY <span>CODERS AI</span></h3>
           <p className="tex-ne-inst">B.TECH CSE · HYDERABAD, INDIA</p>
           <p className="tex-ne-summary">Dark, space-themed portfolio with a rotating neural core, filterable projects and searchable credentials.</p>
           <div className="tex-ne-ctas">
@@ -129,7 +129,7 @@ function NeuralCoreExample() {
         </div>
         <div className="tex-ne-visual">
           <span className="tex-ne-orb" aria-hidden="true" />
-          <div className="tex-ne-portrait">RS</div>
+          <div className="tex-ne-portrait">IC</div>
           <div className="tex-ne-stats">
             <span><b>05</b>Projects</span>
             <span><b>03</b>Credentials</span>
