@@ -13,6 +13,7 @@ import {
   getResumeTemplatePlanLabel,
   resolveResumeTemplateId,
   type ResumeTemplateId,
+  type ResumeTemplateOffering,
 } from '@/lib/resume-templates'
 import type { MembershipSummary } from '@/lib/membership-types'
 
@@ -31,6 +32,7 @@ type SavedResume = {
   ownerEmail: string | null
 }
 type ResumeResponse = { resumes: SavedResume[]; accounts: ResumeAccount[] }
+type ResumeTemplatesResponse = { templates: ResumeTemplateOffering[] }
 type GeneratedResume = { title: string; template?: string; content: ResumeContent; atsScore: number | null; jobDescription: string | null }
 const commaSeparatedFields = ['skills', 'programmingLanguages', 'frameworks', 'tools', 'softSkills', 'languages', 'awards', 'achievements', 'internships', 'volunteerExperience'] as const
 type CommaSeparatedField = typeof commaSeparatedFields[number]
@@ -47,9 +49,17 @@ async function fetchResumes(url: string): Promise<ResumeResponse> {
   return result as ResumeResponse
 }
 
+async function fetchResumeTemplates(url: string): Promise<ResumeTemplatesResponse> {
+  const response = await fetch(url, { credentials: 'same-origin', cache: 'no-store' })
+  const result = await response.json().catch(() => null)
+  if (!response.ok) throw new Error(result?.error || 'Resume templates could not be loaded.')
+  return result as ResumeTemplatesResponse
+}
+
 export function ResumeBuilder({ userId, isAdmin, initialResumeId, membership }: { userId?: string | null; isAdmin: boolean; initialResumeId?: string | null; membership?: MembershipSummary | null }) {
   const planLabel = membership?.plan.displayName ?? 'Free'
   const { data, error: historyError, isLoading: isLoadingHistory, mutate } = useSWR<ResumeResponse>(userId ? '/api/resumes' : null, fetchResumes)
+  const { data: templateData } = useSWR<ResumeTemplatesResponse>(userId ? '/api/resumes/templates' : null, fetchResumeTemplates)
   const [ownerUserId, setOwnerUserId] = useState(userId ?? '')
   const [selectedId, setSelectedId] = useState('')
   const [title, setTitle] = useState('Untitled resume')
@@ -68,7 +78,7 @@ export function ResumeBuilder({ userId, isAdmin, initialResumeId, membership }: 
   const [notice, setNotice] = useState('')
 
   const planCode = membership?.planCode ?? membership?.plan.code ?? 'FREE'
-  const templateOfferings = buildResumeTemplateOfferings({ planCode, isAdmin })
+  const templateOfferings = templateData?.templates ?? buildResumeTemplateOfferings({ planCode, isAdmin })
   const templateName = (id: ResumeTemplateId) => templateOfferings.find((option) => option.id === id)?.name ?? getResumeTemplateDefinition(id).name
   function allowedTemplate(value: unknown): ResumeTemplateId {
     const resolved = resolveResumeTemplateId(value)
@@ -103,6 +113,14 @@ export function ResumeBuilder({ userId, isAdmin, initialResumeId, membership }: 
     if (!savedResume || loadedResumeIdRef.current === savedResume.id) return
     openSavedResume(savedResume)
   }, [data?.resumes, initialResumeId, isAdmin])
+
+  useEffect(() => {
+    if (!templateData) return
+    const offerings = templateData.templates
+    if (offerings.some((option) => option.id === template && option.available)) return
+    const fallback = offerings.find((option) => option.available)?.id
+    if (fallback && fallback !== template) setTemplate(fallback)
+  }, [templateData, template])
 
   const liveAtsScore = calculateKeywordCoverage(jobDescription, content)
 
@@ -330,7 +348,7 @@ export function ResumeBuilder({ userId, isAdmin, initialResumeId, membership }: 
             : data?.resumes.length ? <ul>{data.resumes.map((savedResume) => (
               <li key={savedResume.id}>
                 <button type="button" className={selectedId === savedResume.id ? 'is-selected' : ''} aria-current={selectedId === savedResume.id ? 'true' : undefined} onClick={() => openSavedResume(savedResume)}>
-                  <FileText aria-hidden="true" /><span><strong>{savedResume.title}</strong><small>Updated {new Intl.DateTimeFormat('en', { dateStyle: 'medium' }).format(new Date(savedResume.updatedAt))} · {getResumeTemplateDefinition(savedResume.template).name}{isAdmin && savedResume.ownerName ? ` · ${savedResume.ownerName}` : ''}</small></span>
+                  <FileText aria-hidden="true" /><span><strong>{savedResume.title}</strong><small>Updated {new Intl.DateTimeFormat('en', { dateStyle: 'medium' }).format(new Date(savedResume.updatedAt))} · {templateName(resolveResumeTemplateId(savedResume.template))}{isAdmin && savedResume.ownerName ? ` · ${savedResume.ownerName}` : ''}</small></span>
                 </button>
               </li>
             ))}</ul> : <p className="resume-builder-history-status">Resumes you save will appear here.</p>}
@@ -400,7 +418,7 @@ export function ResumeBuilder({ userId, isAdmin, initialResumeId, membership }: 
                         <small>
                           {option.available
                             ? option.description
-                            : <><Lock aria-hidden="true" /> Available on {getResumeTemplatePlanLabel(option)}</>}
+                            : <><Lock aria-hidden="true" /> {option.enabled ? `Available on ${getResumeTemplatePlanLabel(option)}` : 'Not available for new resumes'}</>}
                         </small>
                       </span>
                       {selected && <Check aria-hidden="true" />}
@@ -540,12 +558,12 @@ export function ResumeBuilder({ userId, isAdmin, initialResumeId, membership }: 
                     onClick={() => { if (option.available) setTemplate(option.id) }}
                     aria-pressed={template === option.id}
                     aria-disabled={!option.available}
-                    title={option.available ? undefined : `Available on ${getResumeTemplatePlanLabel(option)}`}
+                    title={option.available ? undefined : option.enabled ? `Available on ${getResumeTemplatePlanLabel(option)}` : 'Not available for new resumes'}
                   >
                     <span className={`resume-template-mini resume-template-mini-${option.id}`} aria-hidden="true"><b /><i /><i /><i /></span>
                     <span>
                       <strong>{option.name}{!option.available && <Lock aria-hidden="true" className="resume-template-lock" />}</strong>
-                      <small>{option.available ? option.description : `${option.description} · Available on ${getResumeTemplatePlanLabel(option)}`}</small>
+                      <small>{option.available ? option.description : `${option.description} · ${option.enabled ? `Available on ${getResumeTemplatePlanLabel(option)}` : 'Not available for new resumes'}`}</small>
                     </span>
                     {template === option.id && <Check aria-hidden="true" />}
                   </button>

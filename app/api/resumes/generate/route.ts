@@ -12,13 +12,8 @@ import { authUsers } from '@/lib/db/schema'
 import { extractResumeText } from '@/lib/resume-parser'
 import { getResumeFileExtension } from '@/lib/resume-file-types'
 import { calculateKeywordCoverage, resumeContentSchema, resumeGenerationSchema } from '@/lib/resume-builder'
-import {
-  defaultResumeTemplateId,
-  getResumeTemplateDefinition,
-  getResumeTemplateUnavailableMessage,
-  isResumeTemplateAvailableForPlan,
-  isResumeTemplateId,
-} from '@/lib/resume-templates'
+import { defaultResumeTemplateId, isResumeTemplateId } from '@/lib/resume-templates'
+import { resolveResumeTemplateAccess } from '@/lib/resume-templates-server'
 
 export const runtime = 'nodejs'
 export const dynamic = 'force-dynamic'
@@ -42,7 +37,6 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: 'Choose a valid resume template.' }, { status: 400 })
     }
     const template = requestedTemplate || defaultResumeTemplateId
-    const templateDefinition = getResumeTemplateDefinition(template)
     const requestedOwnerId = String(form.get('ownerUserId') ?? '').trim()
     const isAdmin = canAccessAdmin(current.account)
     const ownerUserId = isAdmin && requestedOwnerId ? requestedOwnerId : current.account.id
@@ -83,10 +77,16 @@ export async function POST(request: Request) {
       if (membershipContext.membership.usage.resumeGenerations >= plan.monthlyResumeLimit) {
         return NextResponse.json({ error: getUsageLimitMessage(plan.code, 'resume builds', plan.monthlyResumeLimit) }, { status: 429 })
       }
-      if (!isResumeTemplateAvailableForPlan(templateDefinition, { planCode: plan.code, isAdmin: false })) {
-        return NextResponse.json({ error: getResumeTemplateUnavailableMessage(templateDefinition) }, { status: 403 })
-      }
     }
+
+    const templateAccess = await resolveResumeTemplateAccess(template, {
+      planCode: membershipContext.isAdmin ? null : membershipContext.membership.plan.code,
+      isAdmin: membershipContext.isAdmin,
+    })
+    if (!templateAccess.allowed) {
+      return NextResponse.json({ error: templateAccess.message ?? 'Choose a template included with your membership.' }, { status: 403 })
+    }
+    const templateDefinition = templateAccess.definition
 
     const generationPrompt = [
       `Candidate account name: ${ownerName || 'Not provided'}`,

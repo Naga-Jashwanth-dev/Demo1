@@ -150,6 +150,17 @@ export const portfolioTemplates = pgTable('portfolio_templates', {
   updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
 })
 
+export const resumeTemplates = pgTable('resume_templates', {
+  id: text('id').primaryKey(),
+  name: text('name').notNull().unique(),
+  description: text('description').notNull().default(''),
+  generationGuidance: text('generation_guidance').notNull().default(''),
+  availablePlans: jsonb('available_plans').$type<string[]>().notNull().default(['FREE', 'GO', 'PRO', 'PREMIUM']),
+  enabledForNewResumes: boolean('enabled_for_new_resumes').notNull().default(true),
+  createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+  updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
+})
+
 export const membershipPlans = pgTable('membership_plans', {
   code: text('code').primaryKey(),
   displayName: text('display_name').notNull(),
