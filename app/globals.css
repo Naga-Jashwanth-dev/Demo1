@@ -2367,7 +2367,7 @@ a.portfolio-certification:hover { border-color:var(--portfolio-accent); backgrou
 .portfolio-certification-file { display:inline-flex; flex:0 0 auto; align-items:center; padding:7px 9px; border:1px solid #d8e0dc; border-radius:7px; color:var(--portfolio-accent-ink); background:#fff; font-size:9px; font-weight:700; letter-spacing:.08em; text-transform:uppercase; white-space:nowrap; }
 .portfolio-certification-missing { flex:0 0 auto; color:var(--portfolio-muted); font-size:10px; white-space:nowrap; }
 
-.portfolio-edit-overlay { position:fixed; inset:0; z-index:90; display:grid; place-items:center; padding:20px; background:rgba(18,38,42,.58); }
+.portfolio-edit-overlay { --portfolio-ink:#183438; --portfolio-muted:#63777a; --portfolio-line:#d8e0dc; --portfolio-accent:#b85e42; --portfolio-accent-ink:color-mix(in srgb,var(--portfolio-accent) 25%,var(--portfolio-ink)); position:fixed; inset:0; z-index:90; display:grid; justify-items:center; align-items:safe center; padding:20px; overflow-y:auto; background:rgba(18,38,42,.58); font-family:Arial,Helvetica,sans-serif; }
 .portfolio-edit-dialog { display:flex; flex-direction:column; width:min(880px,100%); max-height:min(90vh,920px); overflow:hidden; border:1px solid #d8e0dc; border-radius:18px; background:#fbfaf6; color:var(--portfolio-ink); box-shadow:0 28px 80px rgba(15,32,35,.28); outline:none; }
 .portfolio-edit-head { display:flex; align-items:flex-start; justify-content:space-between; gap:16px; padding:22px 24px 18px; border-bottom:1px solid var(--portfolio-line); }
 .portfolio-edit-head p { margin:0 0 6px; color:var(--portfolio-accent-ink); font-size:9px; font-weight:700; letter-spacing:.14em; }
