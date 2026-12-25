@@ -23,11 +23,11 @@ function encodeBase64Url(value: string) {
   const bytes = new TextEncoder().encode(value)
   let binary = ''
   for (const byte of bytes) binary += String.fromCharCode(byte)
-  return btoa(binary).replaceAll('+', '-').replaceAll('/', '_').replace(/=+$/, '')
+  return btoa(binary).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '')
 }
 
 function decodeBase64Url(value: string) {
-  const padded = value.replaceAll('-', '+').replaceAll('_', '/') + '='.repeat((4 - value.length % 4) % 4)
+  const padded = value.replace(/-/g, '+').replace(/_/g, '/') + '='.repeat((4 - value.length % 4) % 4)
   const binary = atob(padded)
   const bytes = Uint8Array.from(binary, (character) => character.charCodeAt(0))
   return new TextDecoder().decode(bytes)

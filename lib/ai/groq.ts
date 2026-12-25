@@ -122,6 +122,10 @@ export function getGroqTranscriptionModel() {
   return provider.transcription('whisper-large-v3-turbo')
 }
 
+export function getGroqTranscriptionModels() {
+  return getGroqProviders().map((provider) => provider.transcription('whisper-large-v3-turbo'))
+}
+
 export function getGroqLiveSearchTool() {
   return browserSearch({})
 }

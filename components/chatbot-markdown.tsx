@@ -7,6 +7,7 @@ import rehypeKatex from 'rehype-katex'
 import remarkGfm from 'remark-gfm'
 import remarkMath from 'remark-math'
 import { MermaidDiagram } from '@/components/mermaid-diagram'
+import { copyTextToClipboard } from '@/lib/copy-to-clipboard'
 import { closeModalDialog, openModalDialog } from '@/lib/dialog-compat'
 
 type MermaidCodeProps = {
@@ -70,6 +71,7 @@ function ChatImage({
         if (!response.ok) throw new Error('Image could not be loaded.')
         const image = await response.blob()
         if (image.type === 'image/png') return image
+        if (typeof createImageBitmap !== 'function') throw new Error('Image conversion is unavailable.')
 
         const bitmap = await createImageBitmap(image)
         try {
@@ -89,13 +91,8 @@ function ChatImage({
       await navigator.clipboard.write([new ClipboardItem({ 'image/png': clipboardImage })])
       announce('Image copied')
     } catch {
-      try {
-        if (!navigator.clipboard?.writeText) throw new Error('Clipboard is unavailable.')
-        await navigator.clipboard.writeText(src)
-        announce('Image link copied')
-      } catch {
-        announce('Copy unavailable')
-      }
+      const copied = await copyTextToClipboard(src)
+      announce(copied ? 'Image link copied' : 'Copy unavailable')
     } finally {
       setWorking(false)
     }
@@ -103,23 +100,17 @@ function ChatImage({
 
   async function shareImage() {
     try {
-      if (navigator.share) {
+      if (typeof navigator.share === 'function') {
         await navigator.share({ title: 'AI-generated image', url: src })
         announce('Share options opened')
         return
       }
-      if (!navigator.clipboard?.writeText) throw new Error('Sharing is unavailable.')
-      await navigator.clipboard.writeText(src)
-      announce('Image link copied')
+      const copied = await copyTextToClipboard(src)
+      announce(copied ? 'Image link copied' : 'Sharing unavailable')
     } catch (error) {
       if (error instanceof Error && error.name === 'AbortError') return
-      try {
-        if (!navigator.clipboard?.writeText) throw new Error('Clipboard is unavailable.')
-        await navigator.clipboard.writeText(src)
-        announce('Image link copied')
-      } catch {
-        announce('Sharing unavailable')
-      }
+      const copied = await copyTextToClipboard(src)
+      announce(copied ? 'Image link copied' : 'Sharing unavailable')
     }
   }
 

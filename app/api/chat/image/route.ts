@@ -4,6 +4,7 @@ import { and, eq } from 'drizzle-orm'
 import { NextResponse } from 'next/server'
 import { z } from 'zod'
 import { getCurrentAccount } from '@/lib/auth/admin'
+import { getAiProviderGate, getAiProviderQueueTimeoutMs, retryProviderOperation } from '@/lib/ai/provider-resilience'
 import { db } from '@/lib/db'
 import { recordAgentActivity } from '@/lib/agent-activity'
 import { getFeatureUpgradeMessage, getMembershipContext, getUsageLimitMessage, releaseMonthlyUsage, reserveMonthlyUsage } from '@/lib/membership'
@@ -132,7 +133,25 @@ export async function POST(request: Request) {
 
   let uploadedImageUrl: string | undefined
   try {
-    const { imageBytes, mediaType } = await generateProfessionalImage(prompt)
+    const releaseProviderSlot = await getAiProviderGate().acquire({ signal: request.signal, timeoutMs: getAiProviderQueueTimeoutMs() })
+    if (!releaseProviderSlot) {
+      const busy = new Error('Image generation is handling a lot of requests right now. Please try again in a moment.')
+      busy.name = 'ProviderBusyError'
+      throw busy
+    }
+    let generatedImage: Awaited<ReturnType<typeof generateProfessionalImage>>
+    try {
+      generatedImage = await retryProviderOperation(() => generateProfessionalImage(prompt), {
+        attempts: 2,
+        baseDelayMs: 400,
+        maxDelayMs: 1_500,
+        deadline: Date.now() + 40_000,
+        signal: request.signal,
+      })
+    } finally {
+      releaseProviderSlot()
+    }
+    const { imageBytes, mediaType } = generatedImage
     const extension = mediaType === 'image/png' ? 'png' : mediaType === 'image/webp' ? 'webp' : 'jpg'
     const blob = await put(`ai-chat-images/${userId}/${crypto.randomUUID()}.${extension}`, imageBytes, {
       access: 'public',
@@ -213,9 +232,10 @@ export async function POST(request: Request) {
       name: error instanceof Error ? error.name : 'UnknownError',
       message: error instanceof Error ? error.message : 'Unknown error',
     })
-        return NextResponse.json(
+    const busy = error instanceof Error && error.name === 'ProviderBusyError'
+    return NextResponse.json(
       { error: error instanceof Error ? error.message : 'Image generation failed. Please try again.' },
-      { status: 502 }
+      { status: busy ? 503 : 502, headers: { 'Retry-After': busy ? '3' : '2' } }
     )
   }
 }

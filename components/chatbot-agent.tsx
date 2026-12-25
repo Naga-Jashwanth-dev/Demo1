@@ -10,6 +10,7 @@ import { getDocumentGenerationFormat } from '@/lib/chat-document-intent'
 import { detectSpeechLocale, getVoicesForLocale } from '@/lib/speech-language'
 import { copyTextToClipboard } from '@/lib/copy-to-clipboard'
 import { closeModalDialog, openModalDialog } from '@/lib/dialog-compat'
+import { isRetryableHttpStatus, resilientFetch } from '@/lib/network-resilience'
 import type { MembershipSummary } from '@/lib/membership-types'
 
 function createClientId() {
@@ -197,8 +198,10 @@ export function ChatbotAgent({
   const microphoneStreamRef = useRef<MediaStream | null>(null)
   const recordingChunksRef = useRef<Blob[]>([])
   const recordingTimeoutRef = useRef<number | null>(null)
+  const activeStreamAbortRef = useRef<AbortController | null>(null)
 
   useEffect(() => () => {
+    activeStreamAbortRef.current?.abort()
     speechAbortRef.current?.abort()
     speechAudioRef.current?.pause()
     speechNativeUtteranceRef.current = null
@@ -265,6 +268,11 @@ export function ChatbotAgent({
     const trimmedPrompt = prompt.trim()
     if (!isSignedIn || isStreaming || (!trimmedPrompt && !attachment)) return
 
+    if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+      setError('You are offline. Your prompt is safe in the composer — send it again when your connection returns.')
+      return
+    }
+
     const submittedEditMessageId = editingMessageId
     const editIndex = submittedEditMessageId ? messages.findIndex((message) => message.id === submittedEditMessageId) : -1
     if (submittedEditMessageId && editIndex < 0) return
@@ -289,6 +297,23 @@ export function ChatbotAgent({
     setIsStreaming(true)
     ;[fileInputRef, photoInputRef, cameraInputRef].forEach((ref) => { if (ref.current) ref.current.value = '' })
 
+    let streamController: AbortController | null = null
+    let idleTimer: number | null = null
+    let didTimeout = false
+    const clearIdleTimer = () => {
+      if (idleTimer !== null) {
+        window.clearTimeout(idleTimer)
+        idleTimer = null
+      }
+    }
+    const armIdleTimer = (controller: AbortController) => {
+      clearIdleTimer()
+      idleTimer = window.setTimeout(() => {
+        didTimeout = true
+        controller.abort()
+      }, 45_000)
+    }
+
     try {
       const documentFormat = !submittedEditMessageId && (!submittedAttachment || submittedAttachment.kind === 'file')
         ? getDocumentGenerationFormat(trimmedPrompt)
@@ -298,30 +323,42 @@ export function ChatbotAgent({
         && !documentFormat
         && isImageGenerationPrompt(trimmedPrompt)
       const generateDocumentRequest = Boolean(documentFormat)
-      const response = await fetch(
-        generateImageRequest ? '/api/chat/image' : generateDocumentRequest ? '/api/chat/document' : submittedEditMessageId ? '/api/chat/edit' : '/api/chat',
-        {
+      const requestUrl = generateImageRequest ? '/api/chat/image' : generateDocumentRequest ? '/api/chat/document' : submittedEditMessageId ? '/api/chat/edit' : '/api/chat'
+      const requestBody = JSON.stringify(generateImageRequest
+        ? { conversationId, prompt: trimmedPrompt }
+        : generateDocumentRequest
+          ? {
+              conversationId,
+              format: documentFormat,
+              prompt: trimmedPrompt,
+              attachmentName: submittedAttachment?.name,
+              attachmentDataUrl: submittedAttachment?.fileDataUrl,
+            }
+          : {
+              conversationId,
+              editMessageId: submittedEditMessageId ?? undefined,
+              message: { content: trimmedPrompt, attachmentName: submittedAttachment?.name, attachmentKind: submittedAttachment?.kind, imageDataUrl: submittedAttachment?.imageDataUrl, attachmentDataUrl: submittedAttachment?.fileDataUrl },
+              think: isThinking,
+            })
+      const controller = new AbortController()
+      streamController = controller
+      activeStreamAbortRef.current?.abort()
+      activeStreamAbortRef.current = controller
+
+      let response: Response | null = null
+      for (let attempt = 1; attempt <= 2; attempt += 1) {
+        armIdleTimer(controller)
+        response = await fetch(requestUrl, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           credentials: 'same-origin',
-          body: JSON.stringify(generateImageRequest
-            ? { conversationId, prompt: trimmedPrompt }
-            : generateDocumentRequest
-              ? {
-                  conversationId,
-                  format: documentFormat,
-                  prompt: trimmedPrompt,
-                  attachmentName: submittedAttachment?.name,
-                  attachmentDataUrl: submittedAttachment?.fileDataUrl,
-                }
-              : {
-                  conversationId,
-                  editMessageId: submittedEditMessageId ?? undefined,
-                  message: { content: trimmedPrompt, attachmentName: submittedAttachment?.name, attachmentKind: submittedAttachment?.kind, imageDataUrl: submittedAttachment?.imageDataUrl, attachmentDataUrl: submittedAttachment?.fileDataUrl },
-                  think: isThinking,
-                }),
-        },
-      )
+          signal: controller.signal,
+          body: requestBody,
+        })
+        if (response.ok || attempt === 2 || !isRetryableHttpStatus(response.status)) break
+        await new Promise((resolve) => window.setTimeout(resolve, attempt * 800))
+      }
+      if (!response) throw new Error('The assistant could not reply. Please try again.')
       if (!response.ok) {
         const rawError = await response.text().catch(() => '')
         let payload: { error?: string } | null = null
@@ -374,10 +411,14 @@ export function ChatbotAgent({
       let answer: string
       try {
         answer = await readAgentResponse(response, (streamedAnswer) => {
+          armIdleTimer(controller)
           pendingAnswer = streamedAnswer
           if (!streamFrame) streamFrame = window.requestAnimationFrame(flushStream)
         })
       } catch {
+        if (didTimeout || controller.signal.aborted) {
+          throw new Error('The connection stalled before the reply finished. Check your internet connection and try again.')
+        }
         throw new Error('The reply was interrupted before it finished. Check your internet connection and try again.')
       }
       if (streamFrame) {
@@ -393,9 +434,11 @@ export function ChatbotAgent({
   void refreshHistory().catch(() => undefined)
 
     } catch (caught) {
-      const message = caught instanceof TypeError
-        ? 'Could not reach the server. Check your internet connection and try again.'
-        : caught instanceof Error ? caught.message : 'The assistant could not reply. Please try again.'
+      const message = didTimeout && caught instanceof Error && caught.name === 'AbortError'
+        ? 'The connection stalled before the reply finished. Check your internet connection and try again.'
+        : caught instanceof TypeError
+          ? 'Could not reach the server. Check your internet connection and try again.'
+          : caught instanceof Error ? caught.message : 'The assistant could not reply. Please try again.'
       if (!submittedEditMessageId) {
         setPrompt(trimmedPrompt)
         setAttachment(submittedAttachment)
@@ -412,6 +455,8 @@ export function ChatbotAgent({
         setMessages((current) => current.filter((item) => item.content || item.role !== 'assistant'))
       }
     } finally {
+      clearIdleTimer()
+      if (streamController && activeStreamAbortRef.current === streamController) activeStreamAbortRef.current = null
       setIsStreaming(false)
       textareaRef.current?.focus()
       onMembershipRefresh?.()
@@ -428,12 +473,12 @@ export function ChatbotAgent({
     setError('')
 
     try {
-      const response = await fetch('/api/chat/actions', {
+      const response = await resilientFetch('/api/chat/actions', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         credentials: 'same-origin',
         body: JSON.stringify({ conversationId, messageId, actionId: action.id, decision }),
-      })
+      }, { timeoutMs: 30_000 })
       const payload = await response.json().catch(() => null) as { messageId?: string; content?: string; authorizationUrl?: string; error?: string } | null
       if (payload?.authorizationUrl) {
         if (framed) {
@@ -465,7 +510,7 @@ export function ChatbotAgent({
     if (isStreaming) return
     setError('')
     try {
-      const response = await fetch(`/api/chat/${id}`, { credentials: 'same-origin', cache: 'no-store' })
+      const response = await resilientFetch(`/api/chat/${id}`, { credentials: 'same-origin', cache: 'no-store' }, { timeoutMs: 20_000, retries: 2, retryStatuses: true })
       const payload: ChatDetailResponse | { error?: string } = await response.json()
       if (!response.ok || !('messages' in payload)) throw new Error('error' in payload ? payload.error : 'Conversation could not be loaded.')
       setMessages(payload.messages.map((message) => ({ id: message.id, role: message.role, content: message.content, attachmentName: message.attachmentName ?? undefined })))
@@ -510,7 +555,7 @@ export function ChatbotAgent({
     setShowAttachmentOptions(false)
     setError('')
     const isMobileDevice = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent)
-      || window.matchMedia('(pointer: coarse)').matches
+      || (typeof window.matchMedia === 'function' && window.matchMedia('(pointer: coarse)').matches)
 
     if (isMobileDevice || !navigator.mediaDevices?.getUserMedia) {
       cameraInputRef.current?.click()
@@ -624,8 +669,12 @@ export function ChatbotAgent({
     if (isTranscribingVoice) return
     setError('')
     setMicrophonePreviewUrl(null)
-    if (!window.isSecureContext || !navigator.mediaDevices?.getUserMedia || typeof MediaRecorder === 'undefined') {
-      setError('Voice input needs a secure HTTPS page and a browser that supports audio recording. Open this site in your mobile browser and try again.')
+    if (!navigator.mediaDevices?.getUserMedia || typeof MediaRecorder === 'undefined') {
+      setError('Voice input is not supported in this browser. Use a recent version of Chrome, Edge, Firefox, or Safari, then try again.')
+      return
+    }
+    if (window.isSecureContext === false) {
+      setError('Voice input needs a secure HTTPS connection. Open this site over HTTPS and try again.')
       return
     }
 
@@ -642,8 +691,10 @@ export function ChatbotAgent({
       return
     }
 
-    const preferredType = ['audio/webm;codecs=opus', 'audio/mp4', 'audio/webm', 'audio/ogg;codecs=opus']
-      .find((type) => MediaRecorder.isTypeSupported(type))
+    const preferredType = typeof MediaRecorder.isTypeSupported === 'function'
+      ? ['audio/webm;codecs=opus', 'audio/mp4', 'audio/webm', 'audio/ogg;codecs=opus']
+          .find((type) => MediaRecorder.isTypeSupported(type))
+      : undefined
     let recorder: MediaRecorder
     try {
       recorder = new MediaRecorder(microphoneStream, preferredType ? { mimeType: preferredType } : undefined)
@@ -685,11 +736,11 @@ export function ChatbotAgent({
       const formData = new FormData()
       formData.append('audio', audioFile)
       try {
-        const response = await fetch('/api/agent/transcribe', {
+        const response = await resilientFetch('/api/agent/transcribe', {
           method: 'POST',
           credentials: 'same-origin',
           body: formData,
-        })
+        }, { timeoutMs: 45_000, retries: 2, retryBaseDelayMs: 700, retryStatuses: true })
         const payload = await response.json().catch(() => null)
         if (!response.ok || typeof payload?.text !== 'string') {
           throw new Error(payload?.error || 'Your voice message could not be transcribed. Try again.')
@@ -698,7 +749,12 @@ export function ChatbotAgent({
         if (!transcript) throw new Error('No speech was detected. Try again and speak closer to your microphone.')
         setPrompt((current) => [current.trim(), transcript].filter(Boolean).join(' '))
       } catch (caught) {
-        setError(caught instanceof Error ? caught.message : 'Your voice message could not be transcribed. Try again.')
+        const message = caught instanceof Error && caught.name === 'NetworkTimeoutError'
+          ? 'Voice transcription took too long on this connection. Check your network and try again.'
+          : caught instanceof TypeError
+            ? 'Could not reach the server to transcribe your voice. Check your connection and try again.'
+            : caught instanceof Error ? caught.message : 'Your voice message could not be transcribed. Try again.'
+        setError(message)
       } finally {
         setIsTranscribingVoice(false)
       }
@@ -752,13 +808,13 @@ export function ChatbotAgent({
     setSpeakingReplyId(reply.id)
 
     try {
-      const response = await fetch('/api/agent/speech', {
+      const response = await resilientFetch('/api/agent/speech', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         credentials: 'same-origin',
         signal: controller.signal,
         body: JSON.stringify({ text: spokenContent, languageCode: speechLocale.split('-')[0] }),
-      })
+      }, { timeoutMs: 35_000, retries: 1, retryStatuses: true, retryBaseDelayMs: 500 })
       if (!response.ok) {
         const payload = await response.json().catch(() => null)
         if (response.status === 503 && payload?.error === 'Spoken replies are not configured yet.') {
@@ -812,7 +868,7 @@ export function ChatbotAgent({
   function readLatestReply() {
     const latestReply = [...messages].reverse().find((message) => message.role === 'assistant' && message.content.trim())
     if (!latestReply) {
-      setError('Spoken replies are not available in this browser.')
+      setError('There is no reply to read aloud yet.')
       return
     }
     readReplyAloud(latestReply)
@@ -863,10 +919,10 @@ export function ChatbotAgent({
     setShareStatus('')
     setError('')
     try {
-      const response = await fetch(`/api/chat/${conversationId}/share`, {
+      const response = await resilientFetch(`/api/chat/${conversationId}/share`, {
         method: 'POST',
         credentials: 'same-origin',
-      })
+      }, { timeoutMs: 20_000 })
       const payload = await response.json().catch(() => null) as { token?: string; error?: string } | null
       if (!response.ok || !payload?.token) throw new Error(payload?.error || 'A share link could not be created.')
       setShareUrl(`${window.location.origin}/share/${payload.token}`)
@@ -893,10 +949,10 @@ export function ChatbotAgent({
     setIsShareActionPending(true)
     setShareStatus('')
     try {
-      const response = await fetch(`/api/chat/${conversationId}/share`, {
+      const response = await resilientFetch(`/api/chat/${conversationId}/share`, {
         method: 'DELETE',
         credentials: 'same-origin',
-      })
+      }, { timeoutMs: 20_000 })
       const payload = await response.json().catch(() => null) as { error?: string } | null
       if (!response.ok) throw new Error(payload?.error || 'The share link could not be revoked.')
       setShareUrl('')
