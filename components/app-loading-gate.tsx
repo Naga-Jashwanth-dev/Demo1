@@ -4,7 +4,7 @@ import Image from 'next/image'
 import { usePathname } from 'next/navigation'
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 
-const initialLoadingDuration = 4_000
+const initialLoadingDuration = 3_000
 const routeLoadingDuration = 180
 
 const loadingMessages = [
@@ -68,7 +68,7 @@ export function AppLoadingGate({ children }: { children: ReactNode }) {
     const fallbackTimer = window.setTimeout(finishLoading, 6_000)
     const messageTimer = window.setInterval(() => {
       setMessageIndex((currentIndex) => (currentIndex + 1) % loadingMessages.length)
-    }, 1_700)
+    }, 1_000)
 
     window.addEventListener('error', handleResourceError, true)
 
