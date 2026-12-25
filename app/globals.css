@@ -2180,7 +2180,7 @@
 .resume-builder-library { position:static; }
 .resume-builder-library ul { display:grid; grid-template-columns:repeat(auto-fit,minmax(180px,1fr)); }
 .resume-builder-workspace { gap:14px; }
-.resume-builder-editor-preview { grid-template-columns:minmax(0,1.1fr) minmax(280px,1fr) minmax(190px,.65fr); align-items:start; }
+.resume-builder-editor-preview { display:grid; grid-template-columns:minmax(0,1.1fr) minmax(280px,1fr) minmax(190px,.65fr); align-items:start; gap:14px; }
 .resume-builder-editor,.resume-builder-preview-column,.resume-builder-template-panel { min-width:0; padding:17px; border:1px solid #20347d; border-radius:13px; background:#0c1946; box-shadow:0 8px 24px rgb(2 5 18 / 13%); }
 .resume-builder-editor { max-height:none; overflow:visible; }
 .resume-builder-preview-column { position:sticky; top:16px; }
@@ -4975,3 +4975,90 @@ a.agent-history-card:hover { border-color: var(--halo-hover-line); background: v
 
 /* The GitHub mark ships black; invert it on the dark canvas. */
 :root:not(.light) .login-provider img[src*="github"] { filter: invert(1) brightness(1.7); }
+
+/* Resume templates: generation picker */
+.resume-builder-template-field { display: flex; min-width: 0; flex-direction: column; gap: 10px; margin: 0; padding: 0; border: 0; }
+.resume-builder-template-field legend { display: flex; flex-direction: column; gap: 3px; padding: 0; color: var(--halo-ink-soft); font-size: 11px; font-weight: 700; }
+.resume-builder-template-field legend small { color: var(--halo-muted); font-size: 9px; font-weight: 400; line-height: 1.5; }
+.resume-generate-templates { display: grid; grid-template-columns: repeat(auto-fit, minmax(185px, 1fr)); gap: 8px; }
+.resume-generate-template { position: relative; display: flex; min-width: 0; align-items: center; gap: 10px; padding: 9px 10px; border: 1px solid var(--halo-line); border-radius: 10px; color: var(--halo-ink); background: var(--halo-surface); cursor: pointer; transition: border-color .15s ease, background .15s ease; }
+.resume-generate-template:hover { border-color: var(--halo-hover-line); background: var(--halo-surface-soft); }
+.resume-generate-template.is-selected { border-color: var(--halo-azure); background: var(--halo-sky); }
+.resume-generate-template.is-locked { cursor: not-allowed; opacity: .6; }
+.resume-generate-template input { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+.resume-generate-template:has(input:focus-visible) { outline: 2px solid var(--halo-azure); outline-offset: 2px; }
+.resume-generate-template-copy { display: flex; min-width: 0; flex: 1; flex-direction: column; gap: 3px; }
+.resume-generate-template-copy strong { font-size: 10px; }
+.resume-generate-template-copy small { display: flex; align-items: flex-start; gap: 4px; color: var(--halo-muted); font-size: 9px; line-height: 1.4; }
+.resume-generate-template-copy small svg { width: 11px; height: 11px; flex: 0 0 11px; margin-top: 1px; }
+.resume-generate-template > svg { width: 15px; height: 15px; flex: 0 0 15px; color: var(--halo-azure); }
+.resume-template-choice strong { display: inline-flex; align-items: center; gap: 5px; }
+.resume-template-lock { width: 11px; height: 11px; flex: 0 0 11px; }
+.resume-template-choice.is-locked { cursor: not-allowed; opacity: .62; }
+.resume-template-choice.is-locked:hover { border-color: var(--halo-line); background: var(--halo-surface); }
+.resume-builder-template-note { margin: 0; color: var(--halo-muted); font-size: 9px; line-height: 1.5; }
+.resume-template-mini-consultant { border-left: 11px solid #2b2b2b; }
+.resume-template-mini-consultant b { background: #3a3a3a; }
+.resume-template-mini-ats { align-items: center; }
+.resume-template-mini-ats b { width: 62%; background: #2f2f2f; }
+.resume-template-mini-ats i { width: 100%; background: #dcdcdc; }
+
+/* Resume preview: Business Consultant template */
+.resume-preview.resume-template-consultant { padding: 0; overflow: hidden; background: #ffffff; }
+.resume-preview .resume-consultant-header { padding: 22px 22px 16px; border: 0; }
+.resume-preview .resume-consultant-header h2 { margin: 0; color: #333333; font-size: 25px; font-weight: 800; letter-spacing: -.04em; line-height: 1.05; }
+.resume-preview .resume-consultant-header p { margin: 6px 0 0; color: #6e6e6e; font-size: 11px; font-weight: 400; letter-spacing: .01em; }
+.resume-consultant-body { display: flex; align-items: stretch; min-height: 320px; }
+.resume-consultant-sidebar { display: flex; width: 35%; flex: 0 0 35%; flex-direction: column; gap: 16px; padding: 18px 16px 22px; color: #f0f0f0; background: #2b2b2b; }
+.resume-consultant-main { display: flex; min-width: 0; flex: 1; flex-direction: column; gap: 16px; padding: 16px 20px 22px; }
+.resume-preview .resume-consultant-sidebar section,
+.resume-preview .resume-consultant-main section { margin-top: 0; }
+.resume-preview .resume-consultant-sidebar h3 { margin: 0 0 10px; padding-bottom: 6px; border-bottom: 1px solid #f5f5f5; color: #ffffff; font-size: 11px; font-weight: 800; letter-spacing: .04em; }
+.resume-preview .resume-consultant-main h3 { margin: 0 0 9px; padding-bottom: 6px; border-bottom: 1px solid #2f2f2f; color: #2f2f2f; font-size: 11.5px; font-weight: 800; letter-spacing: .03em; }
+.resume-preview .resume-consultant-sidebar p { color: #e6e6e6; font-size: 8px; line-height: 1.5; }
+.resume-consultant-contact,
+.resume-consultant-expertise,
+.resume-consultant-bullets { display: flex; flex-direction: column; gap: 5px; margin: 0; padding: 0; list-style: none; }
+.resume-consultant-contact li { color: #e6e6e6; font-size: 8px; line-height: 1.5; overflow-wrap: anywhere; }
+.resume-consultant-expertise li { position: relative; padding-left: 10px; color: #f0f0f0; font-size: 8px; line-height: 1.5; }
+.resume-consultant-expertise li::before { position: absolute; top: .55em; left: 1px; width: 3px; height: 3px; border-radius: 50%; background: #ffffff; content: ""; }
+.resume-consultant-education { display: flex; flex-direction: column; gap: 2px; margin-bottom: 10px; }
+.resume-consultant-education strong { color: #ffffff; font-size: 9px; font-weight: 700; }
+.resume-consultant-education span { color: #e2e2e2; font-size: 8px; line-height: 1.4; }
+.resume-consultant-education small { color: #c9c9c9; font-size: 7.5px; }
+.resume-consultant-entry { margin-bottom: 12px; }
+.resume-consultant-entry-head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
+.resume-preview .resume-consultant-entry-head h4 { margin: 0; color: #333333; font-size: 9.5px; font-weight: 600; }
+.resume-consultant-entry-head span { flex: 0 1 auto; color: #6b6b6b; font-size: 7.5px; text-align: right; overflow-wrap: anywhere; }
+.resume-preview .resume-consultant-entry > strong { display: block; margin-top: 2px; color: #2f2f2f; font-size: 8.5px; }
+.resume-preview .resume-consultant-entry p { margin: 4px 0 0; color: #555555; font-size: 8px; line-height: 1.55; white-space: pre-line; }
+.resume-preview .resume-consultant-entry p.resume-consultant-tech { color: #6b6b6b; font-size: 7.5px; }
+.resume-consultant-bullets li { position: relative; padding-left: 9px; color: #555555; font-size: 8px; line-height: 1.5; }
+.resume-consultant-bullets li::before { position: absolute; left: 1px; color: #555555; content: "•"; }
+.resume-preview .resume-consultant-main section p strong { color: #2f2f2f; }
+
+/* Resume preview: ATS Professional template */
+.resume-preview.resume-template-ats { padding: 24px 26px; color: #232323; background: #ffffff; }
+.resume-preview .resume-ats-header { padding: 0 0 12px; border: 0; text-align: center; }
+.resume-preview .resume-ats-header h2 { margin: 0; color: #232323; font-size: 23px; font-weight: 800; letter-spacing: -.01em; text-transform: uppercase; }
+.resume-preview .resume-ats-header p { margin: 3px 0 0; color: #333333; font-size: 11px; font-weight: 400; letter-spacing: .03em; text-transform: uppercase; }
+.resume-preview .resume-ats-header small { display: block; margin-top: 9px; color: #555555; font-size: 8px; line-height: 1.5; }
+.resume-preview .resume-ats section { margin-top: 14px; }
+.resume-preview .resume-ats section h3 { margin: 0 0 8px; padding-bottom: 5px; border-bottom: 1px solid #444444; color: #222222; font-size: 11px; font-weight: 800; letter-spacing: .02em; }
+.resume-preview .resume-ats section p { margin: 4px 0 0; color: #3d3d3d; font-size: 8px; line-height: 1.6; }
+.resume-ats-expertise { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 5px 12px; margin: 0; padding: 0; list-style: none; }
+.resume-ats-expertise li { color: #333333; font-size: 8px; line-height: 1.45; }
+.resume-ats-entry { margin-bottom: 11px; }
+.resume-ats-entry-head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
+.resume-preview .resume-ats-entry-head h4 { margin: 0; color: #232323; font-size: 9px; font-weight: 700; }
+.resume-ats-entry-head span { flex: 0 1 auto; color: #232323; font-size: 7.5px; font-weight: 700; text-align: right; overflow-wrap: anywhere; }
+.resume-preview .resume-ats-entry > strong { display: block; margin-top: 2px; color: #2b2b2b; font-size: 8.5px; }
+.resume-ats-bullets { display: flex; flex-direction: column; gap: 4px; margin: 5px 0 0; padding: 0; list-style: none; }
+.resume-ats-bullets li { position: relative; padding-left: 10px; color: #3d3d3d; font-size: 8px; line-height: 1.5; overflow-wrap: anywhere; }
+.resume-ats-bullets li::before { position: absolute; left: 1px; color: #3d3d3d; content: "•"; }
+.resume-ats-bullets strong { color: #232323; }
+@media (max-width: 760px) {
+  .resume-generate-templates { grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); }
+  .resume-consultant-sidebar { padding: 14px 12px 18px; }
+  .resume-consultant-main { padding: 14px 14px 18px; }
+}

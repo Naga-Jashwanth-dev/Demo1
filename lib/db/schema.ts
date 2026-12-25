@@ -218,6 +218,7 @@ export const resumes = pgTable('resumes', {
   ownerUserId: uuid('owner_user_id').notNull().references(() => authUsers.id, { onDelete: 'cascade' }),
   createdByUserId: uuid('created_by_user_id').notNull().references(() => authUsers.id, { onDelete: 'cascade' }),
   title: text('title').notNull().default('Untitled resume'),
+  template: text('template').notNull().default('modern'),
   content: jsonb('content').$type<ResumeContent>().notNull(),
   jobDescription: text('job_description'),
   atsScore: integer('ats_score'),

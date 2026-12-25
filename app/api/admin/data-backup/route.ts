@@ -20,6 +20,8 @@ import {
 import { decryptDataBackup, encryptDataBackup, MAX_DATA_BACKUP_BYTES, type DataBackupArchive } from '@/lib/data-backup'
 import { resolvePortfolioTemplateSlug } from '@/lib/portfolio-templates'
 import { ensurePortfolioTemplateSchema } from '@/lib/portfolio-templates-server'
+import { isResumeTemplateId } from '@/lib/resume-templates'
+import { ensureResumeTemplateSchema } from '@/lib/resume-templates-server'
 import {
   agentActivity,
   authAccounts,
@@ -132,6 +134,7 @@ function toIso(value: Date) {
 
 async function buildArchive(): Promise<DataBackupArchive> {
   await ensurePortfolioTemplateSchema()
+  await ensureResumeTemplateSchema()
   const [
     accounts,
     credentialAccounts,
@@ -180,7 +183,7 @@ async function buildArchive(): Promise<DataBackupArchive> {
       .from(chatShares),
     db.select({ sourceId: portfolios.id, sourceOwnerUserId: portfolios.ownerUserId, slug: portfolios.slug, name: portfolios.name, title: portfolios.title, templateSlug: portfolios.templateSlug, themeColor: portfolios.themeColor, location: portfolios.location, summary: portfolios.summary, experience: portfolios.experience, skills: portfolios.skills, education: portfolios.education, highlights: portfolios.highlights, photoPath: portfolios.photoPath, published: portfolios.published, createdAt: portfolios.createdAt })
       .from(portfolios),
-    db.select({ sourceId: resumes.id, sourceOwnerUserId: resumes.ownerUserId, sourceCreatedByUserId: resumes.createdByUserId, title: resumes.title, content: resumes.content, jobDescription: resumes.jobDescription, atsScore: resumes.atsScore, createdAt: resumes.createdAt, updatedAt: resumes.updatedAt }).from(resumes),
+    db.select({ sourceId: resumes.id, sourceOwnerUserId: resumes.ownerUserId, sourceCreatedByUserId: resumes.createdByUserId, title: resumes.title, template: resumes.template, content: resumes.content, jobDescription: resumes.jobDescription, atsScore: resumes.atsScore, createdAt: resumes.createdAt, updatedAt: resumes.updatedAt }).from(resumes),
     db.select().from(portfolioTemplates),
     db.select({
       code: membershipPlans.code,
@@ -274,7 +277,7 @@ async function buildArchive(): Promise<DataBackupArchive> {
     })),
     uploads,
     portfolios: portfolioRows.map((portfolio) => ({ ...portfolio, createdAt: toIso(portfolio.createdAt) })),
-    resumes: resumeRows.map((resume) => ({ ...resume, createdAt: toIso(resume.createdAt), updatedAt: toIso(resume.updatedAt) })),
+    resumes: resumeRows.map((resume) => ({ ...resume, template: isResumeTemplateId(resume.template) ? resume.template : undefined, createdAt: toIso(resume.createdAt), updatedAt: toIso(resume.updatedAt) })),
     portfolioTemplates: templateRows.map((template) => ({ ...template, layoutStyle: template.layoutStyle as 'editorial' | 'minimal' | 'modern', createdAt: toIso(template.createdAt), updatedAt: toIso(template.updatedAt) })),
     membershipPlans: planRows.map((plan) => ({
       ...plan,
@@ -393,6 +396,7 @@ async function restoreArchive(
   uploads: Map<string, { access: 'public' | 'private'; pathname: string; url?: string; downloadUrl?: string }>,
 ) {
   await ensurePortfolioTemplateSchema()
+  await ensureResumeTemplateSchema()
   return db.transaction(async (transaction) => {
     const { sourceToTargetUser, createdSourceUserIds, newUsers, existingUsers, unmatchedEmails } = userPlan
     const restoredUsers = [...newUsers, ...existingUsers]
@@ -638,6 +642,7 @@ async function restoreArchive(
         ownerUserId,
         createdByUserId,
         title: resume.title,
+        template: resume.template ?? 'modern',
         content: resume.content,
         jobDescription: resume.jobDescription,
         atsScore: resume.atsScore,

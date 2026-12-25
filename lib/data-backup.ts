@@ -2,6 +2,8 @@ import { createCipheriv, createDecipheriv, randomBytes, scrypt as scryptCallback
 import { gzip as gzipCallback, gunzip as gunzipCallback } from 'node:zlib'
 import { z } from 'zod'
 
+const resumeTemplateValues = ['classic', 'modern', 'fresher', 'consultant', 'ats'] as const
+
 
 const maxArchiveBytes = 64 * 1024 * 1024
 const maxUncompressedBytes = 128 * 1024 * 1024
@@ -202,6 +204,7 @@ const archiveSchema = z.object({
     sourceOwnerUserId: z.string().uuid(),
     sourceCreatedByUserId: z.string().uuid(),
     title: z.string().min(1).max(160),
+    template: z.enum(resumeTemplateValues).optional(),
     content: resumeContentSchema,
     jobDescription: z.string().max(12_000).nullable(),
     atsScore: z.number().int().nullable(),
