@@ -8,6 +8,7 @@ import { AdminDataBackup } from '@/components/admin-data-backup'
 import { AdminMembershipManagement } from '@/components/admin-membership-management'
 import { AdminResumeManagement } from '@/components/admin-resume-management'
 import { AdminTemplateManagement } from '@/components/admin-template-management'
+import { AdminResumeTemplateManagement } from '@/components/admin-resume-template-management'
 import { AdminShopifyOperations } from '@/components/admin-shopify-operations'
 import { AdminAppManagement } from '@/components/admin-app-management'
 
@@ -223,6 +224,7 @@ export function AdminDashboard({ adminName, adminEmail, adminUserId }: { adminNa
           <a href="#admin-portable-data">Backups</a>
           <a href="#admin-memberships">Memberships</a>
           <a href="#admin-portfolio-templates">Portfolio templates</a>
+          <a href="#admin-resume-templates">Resume templates</a>
           <a href="#admin-workspace-records">Workspace records</a>
         </nav>
 
@@ -253,6 +255,7 @@ export function AdminDashboard({ adminName, adminEmail, adminUserId }: { adminNa
 
           <AdminMembershipManagement />
           <AdminTemplateManagement />
+          <AdminResumeTemplateManagement />
 
 		<section id="admin-workspace-records" className="admin-workspace-card" aria-labelledby="admin-records-title">
           <div className="admin-toolbar">

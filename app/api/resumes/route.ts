@@ -8,14 +8,8 @@ import { getFeatureUpgradeMessage, getMembershipContext, getUsageLimitMessage, r
 import { db } from '@/lib/db'
 import { authUsers, resumes } from '@/lib/db/schema'
 import { calculateKeywordCoverage, resumeContentSchema } from '@/lib/resume-builder'
-import { ensureResumeTemplateSchema } from '@/lib/resume-templates-server'
-import {
-  defaultResumeTemplateId,
-  getResumeTemplateDefinition,
-  getResumeTemplateUnavailableMessage,
-  isResumeTemplateAvailableForPlan,
-  resumeTemplateSchema,
-} from '@/lib/resume-templates'
+import { ensureResumeTemplateSchema, resolveResumeTemplateAccess } from '@/lib/resume-templates-server'
+import { defaultResumeTemplateId, resumeTemplateSchema } from '@/lib/resume-templates'
 
 export const runtime = 'nodejs'
 export const dynamic = 'force-dynamic'
@@ -90,9 +84,9 @@ export async function POST(request: Request) {
         if (plan.monthlyResumeLimit <= 0) {
           return NextResponse.json({ error: getFeatureUpgradeMessage(plan.code, 'Resume builder') }, { status: 403 })
         }
-        const definition = getResumeTemplateDefinition(template)
-        if (!isResumeTemplateAvailableForPlan(definition, { planCode: plan.code, isAdmin: false })) {
-          return NextResponse.json({ error: getResumeTemplateUnavailableMessage(definition) }, { status: 403 })
+        const templateAccess = await resolveResumeTemplateAccess(template, { planCode: plan.code, isAdmin: false })
+        if (!templateAccess.allowed) {
+          return NextResponse.json({ error: templateAccess.message ?? 'Choose a template included with your membership.' }, { status: 403 })
         }
         await synchronizeSavedResumeUsage(current.account.id)
         const reservation = await reserveMonthlyUsage(current.account.id, 'resume_generations', plan.monthlyResumeLimit)
@@ -100,6 +94,12 @@ export async function POST(request: Request) {
           return NextResponse.json({ error: getUsageLimitMessage(plan.code, 'resume builds', plan.monthlyResumeLimit) }, { status: 429 })
         }
         usageReserved = true
+      }
+    }
+    if (isAdmin) {
+      const templateAccess = await resolveResumeTemplateAccess(template, { planCode: null, isAdmin: true })
+      if (!templateAccess.allowed) {
+        return NextResponse.json({ error: templateAccess.message ?? 'Choose a valid resume template.' }, { status: 403 })
       }
     }
 
@@ -139,9 +139,13 @@ export async function PATCH(request: Request) {
     if (!isAdmin && parsed.data.template) {
       const membershipContext = await getMembershipContext(current.account)
       if (!membershipContext.isAdmin) {
-        const definition = getResumeTemplateDefinition(parsed.data.template)
-        if (!isResumeTemplateAvailableForPlan(definition, { planCode: membershipContext.membership.plan.code, isAdmin: false })) {
-          return NextResponse.json({ error: getResumeTemplateUnavailableMessage(definition) }, { status: 403 })
+        const templateAccess = await resolveResumeTemplateAccess(parsed.data.template, {
+          planCode: membershipContext.membership.plan.code,
+          isAdmin: false,
+          requireEnabled: false,
+        })
+        if (!templateAccess.allowed) {
+          return NextResponse.json({ error: templateAccess.message ?? 'Choose a template included with your membership.' }, { status: 403 })
         }
       }
     }

@@ -139,6 +139,25 @@ CREATE TABLE IF NOT EXISTS resumes (
 
 ALTER TABLE public.resumes ADD COLUMN IF NOT EXISTS template text NOT NULL DEFAULT 'modern';
 
+CREATE TABLE IF NOT EXISTS resume_templates (
+  id text PRIMARY KEY,
+  name text NOT NULL UNIQUE,
+  description text NOT NULL DEFAULT '',
+  generation_guidance text NOT NULL DEFAULT '',
+  available_plans jsonb NOT NULL DEFAULT '["FREE", "GO", "PRO", "PREMIUM"]'::jsonb CHECK (jsonb_typeof(available_plans) = 'array'),
+  enabled_for_new_resumes boolean NOT NULL DEFAULT true,
+  created_at timestamptz NOT NULL DEFAULT now(),
+  updated_at timestamptz NOT NULL DEFAULT now()
+);
+
+INSERT INTO resume_templates (id, name, description, generation_guidance, available_plans, enabled_for_new_resumes) VALUES
+  ('classic', 'Classic Professional', 'Timeless, structured layout', 'Use a formal, chronological structure with one focused summary paragraph and three to four achievement lines per role.', '["FREE", "GO", "PRO", "PREMIUM"]'::jsonb, true),
+  ('modern', 'Modern Minimal', 'Clean, contemporary style', 'Keep the summary concise, lead each role with impact, and group skills into short, scannable terms.', '["FREE", "GO", "PRO", "PREMIUM"]'::jsonb, true),
+  ('fresher', 'Fresher Professional', 'Simple format for early careers', 'Lead with education, projects and internships, keep the summary to two or three sentences, and highlight transferable skills.', '["FREE", "GO", "PRO", "PREMIUM"]'::jsonb, true),
+  ('consultant', 'Business Consultant', 'Dark sidebar with contact, education and expertise', 'The layout renders contact details, education and short expertise terms in a dark sidebar, and the profile summary plus work experience in the main column. Keep the summary to three to five sentences, keep each education entry compact (degree, institution, year), keep the expertise list to short terms (at most eight), and write each role as a paragraph of two to four sentences.', '["FREE", "GO", "PRO", "PREMIUM"]'::jsonb, true),
+  ('ats', 'ATS Professional', 'Monochrome ATS layout with a centred header', 'The layout renders a centred header, an About Me paragraph, an Area of Expertise grid of short phrases, Professional Experience and Education with date ranges, then Additional Information. Return each experience description as newline-separated achievement bullets, keep expertise terms short and keyword-focused, and keep the summary to three or four sentences.', '["FREE", "GO", "PRO", "PREMIUM"]'::jsonb, true)
+ON CONFLICT DO NOTHING;
+
 CREATE INDEX IF NOT EXISTS resumes_owner_updated_idx
   ON resumes (owner_user_id, updated_at);
 

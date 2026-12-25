@@ -49,6 +49,55 @@ test('builds plan requirement copy for restricted templates', () => {
   assert.match(message, /Business Consultant template is available on the PRO and PREMIUM plans/)
 })
 
+test('applies admin overrides and hides templates disabled for new resumes', () => {
+  const options = { planCode: 'FREE', isAdmin: false }
+  const offerings = buildResumeTemplateOfferings(options, {
+    consultant: {
+      name: 'Executive Consultant',
+      description: 'Custom sidebar layout',
+      availablePlans: ['PRO', 'PRO', 'PREMIUM'],
+      enabledForNewResumes: true,
+      generationGuidance: 'Write a concise executive profile in the sidebar layout.',
+    },
+    ats: {
+      name: 'ATS Professional',
+      description: 'Monochrome ATS layout',
+      availablePlans: ['FREE', 'GO', 'PRO', 'PREMIUM'],
+      enabledForNewResumes: false,
+      generationGuidance: 'Keep bullets short and keyword-focused for ATS parsing.',
+    },
+  })
+  const consultant = offerings.find((template) => template.id === 'consultant')
+  const ats = offerings.find((template) => template.id === 'ats')
+  assert.equal(consultant.name, 'Executive Consultant')
+  assert.equal(consultant.description, 'Custom sidebar layout')
+  assert.deepEqual(consultant.availablePlans, ['PRO', 'PREMIUM'])
+  assert.equal(consultant.enabled, true)
+  assert.equal(consultant.available, false)
+  assert.equal(consultant.generationGuidance, 'Write a concise executive profile in the sidebar layout.')
+  assert.equal(ats.enabled, false)
+  assert.equal(ats.available, false)
+  assert.equal(buildResumeTemplateOfferings({ planCode: null, isAdmin: true }, {
+    ats: {
+      name: 'ATS Professional',
+      description: 'Monochrome ATS layout',
+      availablePlans: ['FREE', 'GO', 'PRO', 'PREMIUM'],
+      enabledForNewResumes: false,
+      generationGuidance: 'Keep bullets short and keyword-focused for ATS parsing.',
+    },
+  }).find((template) => template.id === 'ats').available, false)
+  assert.equal(buildResumeTemplateOfferings({ planCode: 'PREMIUM', isAdmin: false }, {
+    consultant: {
+      name: 'Executive Consultant',
+      description: 'Custom sidebar layout',
+      availablePlans: ['PRO', 'PREMIUM'],
+      enabledForNewResumes: true,
+      generationGuidance: 'Write a concise executive profile in the sidebar layout.',
+    },
+  }).find((template) => template.id === 'consultant').available, true)
+  assert.equal(offerings.every((template) => template.enabled || template.id === 'ats'), true)
+})
+
 test('formats resume content for the sidebar and ATS layouts', () => {
   const content = {
     ...emptyResumeContent,

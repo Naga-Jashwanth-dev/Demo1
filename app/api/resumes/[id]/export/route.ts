@@ -9,8 +9,8 @@ import { getMembershipContext } from '@/lib/membership'
 import { resumeContentSchema } from '@/lib/resume-builder'
 import { buildResumeDocx } from '@/lib/resume-export-docx'
 import { buildResumePdf } from '@/lib/resume-export-pdf'
-import { getResumeTemplateDefinition, getResumeTemplateUnavailableMessage, isResumeTemplateAvailableForPlan, isResumeTemplateId, resolveResumeTemplateId, type ResumeTemplateId } from '@/lib/resume-templates'
-import { ensureResumeTemplateSchema } from '@/lib/resume-templates-server'
+import { isResumeTemplateId, resolveResumeTemplateId, type ResumeTemplateId } from '@/lib/resume-templates'
+import { ensureResumeTemplateSchema, resolveResumeTemplateAccess } from '@/lib/resume-templates-server'
 
 export const runtime = 'nodejs'
 export const dynamic = 'force-dynamic'
@@ -43,9 +43,13 @@ export async function GET(request: Request, { params }: { params: Promise<{ id: 
   if (!isAdmin) {
     const membershipContext = await getMembershipContext(current.account)
     if (!membershipContext.isAdmin) {
-      const definition = getResumeTemplateDefinition(template)
-      if (!isResumeTemplateAvailableForPlan(definition, { planCode: membershipContext.membership.plan.code, isAdmin: false })) {
-        return NextResponse.json({ error: getResumeTemplateUnavailableMessage(definition) }, { status: 403 })
+      const templateAccess = await resolveResumeTemplateAccess(template, {
+        planCode: membershipContext.membership.plan.code,
+        isAdmin: false,
+        requireEnabled: false,
+      })
+      if (!templateAccess.allowed) {
+        return NextResponse.json({ error: templateAccess.message ?? 'Choose a template included with your membership.' }, { status: 403 })
       }
     }
   }
