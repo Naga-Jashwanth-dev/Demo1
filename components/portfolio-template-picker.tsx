@@ -133,7 +133,7 @@ export function PortfolioTemplatePicker({
               <span />
               <span />
               <span />
-              <em>infinitycoders.ai/p/riya-sharma</em>
+              <em>infinitycoders.ai/p/infinity-coders-ai</em>
             </div>
             <div className="builder-template-example-viewport" aria-hidden="true">
               <PortfolioTemplateExample slug={previewTemplate.slug} />
