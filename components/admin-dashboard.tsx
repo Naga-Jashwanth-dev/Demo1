@@ -9,7 +9,6 @@ import { AdminMembershipManagement } from '@/components/admin-membership-managem
 import { AdminResumeManagement } from '@/components/admin-resume-management'
 import { AdminTemplateManagement } from '@/components/admin-template-management'
 import { AdminResumeTemplateManagement } from '@/components/admin-resume-template-management'
-import { AdminShopifyOperations } from '@/components/admin-shopify-operations'
 import { AdminAppManagement } from '@/components/admin-app-management'
 
 type Account = {
@@ -220,7 +219,6 @@ export function AdminDashboard({ adminName, adminEmail, adminUserId }: { adminNa
         </div>
 
         <nav className="admin-operations-nav" aria-label="Admin console sections">
-          <a href="#admin-shopify-operations">Shopify</a>
           <a href="#admin-portable-data">Backups</a>
           <a href="#admin-memberships">Memberships</a>
           <a href="#admin-portfolio-templates">Portfolio templates</a>
@@ -250,7 +248,6 @@ export function AdminDashboard({ adminName, adminEmail, adminUserId }: { adminNa
           <article className="admin-stat-card"><span className="admin-stat-icon"><Ban aria-hidden="true" /></span><span className="admin-stat-label">Suspended accounts</span><strong>{isLoading ? '—' : accounts.filter((account) => account.banned).length}</strong><small>Account access paused</small></article>
 		</section>
 
-          <AdminShopifyOperations />
           <AdminDataBackup onRestore={() => Promise.all([mutate(), mutateChats()])} />
 
           <AdminMembershipManagement />
