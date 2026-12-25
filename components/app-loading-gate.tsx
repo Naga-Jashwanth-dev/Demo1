@@ -122,6 +122,8 @@ export function AppLoadingGate({ children }: { children: ReactNode }) {
       >
         <div className="app-loading-card">
           <div className="app-loading-logo-shell">
+            <span className="app-loading-orbit app-loading-orbit-a" aria-hidden="true" />
+            <span className="app-loading-orbit app-loading-orbit-b" aria-hidden="true" />
             <Image
               className="app-loading-logo"
               src="/agent-logo.jpg"
@@ -140,6 +142,9 @@ export function AppLoadingGate({ children }: { children: ReactNode }) {
           <div className="app-loading-indicator" aria-hidden="true">
             <span />
             <span />
+            <span />
+          </div>
+          <div className="app-loading-progress" aria-hidden="true">
             <span />
           </div>
         </div>
