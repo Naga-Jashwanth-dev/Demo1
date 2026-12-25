@@ -1,7 +1,6 @@
 'use client'
 
-import { useState } from 'react'
-import { createAppAuthClient } from '@/lib/auth/client'
+import { useEffect, useState } from 'react'
 import { Button } from '@/components/ui/button'
 
 type LoginProviderButtonsProps = {
@@ -23,7 +22,15 @@ export function LoginProviderButtons({
   const [error, setError] = useState<string | null>(null)
   const isRegistering = mode === 'register'
 
-  async function signInWithGoogle() {
+  useEffect(() => {
+    function resetStartingState(event: PageTransitionEvent) {
+      if (event.persisted) setIsStarting(false)
+    }
+    window.addEventListener('pageshow', resetStartingState)
+    return () => window.removeEventListener('pageshow', resetStartingState)
+  }, [])
+
+  function signInWithGoogle() {
     if (requireTerms && !termsAccepted) {
       setError('Please agree to the Terms and Conditions before signing in.')
       return
@@ -34,25 +41,25 @@ export function LoginProviderButtons({
       return
     }
 
-    setIsStarting(true)
     setError(null)
+    setIsStarting(true)
 
-    try {
-      const auth = createAppAuthClient(authBaseUrl)
-      const result = await auth.signIn.social({
-        provider: 'google',
-        callbackURL: new URL('/auth/callback', window.location.origin).toString(),
-        additionalParams: { prompt: 'select_account' },
-      })
+    const startUrl = `${authBaseUrl.replace(/\/$/, '')}/google/start`
 
-      if (result.error) {
-        setError('We couldn’t start Google sign-in. Please try again in a moment.')
+    // Embedded previews cannot be navigated to Google's consent screen, so open it in a tab.
+    if (window.self !== window.top) {
+      const popup = window.open(startUrl, '_blank')
+      if (!popup) {
+        setIsStarting(false)
+        setError('Allow pop-ups for this site, then try again.')
+        return
       }
-    } catch {
-      setError('We couldn’t start Google sign-in. Please try again in a moment.')
-    } finally {
+      popup.opener = null
       setIsStarting(false)
+      return
     }
+
+    window.location.assign(startUrl)
   }
 
   return (
@@ -62,7 +69,7 @@ export function LoginProviderButtons({
         variant="outline"
         size="lg"
         type="button"
-        onClick={() => signInWithGoogle()}
+        onClick={signInWithGoogle}
         disabled={isStarting || !authBaseUrl || (requireTerms && !termsAccepted)}
       >
         <img src="/google-icon.svg" alt="" aria-hidden="true" />
