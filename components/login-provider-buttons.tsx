@@ -6,19 +6,25 @@ import { Button } from '@/components/ui/button'
 
 type LoginProviderButtonsProps = {
   authBaseUrl?: string
-  termsAccepted: boolean
+  termsAccepted?: boolean
+  requireTerms?: boolean
+  mode?: 'login' | 'register'
+  describedById?: string
 }
 
-type SocialProvider = 'google' | 'github'
-
-export function LoginProviderButtons({ authBaseUrl, termsAccepted }: LoginProviderButtonsProps) {
-  const [startingProvider, setStartingProvider] = useState<SocialProvider | null>(null)
+export function LoginProviderButtons({
+  authBaseUrl,
+  termsAccepted = false,
+  requireTerms = false,
+  mode = 'login',
+  describedById,
+}: LoginProviderButtonsProps) {
+  const [isStarting, setIsStarting] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  const isRegistering = mode === 'register'
 
-  async function signInWith(provider: SocialProvider) {
-    const providerName = provider === 'github' ? 'GitHub' : 'Google'
-
-    if (!termsAccepted) {
+  async function signInWithGoogle() {
+    if (requireTerms && !termsAccepted) {
       setError('Please agree to the Terms and Conditions before signing in.')
       return
     }
@@ -28,52 +34,49 @@ export function LoginProviderButtons({ authBaseUrl, termsAccepted }: LoginProvid
       return
     }
 
-    setStartingProvider(provider)
+    setIsStarting(true)
     setError(null)
 
     try {
       const auth = createAppAuthClient(authBaseUrl)
       const result = await auth.signIn.social({
-        provider,
+        provider: 'google',
         callbackURL: new URL('/auth/callback', window.location.origin).toString(),
-        ...(provider === 'google' ? { additionalParams: { prompt: 'select_account' } } : {}),
+        additionalParams: { prompt: 'select_account' },
       })
 
       if (result.error) {
-        setError(`We couldn’t start ${providerName} sign-in. Please check that ${providerName} OAuth is configured and try again.`)
+        setError('We couldn’t start Google sign-in. Please try again in a moment.')
       }
     } catch {
-      setError(`We couldn’t start ${providerName} sign-in. Please check that ${providerName} OAuth is configured and try again.`)
+      setError('We couldn’t start Google sign-in. Please try again in a moment.')
     } finally {
-      setStartingProvider(null)
+      setIsStarting(false)
     }
   }
 
   return (
-    <div className="login-providers" aria-describedby="login-provider-note">
+    <div className="login-providers" aria-describedby={describedById}>
       <Button
         className="login-provider"
         variant="outline"
         size="lg"
-        onClick={() => signInWith('google')}
-        disabled={startingProvider !== null || !authBaseUrl || !termsAccepted}
+        type="button"
+        onClick={() => signInWithGoogle()}
+        disabled={isStarting || !authBaseUrl || (requireTerms && !termsAccepted)}
       >
         <img src="/google-icon.svg" alt="" aria-hidden="true" />
-        <span>{startingProvider === 'google' ? 'Connecting to Google…' : 'Sign in with Google'}</span>
+        <span>
+          {isStarting
+            ? 'Connecting to Google…'
+            : isRegistering
+              ? 'Sign up with Google'
+              : 'Sign in with Google'}
+        </span>
       </Button>
-      <Button
-        className="login-provider"
-        variant="outline"
-        size="lg"
-        onClick={() => signInWith('github')}
-        disabled={startingProvider !== null || !authBaseUrl || !termsAccepted}
-      >
-        <img src="/github-icon.svg" alt="" aria-hidden="true" />
-        <span>{startingProvider === 'github' ? 'Connecting to GitHub…' : 'Sign in with GitHub'}</span>
-      </Button>
-      {startingProvider && (
+      {isStarting && (
         <p className="login-provider-status" role="status">
-          Redirecting to {startingProvider === 'github' ? 'GitHub' : 'Google'} sign-in…
+          Redirecting to Google sign-in…
         </p>
       )}
       {error && <p className="login-provider-error" role="alert">{error}</p>}
