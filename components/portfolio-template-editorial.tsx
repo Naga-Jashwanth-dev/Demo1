@@ -1,7 +1,6 @@
 import type { CSSProperties } from 'react'
 import type { InferSelectModel } from 'drizzle-orm'
 import type { portfolios } from '@/lib/db/schema'
-import { LegalPolicyLinks } from '@/components/legal-policy-page'
 import { PortfolioEditLauncher } from '@/components/portfolio-edit-launcher'
 import { getPortfolioCertificateTypeLabel } from '@/lib/portfolio-certificates'
 import { isCertificationResumeSection, getPortfolioCertifications, getPortfolioContactHref } from '@/lib/portfolio-edit'
@@ -175,8 +174,7 @@ export function PortfolioEditorialTemplate({ profile }: { profile: Portfolio }) 
           <span>INFINITY CODERS <b>AI</b></span>
           <span className="portfolio-footer-tagline">Built around real work. Shared by choice.</span>
         </div>
-          <LegalPolicyLinks className="portfolio-footer-policies" />
-          <div className="portfolio-footer-credit">
+        <div className="portfolio-footer-credit">
             <p>Developed by INFINITY CODERS</p>
             <ul>
               <li>MEDA NAGA JASHWANTH</li>
