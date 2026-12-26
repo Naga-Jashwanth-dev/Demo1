@@ -24,9 +24,11 @@ const groqVisionModelIds = [
   'meta-llama/llama-4-maverick-17b-128e-instruct',
 ] as const
 
+// New Google API keys reject Gemini 2.5 models as "no longer available to new
+// users"; Gemini 3.5 Flash Lite stays fast enough for structured extraction.
 const googleTextModelIds = {
-  standard: 'gemini-2.5-flash',
-  advanced: 'gemini-2.5-pro',
+  standard: 'gemini-3.5-flash-lite',
+  advanced: 'gemini-3.5-flash-lite',
 } as const
 
 let cachedGroqKeySignature: string | null = null
