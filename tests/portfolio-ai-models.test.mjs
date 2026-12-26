@@ -48,7 +48,7 @@ test('the project Google key is the only fallback after the Groq keys', () => {
     assert.equal(models.length, 2)
     assert.equal(models[0].provider, 'groq.chat')
     assert.equal(models[1].provider, 'google.generative-ai')
-    assert.equal(models[1].modelId, 'gemini-2.5-flash')
+    assert.equal(models[1].modelId, 'gemini-3.5-flash-lite')
   })
 })
 

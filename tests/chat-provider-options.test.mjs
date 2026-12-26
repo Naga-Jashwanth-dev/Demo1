@@ -12,18 +12,22 @@ test('Think mode keeps more Groq reasoning effort', () => {
   assert.deepEqual(options, { groq: { reasoningEffort: 'medium' } })
 })
 
-test('Gemini 2.5 Flash skips thinking unless Think mode is on', () => {
+test('Gemini 3 Flash Lite uses minimal thinking unless Think mode is on', () => {
+  assert.deepEqual(
+    getChatProviderOptions({ provider: 'google.generative-ai', modelId: 'gemini-3.5-flash-lite' }, false),
+    { google: { thinkingConfig: { thinkingLevel: 'minimal' } } },
+  )
+  assert.deepEqual(
+    getChatProviderOptions({ provider: 'google.generative-ai', modelId: 'gemini-3.5-flash-lite' }, true),
+    { google: { thinkingConfig: { thinkingLevel: 'medium' } } },
+  )
+})
+
+test('Gemini 2.5 models keep their supported thinking budgets', () => {
   assert.deepEqual(
     getChatProviderOptions({ provider: 'google.generative-ai', modelId: 'gemini-2.5-flash' }, false),
     { google: { thinkingConfig: { thinkingBudget: 0 } } },
   )
-  assert.deepEqual(
-    getChatProviderOptions({ provider: 'google.generative-ai', modelId: 'gemini-2.5-flash' }, true),
-    { google: { thinkingConfig: { thinkingBudget: 512 } } },
-  )
-})
-
-test('Gemini 2.5 Pro keeps the minimum supported thinking budget when Think is off', () => {
   assert.deepEqual(
     getChatProviderOptions({ provider: 'google.generative-ai', modelId: 'gemini-2.5-pro' }, false),
     { google: { thinkingConfig: { thinkingBudget: 128 } } },
