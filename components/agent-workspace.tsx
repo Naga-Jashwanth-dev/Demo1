@@ -13,6 +13,13 @@ import { DashboardHome } from '@/components/dashboard-home'
 import { LegalPolicyLinks } from '@/components/legal-policy-page'
 import { PortfolioTemplateDialog } from '@/components/portfolio-template-dialog'
 import { getPortfolioTemplateDefinition, type PortfolioTemplateOffering } from '@/lib/portfolio-templates'
+import {
+  DEFAULT_PORTFOLIO_COLOR,
+  PORTFOLIO_COLOR_PRESETS,
+  getPromptPortfolioColor,
+  isValidPortfolioColor,
+  resolvePortfolioThemeColor,
+} from '@/lib/portfolio-color'
 
 const panelLoading = () => <div className="agent-panel-loading" role="status">Loading…</div>
 const ChatbotAgent = dynamic(() => import('@/components/chatbot-agent').then((mod) => mod.ChatbotAgent), { loading: panelLoading })
@@ -213,17 +220,6 @@ const prompts = [
   'Showcase my strongest projects',
 ]
 
-const defaultPortfolioColor = '#b85e42'
-const portfolioColorPattern = /^#[\da-fA-F]{6}$/
-const portfolioColorPromptPattern = /\b(?:colou?r|red|orange|yellow|green|blue|purple|pink|brown|black|white|gray|grey|cyan|magenta|teal|turquoise|navy|indigo|violet|maroon|olive|lime|aqua|silver|gold|beige|coral|crimson|lavender|mint|sage|plum|forest|ocean|terracotta)\b|#[\da-fA-F]{6}/i
-const portfolioColorPresets = [
-  { name: 'Terracotta', color: '#b85e42' },
-  { name: 'Ocean', color: '#2f6f78' },
-  { name: 'Forest', color: '#4d7554' },
-  { name: 'Indigo', color: '#5b62a8' },
-  { name: 'Plum', color: '#8a5378' },
-]
-
 function PortfolioGenerationScreen({ elapsedSeconds }: { elapsedSeconds: number }) {
   const elapsedTime = `${String(Math.floor(elapsedSeconds / 60)).padStart(2, '0')}:${String(elapsedSeconds % 60).padStart(2, '0')}`
 
@@ -299,7 +295,8 @@ export function AgentWorkspace({ authBaseUrl }: { authBaseUrl?: string }) {
   const [templateRequired, setTemplateRequired] = useState(false)
   const [templateChooserOpen, setTemplateChooserOpen] = useState(false)
   const [templateChooserError, setTemplateChooserError] = useState('')
-  const [themeColor, setThemeColor] = useState(defaultPortfolioColor)
+  const [themeColor, setThemeColor] = useState(DEFAULT_PORTFOLIO_COLOR)
+  const [colorChosenByUser, setColorChosenByUser] = useState(false)
   const [loading, setLoading] = useState(false)
   const [generationSeconds, setGenerationSeconds] = useState(0)
   const [error, setError] = useState('')
@@ -460,18 +457,8 @@ export function AgentWorkspace({ authBaseUrl }: { authBaseUrl?: string }) {
     }
     setTemplateChooserOpen(false)
     setTemplateChooserError('')
-    const requestedPreset = portfolioColorPresets.find((preset) => new RegExp(`\\b${preset.name}\\b`, 'i').test(note))
-    const requestedHex = note.match(/#[\da-fA-F]{6}/)?.[0]
-    const requestedColorWords = [
-      { pattern: /\b(?:blue|teal|cyan|ocean)\b/i, color: '#2f6f78' },
-      { pattern: /\b(?:green|forest|sage)\b/i, color: '#4d7554' },
-      { pattern: /\b(?:purple|plum|pink|magenta)\b/i, color: '#8a5378' },
-      { pattern: /\b(?:indigo|navy)\b/i, color: '#5b62a8' },
-      { pattern: /\b(?:red|orange|gold|yellow|terracotta)\b/i, color: '#b85e42' },
-    ]
-    const requestedColor = requestedColorWords.find(({ pattern }) => pattern.test(note))?.color
-    const finalThemeColor = requestedPreset?.color || requestedHex || requestedColor || themeColor
-    if (!portfolioColorPattern.test(finalThemeColor)) return setError('Enter a valid 6-digit hex color, such as #b85e42.')
+    const finalThemeColor = resolvePortfolioThemeColor(note, themeColor, colorChosenByUser).toLowerCase()
+    if (!isValidPortfolioColor(finalThemeColor)) return setError('Enter a valid 6-digit hex color, such as #b85e42.')
     setThemeColor(finalThemeColor)
     setLoading(true)
     const form = new FormData()
@@ -614,7 +601,8 @@ export function AgentWorkspace({ authBaseUrl }: { authBaseUrl?: string }) {
     setTemplateRequired(false)
     setTemplateChooserOpen(false)
     setTemplateChooserError('')
-    setThemeColor(defaultPortfolioColor)
+    setThemeColor(DEFAULT_PORTFOLIO_COLOR)
+    setColorChosenByUser(false)
     setError('')
     setVisibilityError('')
     setDownloadError('')
@@ -703,6 +691,8 @@ export function AgentWorkspace({ authBaseUrl }: { authBaseUrl?: string }) {
     .map((part) => part[0])
     .join('')
     .toUpperCase()
+  const promptThemeColor = getPromptPortfolioColor(note)
+  const activeThemeColor = colorChosenByUser || !promptThemeColor ? themeColor : promptThemeColor
   if (loading) return <PortfolioGenerationScreen elapsedSeconds={generationSeconds} />
 
   return (
@@ -893,26 +883,27 @@ export function AgentWorkspace({ authBaseUrl }: { authBaseUrl?: string }) {
 
             <form className="agent-composer" onSubmit={openTemplateChooser}>
               <textarea ref={inputRef} value={note} onChange={(event) => setNote(event.target.value)} placeholder="What would you like your portfolio to highlight? (optional)" aria-label="Portfolio instructions" rows={2} disabled={loading || !candidate} />
-              {portfolioColorPromptPattern.test(note) && <div className="agent-theme-picker">
+              <div className="agent-theme-picker">
                 <div className="agent-theme-picker-copy">
                   <strong>Portfolio accent</strong>
-                  <span>Color requests in your prompt are applied automatically. You can also choose an accent here.</span>
+                  <span>Pick the exact color your generated portfolio uses. A color named in your prompt applies only when you have not picked one here.</span>
                 </div>
                 <div className="agent-theme-picker-controls">
                   <ToggleGroup
                     className="agent-theme-options"
-                    value={portfolioColorPresets.some((preset) => preset.color === themeColor.toLowerCase()) ? [themeColor.toLowerCase()] : []}
+                    value={PORTFOLIO_COLOR_PRESETS.some((preset) => preset.color === activeThemeColor.toLowerCase()) ? [activeThemeColor.toLowerCase()] : []}
                     onValueChange={(value) => {
                       const selectedColor = value[0]
                       if (selectedColor) {
                         setThemeColor(selectedColor)
+                        setColorChosenByUser(true)
                         setError('')
                       }
                     }}
                     aria-label="Choose a portfolio color"
                     disabled={!candidate || loading}
                   >
-                    {portfolioColorPresets.map((preset) => (
+                    {PORTFOLIO_COLOR_PRESETS.map((preset) => (
                       <ToggleGroupItem
                         key={preset.color}
                         className="agent-theme-swatch"
@@ -926,8 +917,8 @@ export function AgentWorkspace({ authBaseUrl }: { authBaseUrl?: string }) {
                     <input
                       type="color"
                       aria-label="Choose a custom portfolio color"
-                      value={portfolioColorPattern.test(themeColor) ? themeColor : defaultPortfolioColor}
-                      onChange={(event) => { setThemeColor(event.target.value); setError('') }}
+                      value={isValidPortfolioColor(activeThemeColor) ? activeThemeColor : DEFAULT_PORTFOLIO_COLOR}
+                      onChange={(event) => { setThemeColor(event.target.value); setColorChosenByUser(true); setError('') }}
                       disabled={!candidate || loading}
                     />
                     <span>Custom</span>
@@ -937,8 +928,8 @@ export function AgentWorkspace({ authBaseUrl }: { authBaseUrl?: string }) {
                     <input
                       type="text"
                       aria-label="Custom hex color"
-                      value={themeColor}
-                      onChange={(event) => { setThemeColor(event.target.value); setError('') }}
+                      value={activeThemeColor}
+                      onChange={(event) => { setThemeColor(event.target.value); setColorChosenByUser(true); setError('') }}
                       placeholder="#b85e42"
                       maxLength={7}
                       pattern="^#[0-9a-fA-F]{6}$"
@@ -948,7 +939,7 @@ export function AgentWorkspace({ authBaseUrl }: { authBaseUrl?: string }) {
                     />
                   </label>
                 </div>
-              </div>}
+              </div>
               {(resume || portrait) && <div className="agent-attachments">{resume && <div className="agent-file-pill"><FileText size={15} /><span>{resume.name}</span><button type="button" aria-label="Remove resume" onClick={() => { setResume(null); if (resumeRef.current) resumeRef.current.value = '' }}><X size={14} /></button></div>}{portrait && <div className="agent-file-pill"><ImagePlus size={15} /><span>{portrait.name}</span><button type="button" aria-label="Remove portrait" onClick={() => { portraitUploadRef.current?.controller.abort(); portraitUploadRef.current = null; setPortrait(null); setUploadedPortrait(null); if (portraitRef.current) portraitRef.current.value = '' }}><X size={14} /></button></div>}</div>}
               <div className="agent-composer-toolbar">
                 <div className="agent-upload-actions">

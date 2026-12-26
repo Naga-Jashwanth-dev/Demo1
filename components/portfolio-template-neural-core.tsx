@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react'
+import { useEffect, useMemo, useRef, useState, type CSSProperties, type FormEvent } from 'react'
 import type { InferSelectModel } from 'drizzle-orm'
 import {
   ArrowDown,
@@ -134,7 +134,13 @@ function getContactIcon(label: string, href: string | null) {
   return ExternalLink
 }
 
-function NeuralCoreCanvas({ playing, className }: { playing: boolean; className?: string }) {
+function parseHexColor(value: string): [number, number, number] {
+  const match = /^#([\da-f]{2})([\da-f]{2})([\da-f]{2})$/i.exec(value)
+  if (!match) return [123, 108, 255]
+  return [Number.parseInt(match[1], 16), Number.parseInt(match[2], 16), Number.parseInt(match[3], 16)]
+}
+
+function NeuralCoreCanvas({ playing, accentColor, className }: { playing: boolean; accentColor: string; className?: string }) {
   const canvasRef = useRef<HTMLCanvasElement>(null)
 
   useEffect(() => {
@@ -142,6 +148,10 @@ function NeuralCoreCanvas({ playing, className }: { playing: boolean; className?
     if (!canvas) return
     const context = canvas.getContext('2d')
     if (!context) return
+
+    const [accentRed, accentGreen, accentBlue] = parseHexColor(accentColor)
+    const accent = (alpha: number) => `rgba(${accentRed}, ${accentGreen}, ${accentBlue}, ${alpha})`
+    const accentBright = (alpha: number) => `rgba(${Math.round(accentRed + (255 - accentRed) * 0.4)}, ${Math.round(accentGreen + (255 - accentGreen) * 0.4)}, ${Math.round(accentBlue + (255 - accentBlue) * 0.4)}, ${alpha})`
 
     const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches
     const frequency = 2
@@ -236,8 +246,8 @@ function NeuralCoreCanvas({ playing, className }: { playing: boolean; className?
       context.clearRect(0, 0, cssWidth, cssHeight)
 
       const glow = context.createRadialGradient(centerX, centerY, 0, centerX, centerY, radius * 1.25)
-      glow.addColorStop(0, 'rgba(52, 211, 153, 0.22)')
-      glow.addColorStop(0.45, 'rgba(99, 102, 241, 0.08)')
+      glow.addColorStop(0, accent(0.22))
+      glow.addColorStop(0.45, accent(0.08))
       glow.addColorStop(1, 'rgba(5, 6, 13, 0)')
       context.fillStyle = glow
       context.fillRect(0, 0, cssWidth, cssHeight)
@@ -254,7 +264,7 @@ function NeuralCoreCanvas({ playing, className }: { playing: boolean; className?
           0,
           Math.PI * 2,
         )
-        context.strokeStyle = `rgba(129, 140, 255, ${0.34 - ring * 0.1})`
+        context.strokeStyle = accent(0.34 - ring * 0.1)
         context.stroke()
       }
 
@@ -277,7 +287,7 @@ function NeuralCoreCanvas({ playing, className }: { playing: boolean; className?
         context.beginPath()
         context.moveTo(first.x, first.y)
         context.lineTo(second.x, second.y)
-        context.strokeStyle = `rgba(139, 148, 255, ${alpha})`
+        context.strokeStyle = accent(alpha)
         context.stroke()
       }
 
@@ -285,7 +295,7 @@ function NeuralCoreCanvas({ playing, className }: { playing: boolean; className?
         if (point.depth < -0.1) continue
         context.beginPath()
         context.arc(point.x, point.y, Math.max(1, radius * 0.012), 0, Math.PI * 2)
-        context.fillStyle = `rgba(196, 181, 253, ${0.35 + ((point.depth + 1) / 2) * 0.45})`
+        context.fillStyle = accentBright(0.35 + ((point.depth + 1) / 2) * 0.45)
         context.fill()
       }
 
@@ -306,12 +316,12 @@ function NeuralCoreCanvas({ playing, className }: { playing: boolean; className?
         context.beginPath()
         context.moveTo(first.x, first.y)
         context.lineTo(second.x, second.y)
-        context.strokeStyle = `rgba(52, 211, 153, ${pulse})`
+        context.strokeStyle = accentBright(pulse)
         context.stroke()
       }
       const coreGlow = context.createRadialGradient(centerX, centerY, 0, centerX, centerY, radius * 0.34)
-      coreGlow.addColorStop(0, `rgba(52, 211, 153, ${0.34 * pulse})`)
-      coreGlow.addColorStop(1, 'rgba(52, 211, 153, 0)')
+      coreGlow.addColorStop(0, accentBright(0.34 * pulse))
+      coreGlow.addColorStop(1, accentBright(0))
       context.fillStyle = coreGlow
       context.beginPath()
       context.arc(centerX, centerY, radius * 0.34, 0, Math.PI * 2)
@@ -374,12 +384,13 @@ function NeuralCoreCanvas({ playing, className }: { playing: boolean; className?
       resizeObserver.disconnect()
       intersectionObserver.disconnect()
     }
-  }, [playing])
+  }, [accentColor, playing])
 
   return <canvas ref={canvasRef} className={className} aria-hidden="true" />
 }
 
 export function PortfolioNeuralCoreTemplate({ profile }: { profile: Portfolio }) {
+  const portfolioStyle = { '--portfolio-accent': profile.themeColor } as CSSProperties
   const entries = profile.highlights ?? []
   const contacts = entries.filter((item) => item.kind === 'contact' && item.title.trim() && item.evidence.trim())
   const experience = profile.experience.filter((item) => [item.role, item.company, item.dates, item.description].some((value) => value.trim()))
@@ -523,7 +534,7 @@ export function PortfolioNeuralCoreTemplate({ profile }: { profile: Portfolio })
   }
 
   return (
-    <main className="neural-site">
+    <main className="neural-site" style={portfolioStyle}>
       <div className="neural-stars" aria-hidden="true" />
 
       <nav className="neural-nav" aria-label="Portfolio sections">
@@ -578,7 +589,7 @@ export function PortfolioNeuralCoreTemplate({ profile }: { profile: Portfolio })
             </div>
           </div>
           <div className="neural-hero-visual">
-            <NeuralCoreCanvas playing={scenePlaying} className="neural-orb neural-orb-hero" />
+            <NeuralCoreCanvas playing={scenePlaying} accentColor={profile.themeColor} className="neural-orb neural-orb-hero" />
             <figure className="neural-portrait-card">
               <img className="neural-portrait" src={`/api/portfolio-photo/${profile.slug}`} alt={`${profile.name} portrait`} />
               <figcaption className="neural-portrait-meta">
@@ -595,7 +606,7 @@ export function PortfolioNeuralCoreTemplate({ profile }: { profile: Portfolio })
         </section>
 
         <section className="neural-section" id="projects" aria-labelledby="neural-projects-title">
-          <NeuralCoreCanvas playing={scenePlaying} className="neural-orb neural-orb-projects" />
+          <NeuralCoreCanvas playing={scenePlaying} accentColor={profile.themeColor} className="neural-orb neural-orb-projects" />
           <div className="neural-section-head">
             <div>
               <p className="neural-eyebrow">01 / SELECTED WORK</p>
@@ -698,7 +709,7 @@ export function PortfolioNeuralCoreTemplate({ profile }: { profile: Portfolio })
 
         {certificationCards.length > 0 && (
           <section className="neural-section" id="credentials" aria-labelledby="neural-credentials-title">
-            <NeuralCoreCanvas playing={scenePlaying} className="neural-orb neural-orb-credentials" />
+            <NeuralCoreCanvas playing={scenePlaying} accentColor={profile.themeColor} className="neural-orb neural-orb-credentials" />
             <div className="neural-section-head">
               <div>
                 <p className="neural-eyebrow">03 / VERIFIED CREDENTIALS</p>
@@ -799,7 +810,7 @@ export function PortfolioNeuralCoreTemplate({ profile }: { profile: Portfolio })
 
         {education.length > 0 && (
           <section className="neural-section" id="education" aria-labelledby="neural-education-title">
-            <NeuralCoreCanvas playing={scenePlaying} className="neural-orb neural-orb-education" />
+            <NeuralCoreCanvas playing={scenePlaying} accentColor={profile.themeColor} className="neural-orb neural-orb-education" />
             <div className="neural-section-head">
               <div>
                 <p className="neural-eyebrow">05 / ACADEMIC JOURNEY</p>
