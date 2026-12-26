@@ -5,6 +5,7 @@ import { Buffer } from 'node:buffer'
 import PDFDocument from 'pdfkit'
 import pptxgen from 'pptxgenjs'
 import { z } from 'zod'
+import { getChatProviderOptions } from '@/lib/ai/chat-provider-options'
 import { getChatTextModels } from '@/lib/ai/groq'
 
 export type ChatDocumentFormat = 'pdf' | 'text' | 'word' | 'excel' | 'powerpoint'
@@ -82,6 +83,7 @@ async function generateDocumentContent(
     system: `${documentWriterSystem}\n\n${instructions}`,
     prompt: sourceText,
     maxOutputTokens: 9_000,
+    providerOptions: getChatProviderOptions(model, false),
     abortSignal,
   })
 
@@ -315,6 +317,7 @@ async function createExcelDocument(sourceText: string, model: ChatDocumentModel,
     system: `${documentWriterSystem}\n\nCreate a professional, immediately useful Excel workbook tailored to the requested task. Populate meaningful rows with relevant, non-personal factual information or a functional example; never return empty worksheets, blank rows, or placeholder data. Use short, descriptive sheet names, concise headers, consistent units and value types, and a sensible column order. Never invent personal values, precise statistics, or unsupported facts. Use formulas only when they add practical value; use common worksheet functions and references within this workbook only. Every formula cell must include a result value; use an empty string when no cached result is known. The title is row 1, headers are row 2, and data begins on row 3.`,
     prompt: sourceText,
     maxOutputTokens: 9_000,
+    providerOptions: getChatProviderOptions(model, false),
     abortSignal,
   })
 
@@ -398,6 +401,7 @@ async function createPowerPointDocument(sourceText: string, model: ChatDocumentM
     system: `${documentWriterSystem}\n\nCreate a polished, presentation-ready PowerPoint deck for the requested audience and purpose. Build a clear narrative from a strong opening through logically sequenced ideas to a concise conclusion or next step. Give each slide one central message, use specific slide titles and 3–5 concise, informative bullets, and include useful examples or recommendations when relevant. Vary slide purpose where appropriate rather than repeating the same structure. Keep each bullet under 220 characters, avoid markdown formatting and unsupported statistics, and make the deck useful to present aloud.`,
     prompt: sourceText,
     maxOutputTokens: 9_000,
+    providerOptions: getChatProviderOptions(model, false),
     abortSignal,
   })
 
