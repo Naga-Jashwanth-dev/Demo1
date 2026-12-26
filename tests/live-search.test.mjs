@@ -21,6 +21,9 @@ test('does not use web search for general knowledge questions', () => {
     'Explain how photosynthesis works',
     'Help me write a thank-you note',
     'What is a binary search tree?',
+    'How do I calculate the score in my React game?',
+    'Which files are in the current directory?',
+    'Show me recent changes I made in this code',
   ]) {
     assert.equal(shouldUseLiveSearch(message), false, message)
   }
