@@ -4,7 +4,7 @@ import { useEffect, useRef } from 'react'
 import { ArrowUp, LoaderCircle, X } from 'lucide-react'
 import { PortfolioAccentPicker } from '@/components/portfolio-accent-picker'
 import { PortfolioTemplatePicker } from '@/components/portfolio-template-picker'
-import type { PortfolioTemplateOffering } from '@/lib/portfolio-templates'
+import { getPortfolioTemplateDefaultColor, getPortfolioTemplateDefinition, type PortfolioTemplateOffering } from '@/lib/portfolio-templates'
 
 type PortfolioTemplateDialogProps = {
   open: boolean
@@ -19,7 +19,9 @@ type PortfolioTemplateDialogProps = {
   loadError?: boolean
   highlightRequired?: boolean
   themeColor: string
+  colorChosenByUser: boolean
   onThemeColorChange: (color: string) => void
+  onThemeColorReset: () => void
   error?: string
   disabled?: boolean
 }
@@ -37,7 +39,9 @@ export function PortfolioTemplateDialog({
   loadError = false,
   highlightRequired = false,
   themeColor,
+  colorChosenByUser,
   onThemeColorChange,
+  onThemeColorReset,
   error = '',
   disabled = false,
 }: PortfolioTemplateDialogProps) {
@@ -68,6 +72,10 @@ export function PortfolioTemplateDialog({
   }, [open])
 
   if (!open) return null
+
+  const selectedTemplate = templates.find((template) => template.slug === selectedSlug)
+  const templateDefaultColor = selectedTemplate?.defaultThemeColor ?? getPortfolioTemplateDefaultColor(selectedSlug)
+  const selectedTemplateName = selectedTemplate?.name ?? getPortfolioTemplateDefinition(selectedSlug).name
 
   return (
     <div
@@ -105,7 +113,11 @@ export function PortfolioTemplateDialog({
           accentPicker={(
             <PortfolioAccentPicker
               color={themeColor}
+              defaultColor={templateDefaultColor}
+              templateName={selectedTemplateName}
+              colorChosenByUser={colorChosenByUser}
               onChange={onThemeColorChange}
+              onUseDefault={onThemeColorReset}
               disabled={disabled || isLoading}
             />
           )}

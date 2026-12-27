@@ -2,29 +2,30 @@ import assert from 'node:assert/strict'
 import test from 'node:test'
 import {
   DEFAULT_PORTFOLIO_COLOR,
-  getPromptPortfolioColor,
   isValidPortfolioColor,
   resolvePortfolioThemeColor,
 } from '../lib/portfolio-color.ts'
+import { getPortfolioTemplateDefaultColor } from '../lib/portfolio-templates.ts'
 
-test('uses the color the user picked even when the prompt names another color', () => {
-  assert.equal(resolvePortfolioThemeColor('Use a blue theme', '#22c55e', true), '#22c55e')
-  assert.equal(resolvePortfolioThemeColor('Try Ocean', '#123abc', true), '#123abc')
+test('uses the color the user picked', () => {
+  assert.equal(resolvePortfolioThemeColor('#22c55e', true, DEFAULT_PORTFOLIO_COLOR), '#22c55e')
+  assert.equal(resolvePortfolioThemeColor('#123ABC', true, '#7b6cff'), '#123abc')
 })
 
-test('uses a prompt color when the user has not picked one', () => {
-  assert.equal(resolvePortfolioThemeColor('Make it forest green', DEFAULT_PORTFOLIO_COLOR, false), '#4d7554')
-  assert.equal(resolvePortfolioThemeColor('Accent #FF8800 please', DEFAULT_PORTFOLIO_COLOR, false), '#ff8800')
-  assert.equal(resolvePortfolioThemeColor('Something in plum', DEFAULT_PORTFOLIO_COLOR, false), '#8a5378')
+test('falls back to the selected template default color when the user has not picked one', () => {
+  assert.equal(resolvePortfolioThemeColor('#22c55e', false, '#7b6cff'), '#7b6cff')
+  assert.equal(resolvePortfolioThemeColor('', false, DEFAULT_PORTFOLIO_COLOR), DEFAULT_PORTFOLIO_COLOR)
 })
 
-test('keeps the default color when neither prompt nor picker sets one', () => {
-  assert.equal(resolvePortfolioThemeColor('Showcase my projects', DEFAULT_PORTFOLIO_COLOR, false), DEFAULT_PORTFOLIO_COLOR)
-  assert.equal(getPromptPortfolioColor('Showcase my projects'), null)
+test('each template declares its own default accent color', () => {
+  assert.equal(getPortfolioTemplateDefaultColor('editorial'), '#b85e42')
+  assert.equal(getPortfolioTemplateDefaultColor('modern'), '#b85e42')
+  assert.equal(getPortfolioTemplateDefaultColor('neural-core'), '#7b6cff')
+  assert.equal(getPortfolioTemplateDefaultColor('unknown'), '#b85e42')
 })
 
 test('returns an invalid picked value so the caller can show validation', () => {
-  assert.equal(resolvePortfolioThemeColor('Use blue', '#12', true), '#12')
+  assert.equal(resolvePortfolioThemeColor('#12', true, DEFAULT_PORTFOLIO_COLOR), '#12')
   assert.equal(isValidPortfolioColor('#12'), false)
   assert.equal(isValidPortfolioColor('#12abEF'), true)
 })

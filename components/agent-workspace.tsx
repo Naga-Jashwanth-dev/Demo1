@@ -13,10 +13,9 @@ import { DashboardHome } from '@/components/dashboard-home'
 import { ScreenWatermark } from '@/components/screen-watermark'
 import { LegalPolicyLinks } from '@/components/legal-policy-page'
 import { PortfolioTemplateDialog } from '@/components/portfolio-template-dialog'
-import { getPortfolioTemplateDefinition, type PortfolioTemplateOffering } from '@/lib/portfolio-templates'
+import { getPortfolioTemplateDefaultColor, getPortfolioTemplateDefinition, type PortfolioTemplateOffering } from '@/lib/portfolio-templates'
 import {
   DEFAULT_PORTFOLIO_COLOR,
-  getPromptPortfolioColor,
   isValidPortfolioColor,
   resolvePortfolioThemeColor,
 } from '@/lib/portfolio-color'
@@ -454,19 +453,19 @@ export function AgentWorkspace({ authBaseUrl }: { authBaseUrl?: string }) {
     if (!isSupportedPortfolioPortraitFile(portrait)) {
       return setError(`Choose a JPG, PNG, or WebP portrait up to ${portfolioPortraitSourceMaxBytes / (1024 * 1024)} MB.`)
     }
-    const finalThemeColor = resolvePortfolioThemeColor(note, themeColor, colorChosenByUser).toLowerCase()
-    if (!isValidPortfolioColor(finalThemeColor)) {
+    const finalThemeColor = resolvePortfolioThemeColor(themeColor, colorChosenByUser, templateDefaultColor)
+    if (colorChosenByUser && !isValidPortfolioColor(finalThemeColor)) {
       return setTemplateChooserError('Enter a valid 6-digit hex color, such as #b85e42.')
     }
     setTemplateChooserOpen(false)
     setTemplateChooserError('')
-    setThemeColor(finalThemeColor)
+    if (colorChosenByUser) setThemeColor(finalThemeColor)
     setLoading(true)
     const form = new FormData()
     form.set('resume', resume)
     form.set('note', note)
     form.set('templateSlug', selectedTemplate)
-    form.set('themeColor', finalThemeColor)
+    form.set('themeColor', colorChosenByUser ? finalThemeColor : '')
     try {
       let portraitPath = uploadedPortrait?.file === portrait ? uploadedPortrait.path : ''
       if (!portraitPath) {
@@ -692,8 +691,9 @@ export function AgentWorkspace({ authBaseUrl }: { authBaseUrl?: string }) {
     .map((part) => part[0])
     .join('')
     .toUpperCase()
-  const promptThemeColor = getPromptPortfolioColor(note)
-  const activeThemeColor = colorChosenByUser || !promptThemeColor ? themeColor : promptThemeColor
+  const selectedTemplateOffering = portfolioTemplates.find((template) => template.slug === selectedTemplate)
+  const templateDefaultColor = selectedTemplateOffering?.defaultThemeColor ?? getPortfolioTemplateDefaultColor(selectedTemplate)
+  const activeThemeColor = colorChosenByUser ? themeColor : templateDefaultColor
   if (loading) return <PortfolioGenerationScreen elapsedSeconds={generationSeconds} />
 
   return (
@@ -957,9 +957,16 @@ export function AgentWorkspace({ authBaseUrl }: { authBaseUrl?: string }) {
               loadError={Boolean(templateError)}
               highlightRequired={templateRequired}
               themeColor={activeThemeColor}
+              colorChosenByUser={colorChosenByUser}
               onThemeColorChange={(color) => {
                 setThemeColor(color)
                 setColorChosenByUser(true)
+                setTemplateChooserError('')
+                setError('')
+              }}
+              onThemeColorReset={() => {
+                setThemeColor(DEFAULT_PORTFOLIO_COLOR)
+                setColorChosenByUser(false)
                 setTemplateChooserError('')
                 setError('')
               }}

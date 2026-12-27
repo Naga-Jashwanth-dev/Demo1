@@ -10,6 +10,7 @@ export type PortfolioTemplateDefinition = {
   layoutStyle: PortfolioTemplateLayoutStyle
   availablePlans: PortfolioTemplatePlanCode[]
   enabledForNewPortfolios: boolean
+  defaultThemeColor: string
 }
 
 export type PortfolioTemplateOffering = PortfolioTemplateDefinition & {
@@ -33,6 +34,7 @@ export const portfolioTemplateDefinitions: PortfolioTemplateDefinition[] = [
     layoutStyle: 'editorial',
     availablePlans: ['FREE', 'GO', 'PRO', 'PREMIUM'],
     enabledForNewPortfolios: true,
+    defaultThemeColor: '#b85e42',
   },
   {
     slug: 'modern',
@@ -42,6 +44,7 @@ export const portfolioTemplateDefinitions: PortfolioTemplateDefinition[] = [
     layoutStyle: 'modern',
     availablePlans: ['GO', 'PRO', 'PREMIUM'],
     enabledForNewPortfolios: true,
+    defaultThemeColor: '#b85e42',
   },
   {
     slug: 'neural-core',
@@ -51,6 +54,7 @@ export const portfolioTemplateDefinitions: PortfolioTemplateDefinition[] = [
     layoutStyle: 'modern',
     availablePlans: ['PRO', 'PREMIUM'],
     enabledForNewPortfolios: true,
+    defaultThemeColor: '#7b6cff',
   },
 ]
 
@@ -67,6 +71,10 @@ export function resolvePortfolioTemplateSlug(value: unknown): PortfolioTemplateS
 export function getPortfolioTemplateDefinition(slug: unknown): PortfolioTemplateDefinition {
   const resolved = resolvePortfolioTemplateSlug(slug)
   return portfolioTemplateDefinitions.find((template) => template.slug === resolved) ?? portfolioTemplateDefinitions[portfolioTemplateDefinitions.length - 1]
+}
+
+export function getPortfolioTemplateDefaultColor(slug: unknown): string {
+  return getPortfolioTemplateDefinition(slug).defaultThemeColor
 }
 
 export function normalizeTemplatePlanCodes(values: string[]): PortfolioTemplatePlanCode[] {

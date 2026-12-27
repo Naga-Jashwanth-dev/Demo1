@@ -1,15 +1,27 @@
 'use client'
 
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
-import { DEFAULT_PORTFOLIO_COLOR, PORTFOLIO_COLOR_PRESETS, isValidPortfolioColor } from '@/lib/portfolio-color'
+import { PORTFOLIO_COLOR_PRESETS, isValidPortfolioColor } from '@/lib/portfolio-color'
 
 type PortfolioAccentPickerProps = {
   color: string
+  defaultColor: string
+  templateName: string
+  colorChosenByUser: boolean
   disabled?: boolean
   onChange: (color: string) => void
+  onUseDefault: () => void
 }
 
-export function PortfolioAccentPicker({ color, disabled = false, onChange }: PortfolioAccentPickerProps) {
+export function PortfolioAccentPicker({
+  color,
+  defaultColor,
+  templateName,
+  colorChosenByUser,
+  disabled = false,
+  onChange,
+  onUseDefault,
+}: PortfolioAccentPickerProps) {
   const normalizedColor = color.toLowerCase()
   const presetSelected = PORTFOLIO_COLOR_PRESETS.some((preset) => preset.color === normalizedColor)
 
@@ -17,12 +29,16 @@ export function PortfolioAccentPicker({ color, disabled = false, onChange }: Por
     <div className="agent-theme-picker">
       <div className="agent-theme-picker-copy">
         <strong>Portfolio accent</strong>
-        <span>Pick the exact color your generated portfolio uses. A color named in your prompt applies only when you have not picked one here.</span>
+        <span>
+          {colorChosenByUser
+            ? `Using your selected color. Leave it, or reset to the ${templateName} template default.`
+            : `No color is picked automatically. If you choose none, the ${templateName} template default (${defaultColor}) is used.`}
+        </span>
       </div>
       <div className="agent-theme-picker-controls">
         <ToggleGroup
           className="agent-theme-options"
-          value={presetSelected ? [normalizedColor] : []}
+          value={colorChosenByUser && presetSelected ? [normalizedColor] : []}
           onValueChange={(value) => {
             const selectedColor = value[0]
             if (selectedColor) onChange(selectedColor)
@@ -44,7 +60,7 @@ export function PortfolioAccentPicker({ color, disabled = false, onChange }: Por
           <input
             type="color"
             aria-label="Choose a custom portfolio color"
-            value={isValidPortfolioColor(color) ? color : DEFAULT_PORTFOLIO_COLOR}
+            value={isValidPortfolioColor(color) ? color : defaultColor}
             onChange={(event) => onChange(event.target.value)}
             disabled={disabled}
           />
@@ -55,15 +71,23 @@ export function PortfolioAccentPicker({ color, disabled = false, onChange }: Por
           <input
             type="text"
             aria-label="Custom hex color"
-            value={color}
+            value={colorChosenByUser ? color : ''}
             onChange={(event) => onChange(event.target.value)}
-            placeholder={DEFAULT_PORTFOLIO_COLOR}
+            placeholder={defaultColor}
             maxLength={7}
             pattern="^#[0-9a-fA-F]{6}$"
             title="Enter a 6-digit hex color, such as #b85e42."
             disabled={disabled}
           />
         </label>
+        <button
+          type="button"
+          className="agent-theme-default"
+          onClick={onUseDefault}
+          disabled={disabled || !colorChosenByUser}
+        >
+          Template default
+        </button>
       </div>
     </div>
   )
