@@ -28,6 +28,8 @@ const ProfileSettingsPanel = dynamic(() => import('@/components/profile-settings
 import type { MembershipResponse } from '@/lib/membership-types'
 import { isSupportedPortfolioPortraitFile, portfolioPortraitMaxBytes, portfolioPortraitSourceMaxBytes, portfolioResumeMaxBytes } from '@/lib/portfolio-upload-limits'
 import { copyTextToClipboard } from '@/lib/copy-to-clipboard'
+import { adaptiveTimeoutMs } from '@/lib/network-quality'
+import { createTimeoutSignal, isTransientNetworkError } from '@/lib/network-resilience'
 import useSWR from 'swr'
 import {
   ArrowUp,
@@ -86,9 +88,9 @@ async function fetchMembership(url: string): Promise<MembershipResponse> {
   return payload as MembershipResponse
 }
 
-function createRequestTimeoutSignal(timeoutMs: number) {
-  if (typeof AbortSignal !== 'undefined' && typeof AbortSignal.timeout === 'function') return AbortSignal.timeout(timeoutMs)
-  return undefined
+function isRequestTimeoutOrOfflineError(caught: unknown) {
+  if (caught instanceof Error && (caught.name === 'TimeoutError' || caught.name === 'AbortError' || caught.name === 'NetworkTimeoutError')) return true
+  return isTransientNetworkError(caught)
 }
 
 async function readPortfolioError(response: Response, fallback: string) {
@@ -190,14 +192,21 @@ type PendingPortraitUpload = {
 async function uploadPortraitFile(file: File, signal?: AbortSignal) {
   const portraitForm = new FormData()
   portraitForm.set('portrait', await optimizePortfolioPortrait(file))
-  const portraitResponse = await fetch('/api/portfolios/photo', {
-    method: 'POST',
-    credentials: 'same-origin',
-    body: portraitForm,
-    signal: signal ?? createRequestTimeoutSignal(60_000),
-  })
-  const portraitRaw = await portraitResponse.text().catch(() => '')
+  const requestTimeout = createTimeoutSignal(adaptiveTimeoutMs(60_000, 90_000), signal)
+  let portraitResponse: Response
+  let portraitRaw: string
   let portraitResult: { portraitPath?: string; error?: string } | null = null
+  try {
+    portraitResponse = await fetch('/api/portfolios/photo', {
+      method: 'POST',
+      credentials: 'same-origin',
+      body: portraitForm,
+      signal: requestTimeout.signal,
+    })
+    portraitRaw = await portraitResponse.text().catch(() => '')
+  } finally {
+    requestTimeout.cleanup()
+  }
   try {
     portraitResult = portraitRaw ? JSON.parse(portraitRaw) as { portraitPath?: string; error?: string } : null
   } catch {
@@ -488,22 +497,25 @@ export function AgentWorkspace({ authBaseUrl }: { authBaseUrl?: string }) {
         setUploadedPortrait({ file: portrait, path: portraitPath })
       }
       form.set('portraitPath', portraitPath)
-      const response = await fetch('/api/portfolios', {
-        method: 'POST',
-        credentials: 'same-origin',
-        body: form,
-        signal: createRequestTimeoutSignal(200_000),
-      })
-      if (!response.ok) throw new Error(await readPortfolioError(response, 'Portfolio generation failed. Please try again.'))
-      const result = await response.json().catch(() => null)
-      if (!result?.portfolio) throw new Error('The portfolio service returned an incomplete response. Please try again.')
-      setPortfolio({ ...result.portfolio, publicUrl: result.portfolio.publicUrl ?? null })
-      void refreshPortfolioHistory().catch(() => undefined)
+      const requestTimeout = createTimeoutSignal(adaptiveTimeoutMs(200_000, 270_000))
+      try {
+        const response = await fetch('/api/portfolios', {
+          method: 'POST',
+          credentials: 'same-origin',
+          body: form,
+          signal: requestTimeout.signal,
+        })
+        if (!response.ok) throw new Error(await readPortfolioError(response, 'Portfolio generation failed. Please try again.'))
+        const result = await response.json().catch(() => null)
+        if (!result?.portfolio) throw new Error('The portfolio service returned an incomplete response. Please try again.')
+        setPortfolio({ ...result.portfolio, publicUrl: result.portfolio.publicUrl ?? null })
+        void refreshPortfolioHistory().catch(() => undefined)
+      } finally {
+        requestTimeout.cleanup()
+      }
     } catch (caught) {
-      if (caught instanceof Error && (caught.name === 'TimeoutError' || caught.name === 'AbortError')) {
-        setError('Portfolio generation took too long on this connection. Check your internet connection and try again; your files are still attached.')
-      } else if (caught instanceof TypeError && /fetch|network|load failed/i.test(caught.message)) {
-        setError('Could not reach the portfolio service. Check your connection and try again; your files are still attached.')
+      if (isRequestTimeoutOrOfflineError(caught)) {
+        setError('Portfolio generation took too long or the connection dropped. Check your internet connection and try again; your files are still attached.')
       } else {
         setError(caught instanceof Error ? caught.message : 'Something went wrong. Please try again.')
       }
@@ -529,8 +541,9 @@ export function AgentWorkspace({ authBaseUrl }: { authBaseUrl?: string }) {
     if (!portfolio) return
     setDownloadError('')
     setDownloadingPortfolio(true)
+    const requestTimeout = createTimeoutSignal(adaptiveTimeoutMs(60_000, 100_000))
     try {
-      const response = await fetch(`/api/portfolios/${portfolio.id}/download`, { credentials: 'same-origin' })
+      const response = await fetch(`/api/portfolios/${portfolio.id}/download`, { credentials: 'same-origin', signal: requestTimeout.signal })
       if (!response.ok) {
         const payload = await response.json().catch(() => null)
         throw new Error(payload?.error || 'The editable PowerPoint could not be downloaded.')
@@ -545,8 +558,11 @@ export function AgentWorkspace({ authBaseUrl }: { authBaseUrl?: string }) {
       link.remove()
       window.setTimeout(() => URL.revokeObjectURL(downloadUrl), 1000)
     } catch (caught) {
-      setDownloadError(caught instanceof Error ? caught.message : 'The editable PowerPoint could not be downloaded.')
+      setDownloadError(isRequestTimeoutOrOfflineError(caught)
+        ? 'The download was interrupted. Check your connection and try again.'
+        : caught instanceof Error ? caught.message : 'The editable PowerPoint could not be downloaded.')
     } finally {
+      requestTimeout.cleanup()
       setDownloadingPortfolio(false)
     }
   }
@@ -554,12 +570,14 @@ export function AgentWorkspace({ authBaseUrl }: { authBaseUrl?: string }) {
   async function updatePortfolioVisibility(id: string, published: boolean) {
     setVisibilityError('')
     setVisibilityUpdatingId(id)
+    const requestTimeout = createTimeoutSignal(adaptiveTimeoutMs(20_000, 40_000))
     try {
       const response = await fetch(`/api/portfolios/${id}`, {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
         credentials: 'same-origin',
         body: JSON.stringify({ published }),
+        signal: requestTimeout.signal,
       })
       const payload = await response.json().catch(() => null)
       if (!response.ok) throw new Error(payload?.error || 'Portfolio privacy could not be updated.')
@@ -571,8 +589,11 @@ export function AgentWorkspace({ authBaseUrl }: { authBaseUrl?: string }) {
       } : current)
       await refreshPortfolioHistory()
     } catch (caught) {
-      setVisibilityError(caught instanceof Error ? caught.message : 'Portfolio privacy could not be updated.')
+      setVisibilityError(isRequestTimeoutOrOfflineError(caught)
+        ? 'Could not reach the portfolio service. Check your connection and try again.'
+        : caught instanceof Error ? caught.message : 'Portfolio privacy could not be updated.')
     } finally {
+      requestTimeout.cleanup()
       setVisibilityUpdatingId(null)
     }
   }

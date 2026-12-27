@@ -10,7 +10,8 @@ import { getDocumentGenerationFormat } from '@/lib/chat-document-intent'
 import { detectSpeechLocale, getVoicesForLocale } from '@/lib/speech-language'
 import { copyTextToClipboard } from '@/lib/copy-to-clipboard'
 import { closeModalDialog, openModalDialog } from '@/lib/dialog-compat'
-import { isRetryableHttpStatus, resilientFetch } from '@/lib/network-resilience'
+import { isRetryableHttpStatus, isTransientNetworkError, resilientFetch, sleep, waitForOnline } from '@/lib/network-resilience'
+import { adaptiveTimeoutMs, isLimitedNetwork, readNetworkQuality, subscribeNetworkQuality, type NetworkQuality } from '@/lib/network-quality'
 import type { MembershipSummary } from '@/lib/membership-types'
 
 function createClientId() {
@@ -170,6 +171,8 @@ export function ChatbotAgent({
   const [isListening, setIsListening] = useState(false)
   const [isTranscribingVoice, setIsTranscribingVoice] = useState(false)
   const [error, setError] = useState('')
+  const [networkQuality, setNetworkQuality] = useState<NetworkQuality>('fast')
+  const [canRetrySend, setCanRetrySend] = useState(false)
   const [microphonePreviewUrl, setMicrophonePreviewUrl] = useState<string | null>(null)
   const [copiedId, setCopiedId] = useState<string | null>(null)
   const [speakingReplyId, setSpeakingReplyId] = useState<string | null>(null)
@@ -216,8 +219,16 @@ export function ChatbotAgent({
   }, [])
 
   useEffect(() => {
+    setNetworkQuality(readNetworkQuality())
+    return subscribeNetworkQuality(setNetworkQuality)
+  }, [])
+
+  useEffect(() => {
     const thread = threadRef.current
-    if (thread) thread.scrollTo({ top: messages.length ? thread.scrollHeight : 0, behavior: messages.length ? 'smooth' : 'auto' })
+    if (!thread) return
+    const reducedMotion = typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    const smooth = messages.length > 0 && !reducedMotion && !isLimitedNetwork(readNetworkQuality())
+    thread.scrollTo({ top: messages.length ? thread.scrollHeight : 0, behavior: smooth ? 'smooth' : 'auto' })
   }, [messages, isStreaming])
 
   useEffect(() => {
@@ -268,9 +279,12 @@ export function ChatbotAgent({
     const trimmedPrompt = prompt.trim()
     if (!isSignedIn || isStreaming || (!trimmedPrompt && !attachment)) return
 
-    if (typeof navigator !== 'undefined' && navigator.onLine === false) {
-      setError('You are offline. Your prompt is safe in the composer — send it again when your connection returns.')
-      return
+    if (readNetworkQuality() === 'offline') {
+      const reconnected = await waitForOnline(2_500)
+      if (!reconnected) {
+        setError('You are offline. Your prompt is safe in the composer — send it again when your connection returns.')
+        return
+      }
     }
 
     const submittedEditMessageId = editingMessageId
@@ -294,6 +308,7 @@ export function ChatbotAgent({
     setPrompt('')
     setAttachment(null)
     setError('')
+    setCanRetrySend(false)
     setIsStreaming(true)
     ;[fileInputRef, photoInputRef, cameraInputRef].forEach((ref) => { if (ref.current) ref.current.value = '' })
 
@@ -306,13 +321,15 @@ export function ChatbotAgent({
         idleTimer = null
       }
     }
+    // The server finishes a slow reply within 50 seconds, so the client waits a little longer before giving up.
+    // Slower links need extra room for the first bytes to arrive after the connection wakes up.
+    const idleTimeoutMs = adaptiveTimeoutMs(60_000, 95_000, networkQuality)
     const armIdleTimer = (controller: AbortController) => {
       clearIdleTimer()
-      // The server finishes a slow reply within 50 seconds, so the client waits a little longer before giving up.
       idleTimer = window.setTimeout(() => {
         didTimeout = true
         controller.abort()
-      }, 60_000)
+      }, idleTimeoutMs)
     }
 
     let savedUserMessageId: string | null = null
@@ -350,15 +367,25 @@ export function ChatbotAgent({
       let response: Response | null = null
       for (let attempt = 1; attempt <= 2; attempt += 1) {
         armIdleTimer(controller)
-        response = await fetch(requestUrl, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          credentials: 'same-origin',
-          signal: controller.signal,
-          body: requestBody,
-        })
+        try {
+          response = await fetch(requestUrl, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            credentials: 'same-origin',
+            signal: controller.signal,
+            body: requestBody,
+          })
+        } catch (requestError) {
+          // A dropped socket or a Wi-Fi to mobile handoff surfaces as a TypeError. Wait briefly for the
+          // network to come back and resend once before falling back to the retryable composer state.
+          if (didTimeout || controller.signal.aborted || attempt === 2 || !isTransientNetworkError(requestError)) throw requestError
+          const reconnected = await waitForOnline(6_000)
+          if (!reconnected) throw requestError
+          await sleep(attempt * 700, controller.signal)
+          continue
+        }
         if (response.ok || attempt === 2 || !isRetryableHttpStatus(response.status)) break
-        await new Promise((resolve) => window.setTimeout(resolve, attempt * 800))
+        await sleep(attempt * 800, controller.signal)
       }
       if (!response) throw new Error('The assistant could not reply. Please try again.')
       if (!response.ok) {
@@ -442,6 +469,7 @@ export function ChatbotAgent({
         : caught instanceof TypeError
           ? 'Could not reach the server. Check your internet connection and try again.'
           : caught instanceof Error ? caught.message : 'The assistant could not reply. Please try again.'
+      setCanRetrySend(true)
       if (!submittedEditMessageId) {
         setPrompt(trimmedPrompt)
         setAttachment(submittedAttachment)
@@ -534,8 +562,12 @@ export function ChatbotAgent({
     }
   }
 
-  function handleKeyDown(event: KeyboardEvent<HTMLTextAreaElement>) {
-    if (event.key === 'Enter' && !event.shiftKey && !event.nativeEvent.isComposing && event.keyCode !== 229) {
+  function retryLastSend() {
+    if (isStreaming || !isSignedIn) return
+    void sendMessage()
+  }
+
+  function handleKeyDown(event: KeyboardEvent<HTMLTextAreaElement>) {    if (event.key === 'Enter' && !event.shiftKey && !event.nativeEvent.isComposing && event.keyCode !== 229) {
       event.preventDefault()
       void sendMessage()
     }
@@ -732,7 +764,7 @@ export function ChatbotAgent({
       microphoneStream.getTracks().forEach((track) => track.stop())
       microphoneStreamRef.current = null
       mediaRecorderRef.current = null
-      const audioBlob = new Blob(recordingChunksRef.current, { type: recorder.mimeType || 'audio/webm' })
+      const audioBlob = new Blob(recordingChunksRef.current, { type: recorder.mimeType || recordingChunksRef.current[0]?.type || 'audio/webm' })
       recordingChunksRef.current = []
       if (!audioBlob.size) {
         setError('No audio was recorded. Speak into your microphone and try again.')
@@ -769,7 +801,13 @@ export function ChatbotAgent({
     }
 
     try {
-      recorder.start()
+      // A one-second timeslice keeps chunks flowing on Safari, which can otherwise deliver an empty
+      // buffer when the user stops a short recording.
+      try {
+        recorder.start(1_000)
+      } catch {
+        recorder.start()
+      }
       setIsListening(true)
       recordingTimeoutRef.current = window.setTimeout(() => {
         if (recorder.state === 'recording') recorder.stop()
@@ -794,6 +832,26 @@ export function ChatbotAgent({
     speechObjectUrlRef.current = null
     speakingReplyIdRef.current = null
     setSpeakingReplyId(null)
+  }
+
+  function speakWithBrowserVoice(spokenContent: string, speechLocale: string, replyId: string) {
+    if (!('speechSynthesis' in window) || !('SpeechSynthesisUtterance' in window)) return false
+    const utterance = new SpeechSynthesisUtterance(spokenContent)
+    utterance.lang = speechLocale
+    const [matchingVoice] = getVoicesForLocale(window.speechSynthesis.getVoices(), speechLocale)
+    if (matchingVoice) utterance.voice = matchingVoice
+    speechNativeUtteranceRef.current = utterance
+    utterance.onend = () => {
+      if (speechNativeUtteranceRef.current === utterance && speakingReplyIdRef.current === replyId) stopSpokenReply()
+    }
+    utterance.onerror = (event) => {
+      if (speechNativeUtteranceRef.current === utterance && speakingReplyIdRef.current === replyId) {
+        stopSpokenReply()
+        if (event.error !== 'canceled') setError('The spoken reply could not be played. Check your audio settings and try again.')
+      }
+    }
+    window.speechSynthesis.speak(utterance)
+    return true
   }
 
   async function readReplyAloud(reply: ChatMessage) {
@@ -826,25 +884,9 @@ export function ChatbotAgent({
       if (!response.ok) {
         const payload = await response.json().catch(() => null)
         if (response.status === 503 && payload?.error === 'Spoken replies are not configured yet.') {
-          if (!('speechSynthesis' in window) || !('SpeechSynthesisUtterance' in window)) {
+          if (!speakWithBrowserVoice(spokenContent, speechLocale, reply.id)) {
             throw new Error('This browser does not support spoken replies. Try a browser with speech synthesis enabled.')
           }
-
-          const utterance = new SpeechSynthesisUtterance(spokenContent)
-          utterance.lang = speechLocale
-          const [matchingVoice] = getVoicesForLocale(window.speechSynthesis.getVoices(), speechLocale)
-          if (matchingVoice) utterance.voice = matchingVoice
-          speechNativeUtteranceRef.current = utterance
-          utterance.onend = () => {
-            if (speechNativeUtteranceRef.current === utterance && speakingReplyIdRef.current === reply.id) stopSpokenReply()
-          }
-          utterance.onerror = (event) => {
-            if (speechNativeUtteranceRef.current === utterance && speakingReplyIdRef.current === reply.id) {
-              stopSpokenReply()
-              if (event.error !== 'canceled') setError('The spoken reply could not be played. Check your audio settings and try again.')
-            }
-          }
-          window.speechSynthesis.speak(utterance)
           return
         }
         throw new Error(payload?.error || 'The spoken reply could not be generated. Please try again.')
@@ -865,7 +907,18 @@ export function ChatbotAgent({
           setError('The spoken reply could not be played. Check your audio settings and try again.')
         }
       }
-      await audio.play()
+      try {
+        await audio.play()
+      } catch (playError) {
+        if (controller.signal.aborted || speakingReplyIdRef.current !== reply.id) return
+        const blockedByBrowser = playError instanceof Error && playError.name === 'NotAllowedError'
+        if (!blockedByBrowser) throw playError
+        // iOS Safari can refuse playback once an await has consumed the tap. Dropping back to the
+        // built-in voice keeps the reply audible instead of failing.
+        if (!speakWithBrowserVoice(spokenContent, speechLocale, reply.id)) {
+          throw new Error('Your browser paused audio playback. Tap Read aloud again to hear this reply.')
+        }
+      }
     } catch (caught) {
       if (controller.signal.aborted) return
       stopSpokenReply()
@@ -1216,7 +1269,18 @@ export function ChatbotAgent({
               <input ref={photoInputRef} className="sr-only" type="file" accept="image/*" aria-label="Choose a photo" disabled={!isSignedIn} onChange={(event) => void selectAttachment(event.currentTarget.files?.[0])} />
               <input ref={fileInputRef} className="sr-only" type="file" accept=".pdf,.docx,.pptx,.xlsx,.odt,.ods,.odp,.epub,.rtf,.txt,.md,.csv,.json,.html,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document,application/vnd.openxmlformats-officedocument.presentationml.presentation,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,text/plain,text/markdown,text/csv,application/json,text/html" aria-label="Choose a document" disabled={!isSignedIn} onChange={(event) => void selectAttachment(event.currentTarget.files?.[0])} />
             </form>
-            {error && !isCameraOpen && <p className="chatbot-error" role="alert">{error}{microphonePreviewUrl && <> <a href={microphonePreviewUrl} target="_blank" rel="noreferrer">Open preview in a new tab</a></>}</p>}
+            {isStreaming && networkQuality === 'slow' && (
+              <p className="chatbot-slow-hint" role="status">Slow connection — the reply is still on its way and may take a little longer.</p>
+            )}
+            {error && !isCameraOpen && (
+              <p className="chatbot-error" role="alert">
+                {error}
+                {microphonePreviewUrl && <> <a href={microphonePreviewUrl} target="_blank" rel="noreferrer">Open preview in a new tab</a></>}
+                {canRetrySend && (prompt.trim() || attachment) && (
+                  <> <button type="button" className="chatbot-retry-button" onClick={retryLastSend} disabled={isStreaming || !isSignedIn}>Try again</button></>
+                )}
+              </p>
+            )}
 
             <p className="chatbot-disclaimer">AI CHATBOT can make mistakes. Messages and attached files are saved to chat history and sent to the AI service. Email sends, calendar events, and portfolio changes require your confirmation. Generated images and documents use public links; avoid including sensitive information.</p>
           </div>
