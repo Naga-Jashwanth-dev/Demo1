@@ -146,7 +146,7 @@ export async function POST(request: Request) {
     return NextResponse.json({ messageId: message.id, content })
   }
 
-  const membershipContext = await getMembershipContext(current.account)
+  const membershipContext = await getMembershipContext(current.account, { includeUsage: false })
   const memberPlan = membershipContext.membership?.plan
   if (!membershipContext.isAdmin && !memberPlan?.allowAgentTools) {
     return NextResponse.json({ error: getFeatureUpgradeMessage(memberPlan?.code ?? 'FREE', 'Approving agent actions') }, { status: 403 })

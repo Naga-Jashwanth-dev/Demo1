@@ -136,7 +136,7 @@ export async function POST(request: Request) {
   }
 
   const userId = current.account.id
-  const membershipContext = await getMembershipContext(current.account)
+  const membershipContext = await getMembershipContext(current.account, { includeUsage: false })
   const memberPlan = membershipContext.membership?.plan
   const { conversationId: requestedConversationId, prompt } = parsed.data
   if (!membershipContext.isAdmin && (!memberPlan?.allowImageGeneration || memberPlan.monthlyImageLimit === 0)) {

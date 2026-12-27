@@ -65,7 +65,7 @@ export async function POST(request: Request) {
 
   const { conversationId: requestedConversationId, format, prompt, attachmentName, attachmentDataUrl } = parsed.data
   const userId = current.account.id
-  const membershipContext = await getMembershipContext(current.account)
+  const membershipContext = await getMembershipContext(current.account, { includeUsage: false })
   const memberPlan = membershipContext.membership?.plan
   if (!membershipContext.isAdmin && (!memberPlan?.allowDocumentAnalysis || memberPlan.monthlyDocumentLimit === 0)) {
     return NextResponse.json({ error: getFeatureUpgradeMessage(memberPlan?.code ?? 'FREE', 'Document generation') }, { status: 403 })

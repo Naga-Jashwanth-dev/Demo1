@@ -41,7 +41,7 @@ export async function GET(request: Request, { params }: { params: Promise<{ id: 
   }
 
   if (!isAdmin) {
-    const membershipContext = await getMembershipContext(current.account)
+    const membershipContext = await getMembershipContext(current.account, { includeUsage: false })
     if (!membershipContext.isAdmin) {
       const templateAccess = await resolveResumeTemplateAccess(template, {
         planCode: membershipContext.membership.plan.code,

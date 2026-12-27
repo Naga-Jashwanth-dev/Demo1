@@ -41,7 +41,7 @@ export async function POST(request: Request) {
   }
 
   try {
-    const membership = await getMembershipContext(current.account)
+    const membership = await getMembershipContext(current.account, { includeUsage: false })
     if (!membership.isAdmin && membership.membership.plan.monthlyResumeLimit <= 0) {
       return NextResponse.json({ error: getFeatureUpgradeMessage(membership.membership.plan.code, 'Resume writing suggestions') }, { status: 403 })
     }

@@ -6,7 +6,6 @@ import { AppLoadingGate } from '@/components/app-loading-gate'
 import { AppProviders } from '@/components/app-providers'
 import { productionPortfolioOrigin } from '@/lib/portfolio-origin'
 import { DEFAULT_THEME, THEME_COLORS, THEME_COOKIE } from '@/lib/theme'
-import '../node_modules/katex/dist/katex.min.css'
 import './globals.css'
 
 const notoSansTelugu = Noto_Sans_Telugu({

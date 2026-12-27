@@ -29,7 +29,7 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: 'Sign in to use voice input.' }, { status: 401 })
   }
 
-  const membership = await getMembershipContext(current.account)
+  const membership = await getMembershipContext(current.account, { includeUsage: false })
   if (!membership.isAdmin && (!membership.membership.plan.allowAiChat || membership.membership.plan.monthlyChatLimit <= 0)) {
     return NextResponse.json({
       error: getFeatureUpgradeMessage(membership.membership.planCode, 'Voice input'),

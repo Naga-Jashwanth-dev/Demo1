@@ -77,7 +77,7 @@ export async function POST(request: Request) {
 
   let usageReserved = false
   try {
-    const membershipContext = await getMembershipContext(user)
+    const membershipContext = await getMembershipContext(user, { includeUsage: false })
     if (!membershipContext.isAdmin) {
       const plan = membershipContext.membership.plan
       if (!plan.allowAppBuilder || plan.monthlyAppLimit <= 0) {

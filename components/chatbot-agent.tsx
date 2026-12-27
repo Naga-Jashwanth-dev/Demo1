@@ -428,9 +428,11 @@ export function ChatbotAgent({
       }
 
       let pendingAnswer = ''
-      let streamFrame = 0
+      let streamTimer = 0
+      let lastStreamFlush = 0
       const flushStream = () => {
-        streamFrame = 0
+        streamTimer = 0
+        lastStreamFlush = Date.now()
         const nextContent = pendingAnswer
         setMessages((current) => current.map((message) => message.id === assistantId ? { ...message, content: nextContent } : message))
       }
@@ -439,7 +441,8 @@ export function ChatbotAgent({
         answer = await readAgentResponse(response, (streamedAnswer) => {
           armIdleTimer(controller)
           pendingAnswer = streamedAnswer
-          if (!streamFrame) streamFrame = window.requestAnimationFrame(flushStream)
+          // Re-parsing markdown on every streamed chunk keeps mid-range phones busy; ~10 updates per second reads smoothly.
+          if (!streamTimer) streamTimer = window.setTimeout(flushStream, Math.max(0, 90 - (Date.now() - lastStreamFlush)))
         })
       } catch {
         if (didTimeout || controller.signal.aborted) {
@@ -447,9 +450,9 @@ export function ChatbotAgent({
         }
         throw new Error('The reply was interrupted before it finished. Check your internet connection and try again.')
       }
-      if (streamFrame) {
-        window.cancelAnimationFrame(streamFrame)
-        streamFrame = 0
+      if (streamTimer) {
+        window.clearTimeout(streamTimer)
+        streamTimer = 0
       }
       if (!answer.trim()) throw new Error('The assistant returned an empty reply. Please try again.')
       const actionMessage = parsePendingActionsMarker(answer)
