@@ -1,6 +1,6 @@
 import { isStepCount, ToolLoopAgent } from 'ai'
 import { and, asc, desc, eq, inArray } from 'drizzle-orm'
-import { NextResponse } from 'next/server'
+import { after, NextResponse } from 'next/server'
 import { z } from 'zod'
 import { getCurrentAccount } from '@/lib/auth/admin'
 import { ADMINISTRATOR_CONTACTS } from '@/lib/auth/admin-policy'
@@ -324,17 +324,23 @@ export async function POST(request: Request) {
 
   const activitySummary = userMessage.content.trim()
     || (userMessage.attachmentName ? `Attached ${userMessage.attachmentName}` : hasImage ? 'Submitted an image for analysis' : 'Submitted an agent request')
-  void recordAgentActivity({
-    userId: current.account.id,
-    conversationId,
-    messageId: savedUserMessageId,
-    eventType: editIndex >= 0 ? 'chat_prompt_edited' : 'chat_prompt',
-    summary: activitySummary,
-    details: {
-      attachmentName: userMessage.attachmentName ?? null,
-      attachmentKind: hasImage ? 'image' : hasFile ? 'file' : null,
-      edited: editIndex >= 0,
-    },
+  after(async () => {
+    try {
+      await recordAgentActivity({
+        userId: current.account.id,
+        conversationId,
+        messageId: savedUserMessageId,
+        eventType: editIndex >= 0 ? 'chat_prompt_edited' : 'chat_prompt',
+        summary: activitySummary,
+        details: {
+          attachmentName: userMessage.attachmentName ?? null,
+          attachmentKind: hasImage ? 'image' : hasFile ? 'file' : null,
+          edited: editIndex >= 0,
+        },
+      })
+    } catch (activityError) {
+      console.error('AI CHATBOT prompt activity could not be recorded:', activityError)
+    }
   })
 
   const encoder = new TextEncoder()
@@ -456,7 +462,10 @@ export async function POST(request: Request) {
               },
             } : {}),
             stopWhen: isStepCount(5),
-            maxOutputTokens: parsed.data.think ? 2_000 : 900,
+            // gpt-oss reasoning tokens count toward maxOutputTokens, so the cap must leave room for the visible answer.
+            maxOutputTokens: parsed.data.think ? 3_600 : 1_600,
+            // The retry loop below owns provider retries; SDK retries would only stack extra backoff on top.
+            maxRetries: 0,
             providerOptions: getChatProviderOptions(model, parsed.data.think),
             instructions: buildChatSystemPrompt({
               administratorNames: ADMINISTRATOR_CONTACTS.map(({ name }) => name).join(" and "),

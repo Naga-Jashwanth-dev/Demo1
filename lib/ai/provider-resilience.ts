@@ -105,6 +105,108 @@ export async function retryProviderOperation<T>(operation: () => Promise<T>, opt
   throw lastError
 }
 
+export type HedgedRaceOptions<Candidate> = {
+  deadline: number
+  attemptTimeoutMs: number
+  hedgeDelayMs: number
+  minAttemptMs?: number
+  signal?: AbortSignal
+  onAttemptFailure?: (candidate: Candidate, error: unknown) => void
+}
+
+/**
+ * Races provider candidates: the next candidate starts as soon as the current one fails,
+ * or after `hedgeDelayMs` while the current one is still running, so a single slow or
+ * rate-limited provider cannot hold up the whole request. The first success wins and
+ * every other in-flight attempt is aborted.
+ */
+export function raceHedgedAttempts<Candidate, Result>(
+  candidates: Candidate[],
+  run: (candidate: Candidate, signal: AbortSignal) => Promise<Result>,
+  options: HedgedRaceOptions<Candidate>,
+): Promise<Result> {
+  const { deadline, attemptTimeoutMs, hedgeDelayMs, minAttemptMs = 5_000, signal, onAttemptFailure } = options
+
+  return new Promise<Result>((resolve, reject) => {
+    const controllers: AbortController[] = []
+    let nextIndex = 0
+    let active = 0
+    let lastError: unknown
+    let settled = false
+    let hedgeTimer: ReturnType<typeof setTimeout> | null = null
+
+    const settle = (outcome: { value: Result } | { error: unknown }) => {
+      if (settled) return
+      settled = true
+      if (hedgeTimer) clearTimeout(hedgeTimer)
+      signal?.removeEventListener('abort', onAbort)
+      for (const controller of controllers) controller.abort()
+      controllers.length = 0
+      if ('value' in outcome) resolve(outcome.value)
+      else reject(outcome.error)
+    }
+    const onAbort = () => settle({ error: signal?.reason ?? new DOMException('Aborted', 'AbortError') })
+    const finishWhenIdle = () => {
+      if (settled || active > 0) return
+      settle({ error: lastError ?? new Error('No provider candidate could complete the request.') })
+    }
+
+    const launch = () => {
+      if (settled) return
+      if (hedgeTimer) {
+        clearTimeout(hedgeTimer)
+        hedgeTimer = null
+      }
+      const remainingMs = deadline - Date.now()
+      if (nextIndex >= candidates.length || remainingMs < minAttemptMs) {
+        finishWhenIdle()
+        return
+      }
+
+      const candidate = candidates[nextIndex]
+      nextIndex += 1
+      const controller = new AbortController()
+      controllers.push(controller)
+      active += 1
+      const timeout = setTimeout(
+        () => controller.abort(new DOMException('The provider attempt took too long.', 'TimeoutError')),
+        Math.min(attemptTimeoutMs, remainingMs),
+      )
+
+      run(candidate, controller.signal).then(
+        (value) => {
+          clearTimeout(timeout)
+          settle({ value })
+        },
+        (error) => {
+          clearTimeout(timeout)
+          active -= 1
+          if (settled) return
+          lastError = error
+          onAttemptFailure?.(candidate, error)
+          if (nextIndex < candidates.length) launch()
+          else finishWhenIdle()
+        },
+      )
+
+      if (nextIndex < candidates.length && deadline - Date.now() > hedgeDelayMs + minAttemptMs) {
+        hedgeTimer = setTimeout(launch, hedgeDelayMs)
+      }
+    }
+
+    if (candidates.length === 0) {
+      reject(new Error('No provider candidates are configured.'))
+      return
+    }
+    if (signal?.aborted) {
+      reject(signal.reason ?? new DOMException('Aborted', 'AbortError'))
+      return
+    }
+    signal?.addEventListener('abort', onAbort, { once: true })
+    launch()
+  })
+}
+
 export type ConcurrencyGate = {
   acquire: (options?: { signal?: AbortSignal; timeoutMs?: number }) => Promise<(() => void) | null>
   run: <T>(operation: () => Promise<T>, options?: { signal?: AbortSignal; timeoutMs?: number }) => Promise<T | null>

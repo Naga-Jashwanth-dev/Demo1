@@ -232,7 +232,7 @@ function PortfolioGenerationScreen({ elapsedSeconds }: { elapsedSeconds: number 
           <div className="agent-generation-orbit" aria-hidden="true"><LoaderCircle size={34} /></div>
           <p className="agent-generation-eyebrow">YOUR NEXT OPPORTUNITY IS TAKING SHAPE</p>
           <h1 id="agent-generation-title">Creating your portfolio</h1>
-          <p className="agent-generation-description">We&apos;re turning your experience into a polished, shareable page. This can take a little while.</p>
+          <p className="agent-generation-description">We&apos;re turning your experience into a polished, shareable page. This usually takes just a few seconds.</p>
           <div className="agent-generation-progress" aria-hidden="true"><span /></div>
           <p className="agent-generation-status" role="status">Creating your portfolio and shareable URL…</p>
           <p className="agent-generation-elapsed">Time elapsed <span>{elapsedTime}</span></p>
@@ -378,9 +378,18 @@ export function AgentWorkspace({ authBaseUrl }: { authBaseUrl?: string }) {
     setActiveAgent('portfolio')
   }, [])
 
+  const previousCandidateIdRef = useRef<string | null | undefined>(undefined)
   useEffect(() => {
-    if (candidate) setActiveAgent('portfolio')
-  }, [candidate])
+    const nextCandidateId = candidate?.id ?? null
+    const previousCandidateId = previousCandidateIdRef.current
+    previousCandidateIdRef.current = nextCandidateId
+    if (!nextCandidateId) return
+    // SWR hands back a fresh session object on every revalidation, so only a real sign-in or a different
+    // account should move the user back to the portfolio builder.
+    if (previousCandidateId === null || (previousCandidateId !== undefined && previousCandidateId !== nextCandidateId)) {
+      setActiveAgent('portfolio')
+    }
+  }, [candidate?.id])
 
   useEffect(() => {
     if (!portrait) {
@@ -752,7 +761,7 @@ export function AgentWorkspace({ authBaseUrl }: { authBaseUrl?: string }) {
             {candidate && (
               <button className="agent-sign-out-button" type="button" onClick={signOut} disabled={signingOut} aria-label={signingOut ? 'Signing out' : 'Sign out'}>
                 <LogOut size={14} aria-hidden="true" />
-                <span>{signingOut ? 'Logging out…' : 'LogOut'}</span>
+                <span>{signingOut ? 'Signing out…' : 'Sign out'}</span>
               </button>
             )}
           </div>

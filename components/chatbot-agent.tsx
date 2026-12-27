@@ -308,12 +308,14 @@ export function ChatbotAgent({
     }
     const armIdleTimer = (controller: AbortController) => {
       clearIdleTimer()
+      // The server finishes a slow reply within 50 seconds, so the client waits a little longer before giving up.
       idleTimer = window.setTimeout(() => {
         didTimeout = true
         controller.abort()
-      }, 45_000)
+      }, 60_000)
     }
 
+    let savedUserMessageId: string | null = null
     try {
       const documentFormat = !submittedEditMessageId && (!submittedAttachment || submittedAttachment.kind === 'file')
         ? getDocumentGenerationFormat(trimmedPrompt)
@@ -395,10 +397,11 @@ export function ChatbotAgent({
       }
       const savedConversationId = response.headers.get('X-Conversation-Id')
       if (savedConversationId) setConversationId(savedConversationId)
-      const savedUserMessageId = response.headers.get('X-User-Message-Id')
-      if (savedUserMessageId) {
+      savedUserMessageId = response.headers.get('X-User-Message-Id')
+      const storedUserMessageId = savedUserMessageId
+      if (storedUserMessageId) {
         const optimisticUserMessageId = submittedEditMessageId ?? userMessage.id
-        setMessages((current) => current.map((message) => message.id === optimisticUserMessageId ? { ...message, id: savedUserMessageId } : message))
+        setMessages((current) => current.map((message) => message.id === optimisticUserMessageId ? { ...message, id: storedUserMessageId } : message))
       }
 
       let pendingAnswer = ''
@@ -443,7 +446,9 @@ export function ChatbotAgent({
         setPrompt(trimmedPrompt)
         setAttachment(submittedAttachment)
         setError(`${message} Your prompt is back in the composer so you can edit or retry it.`)
-        setMessages((current) => current.filter((item) => item.id !== userMessage.id && item.id !== assistantId))
+        // Once the server has stored the prompt, the list holds it under the server id instead of the local one.
+        const storedUserMessageId = savedUserMessageId ?? userMessage.id
+        setMessages((current) => current.filter((item) => item.id !== storedUserMessageId && item.id !== assistantId))
       } else if (submittedEditMessageId && message === 'This message is not available to edit.') {
         setEditingMessageId(null)
         setPrompt(trimmedPrompt)
