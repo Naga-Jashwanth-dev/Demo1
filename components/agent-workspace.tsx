@@ -310,6 +310,7 @@ export function AgentWorkspace({ authBaseUrl }: { authBaseUrl?: string }) {
   const [downloadingPortfolio, setDownloadingPortfolio] = useState(false)
   const [copied, setCopied] = useState(false)
   const [copyLinkError, setCopyLinkError] = useState('')
+  const [previewVersion, setPreviewVersion] = useState(0)
   const [mobileMenu, setMobileMenu] = useState(false)
   const [selectedDashboardOption, setSelectedDashboardOption] = useState<DashboardOption>('home')
   const [dashboardPanel, setDashboardPanel] = useState<'scheduled' | 'library' | 'plugins' | 'resume-builder' | 'app-builder' | 'membership' | 'about' | 'hackfinity' | 'administrators' | 'profile-settings' | null>(null)
@@ -551,6 +552,7 @@ export function AgentWorkspace({ authBaseUrl }: { authBaseUrl?: string }) {
         published,
         publicUrl: payload.portfolio.publicUrl ?? null,
       } : current)
+      if (portfolio?.id === id) setPreviewVersion((version) => version + 1)
       await refreshPortfolioHistory()
     } catch (caught) {
       setVisibilityError(caught instanceof Error ? caught.message : 'Portfolio privacy could not be updated.')
@@ -835,6 +837,7 @@ export function AgentWorkspace({ authBaseUrl }: { authBaseUrl?: string }) {
                 </a>
               </header>
               <iframe
+                key={`${portfolio.id}-${portfolio.published ? 'published' : 'draft'}-${previewVersion}`}
                 className="agent-preview-frame"
                 src={getPortfolioPreviewPath(portfolio.id)}
                 title={`Preview of ${portfolio.name}'s generated portfolio`}

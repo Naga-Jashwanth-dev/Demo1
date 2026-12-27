@@ -467,7 +467,10 @@ export function ChatbotAgent({
     if (!conversationId || workingActionId) return
 
     const framed = window.self !== window.top
-    const authorizationWindow = framed ? window.open('about:blank', '_blank') : null
+    // Only Google-backed actions can redirect to an authorization page. Pre-opening a blank tab for
+    // portfolio publish/unpublish would flash an empty tab that closes as soon as the action completes.
+    const mayNeedGoogleAuthorization = action.type === 'send-email' || action.type === 'create-calendar-event'
+    const authorizationWindow = framed && mayNeedGoogleAuthorization ? window.open('about:blank', '_blank') : null
     if (authorizationWindow) authorizationWindow.opener = null
     setWorkingActionId(action.id)
     setError('')

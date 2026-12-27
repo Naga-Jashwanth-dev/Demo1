@@ -10,7 +10,6 @@ import {
   type EditablePortfolio,
 } from '@/lib/portfolio-edit'
 import { getPortfolioCertificateTypeLabel } from '@/lib/portfolio-certificates'
-import { getPortfolioProjectFileTypeLabel } from '@/lib/portfolio-project-files'
 
 type PortfolioEditFormProps = {
   portfolio: EditablePortfolio
@@ -143,21 +142,6 @@ export function PortfolioEditForm({ portfolio, savedNotice, onSaved, onClose, on
     }))
   }
 
-  function clearProjectFile(index: number) {
-    updateProject(index, { filePath: undefined, fileName: undefined, fileType: undefined, fileSize: undefined })
-  }
-
-  function handleProjectLinkChange(index: number, value: string) {
-    const patch: Partial<EditableHighlight> = { link: value }
-    if (value.trim()) {
-      patch.filePath = undefined
-      patch.fileName = undefined
-      patch.fileType = undefined
-      patch.fileSize = undefined
-    }
-    updateProject(index, patch)
-  }
-
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     if (saving) return
@@ -201,13 +185,15 @@ export function PortfolioEditForm({ portfolio, savedNotice, onSaved, onClose, on
         skills: draft.skills.map((skill) => skill.trim()).filter(Boolean),
         highlights: draft.highlights
           .map((item) => {
+            const link = (item.link ?? '').trim()
             const hasFile = Boolean(item.filePath && item.fileName && item.fileType && typeof item.fileSize === 'number')
+            const keepExistingFile = hasFile && !link
             return {
               title: item.title.trim(),
               evidence: item.evidence.trim(),
-              link: hasFile ? '' : (item.link ?? '').trim(),
+              link: keepExistingFile ? '' : link,
               ...(item.projectId ? { projectId: item.projectId } : {}),
-              ...(hasFile
+              ...(keepExistingFile
                 ? {
                     filePath: item.filePath as string,
                     fileName: item.fileName as string,
@@ -477,59 +463,39 @@ export function PortfolioEditForm({ portfolio, savedNotice, onSaved, onClose, on
           <section className="portfolio-edit-group" aria-labelledby="portfolio-edit-highlights-title">
             <h3 className="portfolio-edit-group-title" id="portfolio-edit-highlights-title">Projects &amp; highlights</h3>
             <p className="portfolio-edit-group-note">
-              Add a live website link for each project so visitors can open it. Files attached when your portfolio was generated stay downloadable until you remove them.
+              Add a live website link for each project so visitors can open it.
             </p>
-            {draft.highlights.map((item, index) => {
-              const hasFile = Boolean(item.filePath && item.fileName)
-              const hasLink = Boolean((item.link ?? '').trim())
-              return (
-                <div className="portfolio-edit-item" key={`highlight-${index}`}>
-                  <div className="portfolio-edit-item-head">
-                    <strong>Project {index + 1}</strong>
-                    <button type="button" className="portfolio-edit-remove" onClick={() => removeListItem('highlights', index)} disabled={saving}>Remove</button>
-                  </div>
-                  <div className="portfolio-edit-grid">
-                    <label className="portfolio-edit-field portfolio-edit-field-full">
-                      <span>Title</span>
-                      <input className="portfolio-edit-input" value={item.title} maxLength={180} onChange={(event) => updateListItem('highlights', index, { title: event.target.value })} />
-                    </label>
-                    <label className="portfolio-edit-field portfolio-edit-field-full">
-                      <span>Description</span>
-                      <textarea className="portfolio-edit-textarea" value={item.evidence} maxLength={1400} rows={3} onChange={(event) => updateListItem('highlights', index, { evidence: event.target.value })} />
-                    </label>
-                    <label className="portfolio-edit-field portfolio-edit-field-full">
-                      <span>Project link (optional)</span>
-                      <input
-                        className="portfolio-edit-input"
-                        type="url"
-                        inputMode="url"
-                        value={item.link ?? ''}
-                        maxLength={500}
-                        placeholder="https://your-project-link.com"
-                        spellCheck={false}
-                        onChange={(event) => handleProjectLinkChange(index, event.target.value)}
-                      />
-                    </label>
-                  </div>
-                  {hasFile && (
-                    <div className="portfolio-edit-file-row">
-                      <span className="portfolio-edit-file-meta">
-                        <Check size={13} aria-hidden="true" />
-                        <span title={item.fileName}>{item.fileName}</span>
-                        <small>{getPortfolioProjectFileTypeLabel(item.fileType, item.fileName)}</small>
-                      </span>
-                      <button type="button" className="portfolio-edit-remove" onClick={() => clearProjectFile(index)} disabled={saving}>Remove file</button>
-                      <span className="portfolio-edit-hint">Remove the file to add a project link instead.</span>
-                    </div>
-                  )}
-                  {!hasFile && !hasLink && (
-                    <div className="portfolio-edit-file-row">
-                      <span className="portfolio-edit-hint">Add a project link above so visitors can open this project.</span>
-                    </div>
-                  )}
+            {draft.highlights.map((item, index) => (
+              <div className="portfolio-edit-item" key={`highlight-${index}`}>
+                <div className="portfolio-edit-item-head">
+                  <strong>Project {index + 1}</strong>
+                  <button type="button" className="portfolio-edit-remove" onClick={() => removeListItem('highlights', index)} disabled={saving}>Remove</button>
                 </div>
-              )
-            })}
+                <div className="portfolio-edit-grid">
+                  <label className="portfolio-edit-field portfolio-edit-field-full">
+                    <span>Title</span>
+                    <input className="portfolio-edit-input" value={item.title} maxLength={180} onChange={(event) => updateListItem('highlights', index, { title: event.target.value })} />
+                  </label>
+                  <label className="portfolio-edit-field portfolio-edit-field-full">
+                    <span>Description</span>
+                    <textarea className="portfolio-edit-textarea" value={item.evidence} maxLength={1400} rows={3} onChange={(event) => updateListItem('highlights', index, { evidence: event.target.value })} />
+                  </label>
+                  <label className="portfolio-edit-field portfolio-edit-field-full">
+                    <span>Project link (optional)</span>
+                    <input
+                      className="portfolio-edit-input"
+                      type="url"
+                      inputMode="url"
+                      value={item.link ?? ''}
+                      maxLength={500}
+                      placeholder="https://your-project-link.com"
+                      spellCheck={false}
+                      onChange={(event) => updateListItem('highlights', index, { link: event.target.value })}
+                    />
+                  </label>
+                </div>
+              </div>
+            ))}
             <button type="button" className="portfolio-edit-add" onClick={() => setDraft((current) => ({ ...current, highlights: [...current.highlights, { title: '', evidence: '', link: '' }] }))} disabled={saving || draft.highlights.length >= 100}>
               <Plus size={13} aria-hidden="true" /> Add project
             </button>
