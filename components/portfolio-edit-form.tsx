@@ -1,8 +1,7 @@
 'use client'
 
-import { useState, type ChangeEvent, type FormEvent, type KeyboardEvent } from 'react'
-import { zipSync } from 'fflate'
-import { Check, FolderUp, Plus, Upload } from 'lucide-react'
+import { useState, type FormEvent, type KeyboardEvent } from 'react'
+import { Check, Plus } from 'lucide-react'
 import {
   createPortfolioCertificateId,
   normalizePortfolioProjectLink,
@@ -10,17 +9,8 @@ import {
   type EditableHighlight,
   type EditablePortfolio,
 } from '@/lib/portfolio-edit'
-import {
-  getPortfolioCertificateTypeLabel,
-  portfolioCertificateAccept,
-  portfolioCertificateMaxBytes,
-} from '@/lib/portfolio-certificates'
-import {
-  getPortfolioProjectFileTypeLabel,
-  isAllowedPortfolioProjectFileName,
-  portfolioProjectAccept,
-  portfolioProjectFileMaxBytes,
-} from '@/lib/portfolio-project-files'
+import { getPortfolioCertificateTypeLabel } from '@/lib/portfolio-certificates'
+import { getPortfolioProjectFileTypeLabel } from '@/lib/portfolio-project-files'
 
 type PortfolioEditFormProps = {
   portfolio: EditablePortfolio
@@ -30,54 +20,11 @@ type PortfolioEditFormProps = {
   onSessionExpired: (message: string) => void
 }
 
-type UploadedCertificateFile = {
-  filePath: string
-  fileName: string
-  fileType: string
-  fileSize: number
-}
-
-const allowedExtensions = ['pdf', 'docx', 'jpg', 'jpeg', 'png', 'webp']
-
-const projectFolderSkipPattern = /(^|\/)(node_modules|\.git|\.next|dist|build|coverage)(\/|$)/i
-
-async function zipProjectFolder(files: File[], folderName: string) {
-  const entries: Record<string, Uint8Array> = {}
-  let fileCount = 0
-  let totalBytes = 0
-  for (const file of files) {
-    const relativePath = (file.webkitRelativePath || file.name).replace(/\\/g, '/')
-    if (!relativePath || projectFolderSkipPattern.test(relativePath)) continue
-    fileCount += 1
-    totalBytes += file.size
-    if (fileCount > 600 || totalBytes > 40 * 1024 * 1024) {
-      throw new Error('This folder is too large. Upload a ZIP or a smaller folder of code files under 4 MB.')
-    }
-    entries[relativePath] = new Uint8Array(await file.arrayBuffer())
-  }
-  if (Object.keys(entries).length === 0) {
-    throw new Error('This folder has no files to upload. Choose a folder that contains your project files.')
-  }
-  const zipped = zipSync(entries, { level: 6 })
-  if (zipped.byteLength > portfolioProjectFileMaxBytes) {
-    throw new Error('This folder is larger than 4 MB after compression. Upload a smaller folder or ZIP.')
-  }
-  const safeFolderName = folderName.replace(/[^\w.-]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 60) || 'project-folder'
-  return new File([zipped], `${safeFolderName}.zip`, { type: 'application/zip' })
-}
-
 export function PortfolioEditForm({ portfolio, savedNotice, onSaved, onClose, onSessionExpired }: PortfolioEditFormProps) {
   const [draft, setDraft] = useState<EditablePortfolio>(portfolio)
   const [skillInput, setSkillInput] = useState('')
   const [saving, setSaving] = useState(false)
-  const [uploadingCertificateId, setUploadingCertificateId] = useState<string | null>(null)
-  const [certificateErrors, setCertificateErrors] = useState<Record<string, string>>({})
-  const [uploadingProjectIndex, setUploadingProjectIndex] = useState<number | null>(null)
-  const [projectErrors, setProjectErrors] = useState<Record<number, string>>({})
   const [error, setError] = useState('')
-  const [notice, setNotice] = useState('')
-
-  const busy = saving || uploadingCertificateId !== null || uploadingProjectIndex !== null
 
   function updateField<K extends keyof EditablePortfolio>(key: K, value: EditablePortfolio[K]) {
     setDraft((current) => ({ ...current, [key]: value }))
@@ -183,74 +130,10 @@ export function PortfolioEditForm({ portfolio, savedNotice, onSaved, onClose, on
       ...current,
       certifications: current.certifications.filter((certification) => certification.certificateId !== certificateId),
     }))
-    setCertificateErrors((current) => {
-      if (!(certificateId in current)) return current
-      const next = { ...current }
-      delete next[certificateId]
-      return next
-    })
   }
 
   function clearCertificateFile(certificateId: string) {
     updateCertification(certificateId, { filePath: undefined, fileName: undefined, fileType: undefined, fileSize: undefined })
-  }
-
-  function setCertificateError(certificateId: string, message: string) {
-    setCertificateErrors((current) => ({ ...current, [certificateId]: message }))
-  }
-
-  async function handleCertificateFile(event: ChangeEvent<HTMLInputElement>, certificateId: string) {
-    const file = event.target.files?.[0]
-    event.target.value = ''
-    if (!file) return
-
-    setNotice('')
-    setCertificateError(certificateId, '')
-    const extension = file.name.split('.').pop()?.toLowerCase() ?? ''
-    if (!allowedExtensions.includes(extension)) {
-      setCertificateError(certificateId, 'Upload a PDF, DOCX, JPG, PNG, or WebP document.')
-      return
-    }
-    if (file.size === 0) {
-      setCertificateError(certificateId, 'That file is empty. Choose another document.')
-      return
-    }
-    if (file.size > portfolioCertificateMaxBytes) {
-      setCertificateError(certificateId, 'Choose a certificate document under 4 MB.')
-      return
-    }
-
-    setUploadingCertificateId(certificateId)
-    try {
-      const form = new FormData()
-      form.set('file', file)
-      const response = await fetch(`/api/portfolios/${portfolio.id}/certificates`, {
-        method: 'POST',
-        credentials: 'same-origin',
-        body: form,
-      })
-      const payload = await response.json().catch(() => null) as { certificate?: UploadedCertificateFile; error?: string } | null
-      if (response.status === 401) {
-        onSessionExpired('Your edit session expired. Enter your username and password again.')
-        return
-      }
-      if (!response.ok || !payload?.certificate) {
-        setCertificateError(certificateId, payload?.error || 'The certificate could not be uploaded. Please try again.')
-        return
-      }
-      const uploaded = payload.certificate
-      updateCertification(certificateId, {
-        filePath: uploaded.filePath,
-        fileName: uploaded.fileName,
-        fileType: uploaded.fileType,
-        fileSize: uploaded.fileSize,
-      })
-      setNotice('Certificate document uploaded. Save changes to publish it on your portfolio.')
-    } catch {
-      setCertificateError(certificateId, 'The upload could not reach the server. Check your connection and try again.')
-    } finally {
-      setUploadingCertificateId(null)
-    }
   }
 
   function updateProject(index: number, patch: Partial<EditableHighlight>) {
@@ -258,10 +141,6 @@ export function PortfolioEditForm({ portfolio, savedNotice, onSaved, onClose, on
       ...current,
       highlights: current.highlights.map((item, itemIndex) => (itemIndex === index ? { ...item, ...patch } : item)),
     }))
-  }
-
-  function setProjectError(index: number, message: string) {
-    setProjectErrors((current) => ({ ...current, [index]: message }))
   }
 
   function clearProjectFile(index: number) {
@@ -277,93 +156,12 @@ export function PortfolioEditForm({ portfolio, savedNotice, onSaved, onClose, on
       patch.fileSize = undefined
     }
     updateProject(index, patch)
-    setProjectError(index, '')
-  }
-
-  async function uploadProjectFile(index: number, file: File) {
-    setNotice('')
-    setProjectError(index, '')
-    if (!isAllowedPortfolioProjectFileName(file.name)) {
-      setProjectError(index, 'Upload a ZIP archive or a code/text file such as HTML, JS, TS, PY, or Java.')
-      return
-    }
-    if (file.size === 0) {
-      setProjectError(index, 'That file is empty. Choose another project file.')
-      return
-    }
-    if (file.size > portfolioProjectFileMaxBytes) {
-      setProjectError(index, 'Choose a project ZIP or code file under 4 MB.')
-      return
-    }
-
-    setUploadingProjectIndex(index)
-    try {
-      const form = new FormData()
-      form.set('file', file)
-      const response = await fetch(`/api/portfolios/${portfolio.id}/projects`, {
-        method: 'POST',
-        credentials: 'same-origin',
-        body: form,
-      })
-      const payload = await response.json().catch(() => null) as {
-        project?: { projectId: string; filePath: string; fileName: string; fileType: string; fileSize: number }
-        error?: string
-      } | null
-      if (response.status === 401) {
-        onSessionExpired('Your edit session expired. Enter your username and password again.')
-        return
-      }
-      if (!response.ok || !payload?.project) {
-        setProjectError(index, payload?.error || 'The project file could not be uploaded. Please try again.')
-        return
-      }
-      const uploaded = payload.project
-      updateProject(index, {
-        projectId: uploaded.projectId,
-        filePath: uploaded.filePath,
-        fileName: uploaded.fileName,
-        fileType: uploaded.fileType,
-        fileSize: uploaded.fileSize,
-        link: '',
-      })
-      setNotice('Project file uploaded. Save changes to publish it on your portfolio.')
-    } catch {
-      setProjectError(index, 'The upload could not reach the server. Check your connection and try again.')
-    } finally {
-      setUploadingProjectIndex(null)
-    }
-  }
-
-  async function handleProjectFileInput(event: ChangeEvent<HTMLInputElement>, index: number) {
-    const file = event.target.files?.[0]
-    event.target.value = ''
-    if (!file) return
-    await uploadProjectFile(index, file)
-  }
-
-  async function handleProjectFolderInput(event: ChangeEvent<HTMLInputElement>, index: number) {
-    const selected = Array.from(event.target.files ?? [])
-    event.target.value = ''
-    if (selected.length === 0) return
-
-    setNotice('')
-    setProjectError(index, '')
-    setUploadingProjectIndex(index)
-    try {
-      const folderName = selected[0].webkitRelativePath?.split('/')[0] || 'project-folder'
-      const file = await zipProjectFolder(selected, folderName)
-      await uploadProjectFile(index, file)
-    } catch (caught) {
-      setProjectError(index, caught instanceof Error ? caught.message : 'This folder could not be packed for upload.')
-      setUploadingProjectIndex(null)
-    }
   }
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
-    if (busy) return
+    if (saving) return
     setError('')
-    setNotice('')
 
     if (!draft.name.trim() || !draft.title.trim() || !draft.summary.trim()) {
       setError('Name, professional title, and summary are required.')
@@ -478,7 +276,6 @@ export function PortfolioEditForm({ portfolio, savedNotice, onSaved, onClose, on
       <div className="portfolio-edit-body">
         <div className="portfolio-edit-form">
           {savedNotice && <p className="portfolio-edit-notice" role="status">{savedNotice}</p>}
-          {notice && <p className="portfolio-edit-notice" role="status">{notice}</p>}
           {error && <p className="portfolio-edit-error" role="alert">{error}</p>}
 
           <section className="portfolio-edit-group" aria-labelledby="portfolio-edit-basics-title">
@@ -525,16 +322,13 @@ export function PortfolioEditForm({ portfolio, savedNotice, onSaved, onClose, on
           <section className="portfolio-edit-group" aria-labelledby="portfolio-edit-certifications-title">
             <h3 className="portfolio-edit-group-title" id="portfolio-edit-certifications-title">Certifications</h3>
             <p className="portfolio-edit-group-note">
-              Upload the certificate document for each certification: PDF, DOCX, JPG, PNG, or WebP up to 4 MB. Visitors can click a certification on your portfolio to open its document.
+              Certifications appear on your portfolio with the issuing organization and date. Documents attached when your portfolio was generated stay linked to each certification.
             </p>
-            {draft.certificationsFromResume && (
-              <p className="portfolio-edit-group-note">Certifications listed in your resume were added here so you can attach their documents.</p>
-            )}
             {draft.certifications.map((certification, index) => (
               <div className="portfolio-edit-item" key={certification.certificateId}>
                 <div className="portfolio-edit-item-head">
                   <strong>Certification {index + 1}</strong>
-                  <button type="button" className="portfolio-edit-remove" onClick={() => removeCertification(certification.certificateId)} disabled={busy}>Remove</button>
+                  <button type="button" className="portfolio-edit-remove" onClick={() => removeCertification(certification.certificateId)} disabled={saving}>Remove</button>
                 </div>
                 <div className="portfolio-edit-grid">
                   <label className="portfolio-edit-field portfolio-edit-field-full">
@@ -550,46 +344,19 @@ export function PortfolioEditForm({ portfolio, savedNotice, onSaved, onClose, on
                     <input className="portfolio-edit-input" value={certification.issueDate} maxLength={100} placeholder="e.g. 2025" onChange={(event) => updateCertification(certification.certificateId, { issueDate: event.target.value })} />
                   </label>
                 </div>
-                <div className="portfolio-edit-file-row">
-                  {certification.filePath && certification.fileName ? (
-                    <>
-                      <span className="portfolio-edit-file-meta">
-                        <Check size={13} aria-hidden="true" />
-                        <span title={certification.fileName}>{certification.fileName}</span>
-                        <small>{getPortfolioCertificateTypeLabel(certification.fileType)}</small>
-                      </span>
-                      <label className="portfolio-edit-file-button">
-                        <Upload size={13} aria-hidden="true" /> {uploadingCertificateId === certification.certificateId ? 'Uploading…' : 'Replace document'}
-                        <input
-                          type="file"
-                          accept={portfolioCertificateAccept}
-                          onChange={(event) => void handleCertificateFile(event, certification.certificateId)}
-                          disabled={busy}
-                          aria-label={`Replace certificate document for ${certification.title || `certification ${index + 1}`}`}
-                        />
-                      </label>
-                      <button type="button" className="portfolio-edit-remove" onClick={() => clearCertificateFile(certification.certificateId)} disabled={busy}>Remove document</button>
-                    </>
-                  ) : (
-                    <label className="portfolio-edit-file-button">
-                      <Upload size={13} aria-hidden="true" /> {uploadingCertificateId === certification.certificateId ? 'Uploading…' : 'Upload certificate document'}
-                      <input
-                        type="file"
-                        accept={portfolioCertificateAccept}
-                        onChange={(event) => void handleCertificateFile(event, certification.certificateId)}
-                        disabled={busy}
-                        aria-label={`Upload certificate document for ${certification.title || `certification ${index + 1}`}`}
-                      />
-                    </label>
-                  )}
-                  <span className="portfolio-edit-hint">PDF, DOCX, JPG, PNG, or WebP · up to 4 MB</span>
-                </div>
-                {certificateErrors[certification.certificateId] && (
-                  <p className="portfolio-edit-error" role="alert">{certificateErrors[certification.certificateId]}</p>
+                {certification.filePath && certification.fileName && (
+                  <div className="portfolio-edit-file-row">
+                    <span className="portfolio-edit-file-meta">
+                      <Check size={13} aria-hidden="true" />
+                      <span title={certification.fileName}>{certification.fileName}</span>
+                      <small>{getPortfolioCertificateTypeLabel(certification.fileType)}</small>
+                    </span>
+                    <button type="button" className="portfolio-edit-remove" onClick={() => clearCertificateFile(certification.certificateId)} disabled={saving}>Remove document</button>
+                  </div>
                 )}
               </div>
             ))}
-            <button type="button" className="portfolio-edit-add" onClick={addCertification} disabled={busy}>
+            <button type="button" className="portfolio-edit-add" onClick={addCertification} disabled={saving}>
               <Plus size={13} aria-hidden="true" /> Add certification
             </button>
           </section>
@@ -600,7 +367,7 @@ export function PortfolioEditForm({ portfolio, savedNotice, onSaved, onClose, on
               <div className="portfolio-edit-item" key={`contact-${index}`}>
                 <div className="portfolio-edit-item-head">
                   <strong>Contact {index + 1}</strong>
-                  <button type="button" className="portfolio-edit-remove" onClick={() => removeListItem('contacts', index)} disabled={busy}>Remove</button>
+                  <button type="button" className="portfolio-edit-remove" onClick={() => removeListItem('contacts', index)} disabled={saving}>Remove</button>
                 </div>
                 <div className="portfolio-edit-grid">
                   <label className="portfolio-edit-field">
@@ -614,7 +381,7 @@ export function PortfolioEditForm({ portfolio, savedNotice, onSaved, onClose, on
                 </div>
               </div>
             ))}
-            <button type="button" className="portfolio-edit-add" onClick={() => setDraft((current) => ({ ...current, contacts: [...current.contacts, { label: '', value: '' }] }))} disabled={busy || draft.contacts.length >= 40}>
+            <button type="button" className="portfolio-edit-add" onClick={() => setDraft((current) => ({ ...current, contacts: [...current.contacts, { label: '', value: '' }] }))} disabled={saving || draft.contacts.length >= 40}>
               <Plus size={13} aria-hidden="true" /> Add contact detail
             </button>
           </section>
@@ -625,7 +392,7 @@ export function PortfolioEditForm({ portfolio, savedNotice, onSaved, onClose, on
               <div className="portfolio-edit-item" key={`experience-${index}`}>
                 <div className="portfolio-edit-item-head">
                   <strong>Role {index + 1}</strong>
-                  <button type="button" className="portfolio-edit-remove" onClick={() => removeListItem('experience', index)} disabled={busy}>Remove</button>
+                  <button type="button" className="portfolio-edit-remove" onClick={() => removeListItem('experience', index)} disabled={saving}>Remove</button>
                 </div>
                 <div className="portfolio-edit-grid">
                   <label className="portfolio-edit-field">
@@ -647,7 +414,7 @@ export function PortfolioEditForm({ portfolio, savedNotice, onSaved, onClose, on
                 </div>
               </div>
             ))}
-            <button type="button" className="portfolio-edit-add" onClick={() => setDraft((current) => ({ ...current, experience: [...current.experience, { role: '', company: '', dates: '', description: '' }] }))} disabled={busy || draft.experience.length >= 100}>
+            <button type="button" className="portfolio-edit-add" onClick={() => setDraft((current) => ({ ...current, experience: [...current.experience, { role: '', company: '', dates: '', description: '' }] }))} disabled={saving || draft.experience.length >= 100}>
               <Plus size={13} aria-hidden="true" /> Add experience
             </button>
           </section>
@@ -658,7 +425,7 @@ export function PortfolioEditForm({ portfolio, savedNotice, onSaved, onClose, on
               <div className="portfolio-edit-item" key={`education-${index}`}>
                 <div className="portfolio-edit-item-head">
                   <strong>Education {index + 1}</strong>
-                  <button type="button" className="portfolio-edit-remove" onClick={() => removeListItem('education', index)} disabled={busy}>Remove</button>
+                  <button type="button" className="portfolio-edit-remove" onClick={() => removeListItem('education', index)} disabled={saving}>Remove</button>
                 </div>
                 <div className="portfolio-edit-grid">
                   <label className="portfolio-edit-field">
@@ -676,7 +443,7 @@ export function PortfolioEditForm({ portfolio, savedNotice, onSaved, onClose, on
                 </div>
               </div>
             ))}
-            <button type="button" className="portfolio-edit-add" onClick={() => setDraft((current) => ({ ...current, education: [...current.education, { degree: '', school: '', dates: '' }] }))} disabled={busy || draft.education.length >= 100}>
+            <button type="button" className="portfolio-edit-add" onClick={() => setDraft((current) => ({ ...current, education: [...current.education, { degree: '', school: '', dates: '' }] }))} disabled={saving || draft.education.length >= 100}>
               <Plus size={13} aria-hidden="true" /> Add education
             </button>
           </section>
@@ -688,7 +455,7 @@ export function PortfolioEditForm({ portfolio, savedNotice, onSaved, onClose, on
                 {draft.skills.map((skill, index) => (
                   <span className="portfolio-edit-chip" key={`${skill}-${index}`}>
                     {skill}
-                    <button type="button" onClick={() => updateField('skills', draft.skills.filter((_, skillIndex) => skillIndex !== index))} disabled={busy} aria-label={`Remove skill ${skill}`}>×</button>
+                    <button type="button" onClick={() => updateField('skills', draft.skills.filter((_, skillIndex) => skillIndex !== index))} disabled={saving} aria-label={`Remove skill ${skill}`}>×</button>
                   </span>
                 ))}
               </div>
@@ -703,24 +470,23 @@ export function PortfolioEditForm({ portfolio, savedNotice, onSaved, onClose, on
                 onKeyDown={handleSkillKeyDown}
                 aria-label="Add a skill"
               />
-              <button type="button" className="portfolio-edit-secondary" onClick={addSkill} disabled={busy || !skillInput.trim() || draft.skills.length >= 200}>Add</button>
+              <button type="button" className="portfolio-edit-secondary" onClick={addSkill} disabled={saving || !skillInput.trim() || draft.skills.length >= 200}>Add</button>
             </div>
           </section>
 
           <section className="portfolio-edit-group" aria-labelledby="portfolio-edit-highlights-title">
             <h3 className="portfolio-edit-group-title" id="portfolio-edit-highlights-title">Projects &amp; highlights</h3>
             <p className="portfolio-edit-group-note">
-              Add a live website link for a project, or upload a ZIP archive, code file, or project folder when there is no link. Visitors can open the link or download the uploaded files from your portfolio.
+              Add a live website link for each project so visitors can open it. Files attached when your portfolio was generated stay downloadable until you remove them.
             </p>
             {draft.highlights.map((item, index) => {
               const hasFile = Boolean(item.filePath && item.fileName)
               const hasLink = Boolean((item.link ?? '').trim())
-              const uploadingProject = uploadingProjectIndex === index
               return (
                 <div className="portfolio-edit-item" key={`highlight-${index}`}>
                   <div className="portfolio-edit-item-head">
                     <strong>Project {index + 1}</strong>
-                    <button type="button" className="portfolio-edit-remove" onClick={() => removeListItem('highlights', index)} disabled={busy}>Remove</button>
+                    <button type="button" className="portfolio-edit-remove" onClick={() => removeListItem('highlights', index)} disabled={saving}>Remove</button>
                   </div>
                   <div className="portfolio-edit-grid">
                     <label className="portfolio-edit-field portfolio-edit-field-full">
@@ -745,63 +511,26 @@ export function PortfolioEditForm({ portfolio, savedNotice, onSaved, onClose, on
                       />
                     </label>
                   </div>
-                  <div className="portfolio-edit-file-row">
-                    {hasLink ? (
-                      <span className="portfolio-edit-hint">Project link added. Clear the link field to upload a ZIP, code file, or folder instead.</span>
-                    ) : hasFile ? (
-                      <>
-                        <span className="portfolio-edit-file-meta">
-                          <Check size={13} aria-hidden="true" />
-                          <span title={item.fileName}>{item.fileName}</span>
-                          <small>{getPortfolioProjectFileTypeLabel(item.fileType, item.fileName)}</small>
-                        </span>
-                        <label className="portfolio-edit-file-button">
-                          <Upload size={13} aria-hidden="true" /> {uploadingProject ? 'Uploading…' : 'Replace file'}
-                          <input
-                            type="file"
-                            accept={portfolioProjectAccept}
-                            onChange={(event) => void handleProjectFileInput(event, index)}
-                            disabled={busy}
-                            aria-label={`Replace project file for ${item.title || `project ${index + 1}`}`}
-                          />
-                        </label>
-                        <button type="button" className="portfolio-edit-remove" onClick={() => clearProjectFile(index)} disabled={busy}>Remove file</button>
-                        <span className="portfolio-edit-hint">Remove the file to add a project link instead.</span>
-                      </>
-                    ) : (
-                      <>
-                        <label className="portfolio-edit-file-button">
-                          <Upload size={13} aria-hidden="true" /> {uploadingProject ? 'Uploading…' : 'Upload ZIP or code file'}
-                          <input
-                            type="file"
-                            accept={portfolioProjectAccept}
-                            onChange={(event) => void handleProjectFileInput(event, index)}
-                            disabled={busy}
-                            aria-label={`Upload project file for ${item.title || `project ${index + 1}`}`}
-                          />
-                        </label>
-                        <label className="portfolio-edit-file-button">
-                          <FolderUp size={13} aria-hidden="true" /> Upload folder
-                          <input
-                            type="file"
-                            multiple
-                            {...({ webkitdirectory: '', directory: '' } as Record<string, string>)}
-                            onChange={(event) => void handleProjectFolderInput(event, index)}
-                            disabled={busy}
-                            aria-label={`Upload project folder for ${item.title || `project ${index + 1}`}`}
-                          />
-                        </label>
-                        <span className="portfolio-edit-hint">ZIP or code file · up to 4 MB. Folders are zipped automatically (node_modules is skipped).</span>
-                      </>
-                    )}
-                  </div>
-                  {projectErrors[index] && (
-                    <p className="portfolio-edit-error" role="alert">{projectErrors[index]}</p>
+                  {hasFile && (
+                    <div className="portfolio-edit-file-row">
+                      <span className="portfolio-edit-file-meta">
+                        <Check size={13} aria-hidden="true" />
+                        <span title={item.fileName}>{item.fileName}</span>
+                        <small>{getPortfolioProjectFileTypeLabel(item.fileType, item.fileName)}</small>
+                      </span>
+                      <button type="button" className="portfolio-edit-remove" onClick={() => clearProjectFile(index)} disabled={saving}>Remove file</button>
+                      <span className="portfolio-edit-hint">Remove the file to add a project link instead.</span>
+                    </div>
+                  )}
+                  {!hasFile && !hasLink && (
+                    <div className="portfolio-edit-file-row">
+                      <span className="portfolio-edit-hint">Add a project link above so visitors can open this project.</span>
+                    </div>
                   )}
                 </div>
               )
             })}
-            <button type="button" className="portfolio-edit-add" onClick={() => setDraft((current) => ({ ...current, highlights: [...current.highlights, { title: '', evidence: '', link: '' }] }))} disabled={busy || draft.highlights.length >= 100}>
+            <button type="button" className="portfolio-edit-add" onClick={() => setDraft((current) => ({ ...current, highlights: [...current.highlights, { title: '', evidence: '', link: '' }] }))} disabled={saving || draft.highlights.length >= 100}>
               <Plus size={13} aria-hidden="true" /> Add project
             </button>
           </section>
@@ -815,7 +544,7 @@ export function PortfolioEditForm({ portfolio, savedNotice, onSaved, onClose, on
               <div className="portfolio-edit-item" key={`section-${index}`}>
                 <div className="portfolio-edit-item-head">
                   <strong>Section {index + 1}</strong>
-                  <button type="button" className="portfolio-edit-remove" onClick={() => removeListItem('resumeSections', index)} disabled={busy}>Remove</button>
+                  <button type="button" className="portfolio-edit-remove" onClick={() => removeListItem('resumeSections', index)} disabled={saving}>Remove</button>
                 </div>
                 <div className="portfolio-edit-grid">
                   <label className="portfolio-edit-field portfolio-edit-field-full">
@@ -854,20 +583,20 @@ export function PortfolioEditForm({ portfolio, savedNotice, onSaved, onClose, on
                         type="button"
                         className="portfolio-edit-remove portfolio-edit-entry-remove"
                         onClick={() => removeResumeSectionEntry(index, entryIndex)}
-                        disabled={busy || section.entries.length <= 1}
+                        disabled={saving || section.entries.length <= 1}
                         aria-label={`Remove entry ${entryIndex + 1} from section ${index + 1}`}
                       >
                         Remove entry
                       </button>
                     </div>
                   ))}
-                  <button type="button" className="portfolio-edit-add" onClick={() => addResumeSectionEntry(index)} disabled={busy || section.entries.length >= 100}>
+                  <button type="button" className="portfolio-edit-add" onClick={() => addResumeSectionEntry(index)} disabled={saving || section.entries.length >= 100}>
                     <Plus size={13} aria-hidden="true" /> Add entry
                   </button>
                 </div>
               </div>
             ))}
-            <button type="button" className="portfolio-edit-add" onClick={() => setDraft((current) => ({ ...current, resumeSections: [...current.resumeSections, { title: '', entries: [''], links: [''] }] }))} disabled={busy || draft.resumeSections.length >= 100}>
+            <button type="button" className="portfolio-edit-add" onClick={() => setDraft((current) => ({ ...current, resumeSections: [...current.resumeSections, { title: '', entries: [''], links: [''] }] }))} disabled={saving || draft.resumeSections.length >= 100}>
               <Plus size={13} aria-hidden="true" /> Add section
             </button>
           </section>
@@ -878,8 +607,8 @@ export function PortfolioEditForm({ portfolio, savedNotice, onSaved, onClose, on
         <p className="portfolio-edit-foot-note">Changes go live on your public portfolio as soon as you save.</p>
         <div className="portfolio-edit-actions">
           <button type="button" className="portfolio-edit-secondary" onClick={onClose} disabled={saving}>Close</button>
-          <button type="submit" className="portfolio-edit-primary" disabled={busy}>
-            {saving ? 'Saving…' : uploadingCertificateId || uploadingProjectIndex !== null ? 'Uploading files…' : 'Save changes'}
+          <button type="submit" className="portfolio-edit-primary" disabled={saving}>
+            {saving ? 'Saving…' : 'Save changes'}
           </button>
         </div>
       </div>
