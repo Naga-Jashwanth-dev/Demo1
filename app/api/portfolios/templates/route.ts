@@ -15,7 +15,7 @@ export async function GET() {
     let planCode: PlanCode = 'FREE'
     let isAdmin = false
     if (user?.id) {
-      const membershipContext = await getMembershipContext(user)
+      const membershipContext = await getMembershipContext(user, { includeUsage: false })
       isAdmin = membershipContext.isAdmin
       planCode = membershipContext.isAdmin ? 'PREMIUM' : membershipContext.membership.planCode
     }

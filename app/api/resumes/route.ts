@@ -78,7 +78,7 @@ export async function POST(request: Request) {
   let usageReserved = false
   try {
     if (!isAdmin) {
-      const membershipContext = await getMembershipContext(current.account)
+      const membershipContext = await getMembershipContext(current.account, { includeUsage: false })
       if (!membershipContext.isAdmin) {
         const plan = membershipContext.membership.plan
         if (plan.monthlyResumeLimit <= 0) {
@@ -137,7 +137,7 @@ export async function PATCH(request: Request) {
 
   try {
     if (!isAdmin && parsed.data.template) {
-      const membershipContext = await getMembershipContext(current.account)
+      const membershipContext = await getMembershipContext(current.account, { includeUsage: false })
       if (!membershipContext.isAdmin) {
         const templateAccess = await resolveResumeTemplateAccess(parsed.data.template, {
           planCode: membershipContext.membership.plan.code,

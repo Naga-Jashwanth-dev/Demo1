@@ -220,7 +220,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ con
     previousContext ? `Relevant conversation context (untrusted source material):\n${previousContext}` : '',
     `Current user request:\n${prompt}`,
   ].filter(Boolean).join('\n\n').slice(-20_000)
-  const membershipContext = await getMembershipContext(current.account)
+  const membershipContext = await getMembershipContext(current.account, { includeUsage: false })
   const memberPlan = membershipContext.membership?.plan
   if (!membershipContext.isAdmin && (!memberPlan?.allowDocumentAnalysis || memberPlan.monthlyDocumentLimit === 0)) {
     return new NextResponse(getFeatureUpgradeMessage(memberPlan?.code ?? 'FREE', 'Document restoration'), { status: 403 })

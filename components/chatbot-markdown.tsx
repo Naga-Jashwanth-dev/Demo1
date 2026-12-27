@@ -1,6 +1,6 @@
 'use client'
 
-import { Children, isValidElement, useEffect, useRef, useState, type ReactNode } from 'react'
+import { Children, isValidElement, memo, useEffect, useRef, useState, type ReactNode } from 'react'
 import { Check, Copy, Download, FileText, Share2, X } from 'lucide-react'
 import ReactMarkdown, { type Components } from 'react-markdown'
 import rehypeKatex from 'rehype-katex'
@@ -9,6 +9,7 @@ import remarkMath from 'remark-math'
 import { MermaidDiagram } from '@/components/mermaid-diagram'
 import { copyTextToClipboard } from '@/lib/copy-to-clipboard'
 import { closeModalDialog, openModalDialog } from '@/lib/dialog-compat'
+import '../node_modules/katex/dist/katex.min.css'
 
 type MermaidCodeProps = {
   className?: string
@@ -215,7 +216,7 @@ function getDocumentPreviewSource(preview: GeneratedDocumentPreview) {
   return preview.previewUrl
 }
 
-export function ChatbotMarkdown({ content, conversationId, messageId }: { content: string; conversationId?: string | null; messageId?: string }) {
+function ChatbotMarkdownContent({ content, conversationId, messageId }: { content: string; conversationId?: string | null; messageId?: string }) {
   const [activePreview, setActivePreview] = useState<GeneratedDocumentPreview | null>(null)
   const previewDialogRef = useRef<HTMLDialogElement>(null)
 
@@ -313,3 +314,5 @@ export function ChatbotMarkdown({ content, conversationId, messageId }: { conten
     </>
   )
 }
+
+export const ChatbotMarkdown = memo(ChatbotMarkdownContent)

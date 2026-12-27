@@ -270,7 +270,7 @@ export function AgentWorkspace({ authBaseUrl }: { authBaseUrl?: string }) {
   const { data: membershipData, error: membershipError, isLoading: isLoadingMembership, mutate: refreshMembership } = useSWR<MembershipResponse>(
     candidate?.id ? '/api/membership' : null,
     fetchMembership,
-    { revalidateOnFocus: true, refreshInterval: 60_000 },
+    { revalidateOnFocus: true, refreshInterval: 300_000 },
   )
   const {
     data: portfolioHistoryData,

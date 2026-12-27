@@ -112,7 +112,7 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: 'This message can no longer be edited.' }, { status: 400 })
   }
 
-  const membershipContext = await getMembershipContext(current.account)
+  const membershipContext = await getMembershipContext(current.account, { includeUsage: false })
   const memberPlan = membershipContext.membership?.plan
   if (!membershipContext.isAdmin && !memberPlan?.allowAiChat) {
     return NextResponse.json({ error: getFeatureUpgradeMessage(memberPlan?.code ?? 'FREE', 'AI chat') }, { status: 403 })
@@ -307,19 +307,20 @@ export async function POST(request: Request) {
         .where(and(eq(chatConversations.id, conversationId), eq(chatConversations.userId, current.account.id)))
     })
   } else {
-    const [savedUserMessage] = await db.insert(chatMessages).values({
-      conversationId,
-      userId: current.account.id,
-      role: 'user',
-      content: userMessage.content,
-      attachmentName: userMessage.attachmentName ?? null,
-    }).returning({ id: chatMessages.id })
+    const [[savedUserMessage]] = await Promise.all([
+      db.insert(chatMessages).values({
+        conversationId,
+        userId: current.account.id,
+        role: 'user',
+        content: userMessage.content,
+        attachmentName: userMessage.attachmentName ?? null,
+      }).returning({ id: chatMessages.id }),
+      db
+        .update(chatConversations)
+        .set({ updatedAt: new Date() })
+        .where(and(eq(chatConversations.id, conversationId), eq(chatConversations.userId, current.account.id))),
+    ])
     savedUserMessageId = savedUserMessage.id
-
-    await db
-      .update(chatConversations)
-      .set({ updatedAt: new Date() })
-      .where(and(eq(chatConversations.id, conversationId), eq(chatConversations.userId, current.account.id)))
   }
 
   const activitySummary = userMessage.content.trim()

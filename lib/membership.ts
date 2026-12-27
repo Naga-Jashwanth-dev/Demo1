@@ -1,4 +1,4 @@
-import { and, count, eq, gte, gt, inArray, lt, sql } from 'drizzle-orm'
+import { and, count, eq, gte, gt, lt, sql } from 'drizzle-orm'
 import { canAccessAdmin } from '@/lib/auth/admin-policy'
 import { db } from '@/lib/db'
 import { appBuilderHistory, generatedApps, membershipPlans, memberships, membershipUsage, resumes } from '@/lib/db/schema'
@@ -104,33 +104,37 @@ export async function getMembershipContext(
 ): Promise<MembershipContext> {
   if (canAccessAdmin(account)) return { isAdmin: true, membership: null }
 
-  await db.insert(memberships).values({
-    userId: account.id,
-    planCode: 'FREE',
-    status: 'active',
-    startsAt: account.createdAt ?? new Date(),
-    billingInterval: 'manual',
-  }).onConflictDoNothing()
+  const includeUsage = options.includeUsage !== false
+  const [assignmentRows, planRows, usage] = await Promise.all([
+    db
+      .select({
+        planCode: memberships.planCode,
+        status: memberships.status,
+        startsAt: memberships.startsAt,
+        endsAt: memberships.endsAt,
+        billingInterval: memberships.billingInterval,
+        razorpaySubscriptionId: memberships.razorpaySubscriptionId,
+      })
+      .from(memberships)
+      .where(eq(memberships.userId, account.id))
+      .limit(1),
+    db.select().from(membershipPlans),
+    includeUsage ? getUsageForUser(account.id) : Promise.resolve(zeroUsage()),
+  ])
 
-  const [assignment] = await db
-    .select({
-      planCode: memberships.planCode,
-      status: memberships.status,
-      startsAt: memberships.startsAt,
-      endsAt: memberships.endsAt,
-      billingInterval: memberships.billingInterval,
-      razorpaySubscriptionId: memberships.razorpaySubscriptionId,
-    })
-    .from(memberships)
-    .where(eq(memberships.userId, account.id))
-    .limit(1)
+  const assignment = assignmentRows[0]
+  if (!assignment) {
+    // First visit for this account: create the FREE row the dashboard expects, without writing on every request.
+    await db.insert(memberships).values({
+      userId: account.id,
+      planCode: 'FREE',
+      status: 'active',
+      startsAt: account.createdAt ?? new Date(),
+      billingInterval: 'manual',
+    }).onConflictDoNothing()
+  }
 
   const assignedPlanCode: PlanCode = isPlanCode(assignment?.planCode) ? assignment.planCode : 'FREE'
-  const planCodes: PlanCode[] = assignedPlanCode === 'FREE' ? ['FREE'] : [assignedPlanCode, 'FREE']
-  const planRows = await db
-    .select()
-    .from(membershipPlans)
-    .where(inArray(membershipPlans.code, planCodes))
   const assignedPlan = planRows.find((row) => row.code === assignedPlanCode)
   const freePlan = planRows.find((row) => row.code === 'FREE')
 
@@ -141,7 +145,6 @@ export async function getMembershipContext(
   if (!effectivePlan) throw new Error('The assigned membership plan is not available.')
 
   const plan = toPlanView(effectivePlan)
-  const usage = options.includeUsage === false ? zeroUsage() : await getUsageForUser(account.id)
   const membership: MembershipSummary = {
     plan,
     planCode: plan.code,
@@ -217,24 +220,19 @@ export async function synchronizeGeneratedAppUsage(userId: string) {
 }
 
 export async function reserveMonthlyUsage(userId: string, metric: MembershipMetric, limit: number) {
+  if (limit <= 0) return { allowed: false as const, used: limit, remaining: 0 }
   const periodStart = getMembershipPeriodStart()
-  await db
-    .insert(membershipUsage)
-    .values({ userId, periodStart, metric })
-    .onConflictDoNothing()
-
   const [reservation] = await db
-    .update(membershipUsage)
-    .set({
-      usageCount: sql`${membershipUsage.usageCount} + 1`,
-      updatedAt: new Date(),
+    .insert(membershipUsage)
+    .values({ userId, periodStart, metric, usageCount: 1 })
+    .onConflictDoUpdate({
+      target: [membershipUsage.userId, membershipUsage.periodStart, membershipUsage.metric],
+      set: {
+        usageCount: sql`${membershipUsage.usageCount} + 1`,
+        updatedAt: new Date(),
+      },
+      setWhere: lt(membershipUsage.usageCount, limit),
     })
-    .where(and(
-      eq(membershipUsage.userId, userId),
-      eq(membershipUsage.periodStart, periodStart),
-      eq(membershipUsage.metric, metric),
-      lt(membershipUsage.usageCount, limit),
-    ))
     .returning({ usageCount: membershipUsage.usageCount })
 
   if (!reservation) return { allowed: false as const, used: limit, remaining: 0 }

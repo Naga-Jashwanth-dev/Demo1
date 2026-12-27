@@ -5098,7 +5098,7 @@ a.agent-history-card:hover { border-color: var(--halo-hover-line); background: v
   z-index: -1;
   pointer-events: none;
   user-select: none;
-  background-image: url('/infinity-coders-watermark.png');
+  background-image: url('/infinity-coders-watermark.webp');
   background-position: center;
   background-repeat: no-repeat;
   background-size: min(88vmin, 900px) auto;
@@ -5207,3 +5207,11 @@ html[data-network="slow"] .chatbot-typing span,
 html[data-save-data="true"] .chatbot-typing span,
 html[data-network="slow"] .chatbot-spin,
 html[data-save-data="true"] .chatbot-spin { animation-duration: 1.7s; }
+
+/* Phone browsers repaint fixed-attachment gradient backgrounds on every scroll frame; let them scroll normally there. */
+@media (max-width: 1024px), (hover: none) and (pointer: coarse) {
+  .agent-shell,
+  .login-shell,
+  .admin-shell { background-attachment: scroll; }
+}
+html[data-save-data="true"] .screen-watermark { display: none; }
