@@ -1,7 +1,7 @@
 'use client'
 
-import { useState, type FormEvent, type KeyboardEvent } from 'react'
-import { Check, Plus } from 'lucide-react'
+import { useState, type ChangeEvent, type FormEvent, type KeyboardEvent } from 'react'
+import { Check, Plus, Upload } from 'lucide-react'
 import {
   createPortfolioCertificateId,
   normalizePortfolioProjectLink,
@@ -9,7 +9,11 @@ import {
   type EditableHighlight,
   type EditablePortfolio,
 } from '@/lib/portfolio-edit'
-import { getPortfolioCertificateTypeLabel } from '@/lib/portfolio-certificates'
+import {
+  getPortfolioCertificateTypeLabel,
+  portfolioCertificateAccept,
+  portfolioCertificateMaxBytes,
+} from '@/lib/portfolio-certificates'
 
 type PortfolioEditFormProps = {
   portfolio: EditablePortfolio
@@ -19,11 +23,25 @@ type PortfolioEditFormProps = {
   onSessionExpired: (message: string) => void
 }
 
+type UploadedCertificateFile = {
+  certificateId: string
+  filePath: string
+  fileName: string
+  fileType: string
+  fileSize: number
+}
+
+const allowedCertificateExtensions = ['pdf', 'docx', 'jpg', 'jpeg', 'png', 'webp']
+
 export function PortfolioEditForm({ portfolio, savedNotice, onSaved, onClose, onSessionExpired }: PortfolioEditFormProps) {
   const [draft, setDraft] = useState<EditablePortfolio>(portfolio)
   const [skillInput, setSkillInput] = useState('')
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState('')
+  const [notice, setNotice] = useState('')
+  const [uploadingCertificateId, setUploadingCertificateId] = useState<string | null>(null)
+  const [certificateErrors, setCertificateErrors] = useState<Record<string, string>>({})
+  const busy = saving || uploadingCertificateId !== null
 
   function updateField<K extends keyof EditablePortfolio>(key: K, value: EditablePortfolio[K]) {
     setDraft((current) => ({ ...current, [key]: value }))
@@ -129,10 +147,74 @@ export function PortfolioEditForm({ portfolio, savedNotice, onSaved, onClose, on
       ...current,
       certifications: current.certifications.filter((certification) => certification.certificateId !== certificateId),
     }))
+    setCertificateErrors((current) => {
+      if (!(certificateId in current)) return current
+      const next = { ...current }
+      delete next[certificateId]
+      return next
+    })
   }
 
   function clearCertificateFile(certificateId: string) {
     updateCertification(certificateId, { filePath: undefined, fileName: undefined, fileType: undefined, fileSize: undefined })
+  }
+
+  function setCertificateError(certificateId: string, message: string) {
+    setCertificateErrors((current) => ({ ...current, [certificateId]: message }))
+  }
+
+  async function handleCertificateFile(event: ChangeEvent<HTMLInputElement>, certificateId: string) {
+    const file = event.target.files?.[0]
+    event.target.value = ''
+    if (!file) return
+
+    setNotice('')
+    setCertificateError(certificateId, '')
+    const extension = file.name.split('.').pop()?.toLowerCase() ?? ''
+    if (!allowedCertificateExtensions.includes(extension)) {
+      setCertificateError(certificateId, 'Upload a PDF, DOCX, JPG, PNG, or WebP document.')
+      return
+    }
+    if (file.size === 0) {
+      setCertificateError(certificateId, 'That file is empty. Choose another document.')
+      return
+    }
+    if (file.size > portfolioCertificateMaxBytes) {
+      setCertificateError(certificateId, 'Choose a certificate document under 4 MB.')
+      return
+    }
+
+    setUploadingCertificateId(certificateId)
+    try {
+      const form = new FormData()
+      form.set('file', file)
+      const response = await fetch(`/api/portfolios/${portfolio.id}/certificates`, {
+        method: 'POST',
+        credentials: 'same-origin',
+        body: form,
+      })
+      const payload = await response.json().catch(() => null) as { certificate?: UploadedCertificateFile; error?: string } | null
+      if (response.status === 401) {
+        onSessionExpired('Your edit session expired. Enter your username and password again.')
+        return
+      }
+      if (!response.ok || !payload?.certificate) {
+        setCertificateError(certificateId, payload?.error || 'The certificate could not be uploaded. Please try again.')
+        return
+      }
+      const uploaded = payload.certificate
+      updateCertification(certificateId, {
+        filePath: uploaded.filePath,
+        fileName: uploaded.fileName,
+        fileType: uploaded.fileType,
+        fileSize: uploaded.fileSize,
+      })
+      setNotice('Certificate document uploaded. Save changes to publish it on your portfolio.')
+    } catch {
+      setCertificateError(certificateId, 'The upload could not reach the server. Check your connection and try again.')
+    } finally {
+      setUploadingCertificateId(null)
+    }
   }
 
   function updateProject(index: number, patch: Partial<EditableHighlight>) {
@@ -144,8 +226,9 @@ export function PortfolioEditForm({ portfolio, savedNotice, onSaved, onClose, on
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
-    if (saving) return
+    if (busy) return
     setError('')
+    setNotice('')
 
     if (!draft.name.trim() || !draft.title.trim() || !draft.summary.trim()) {
       setError('Name, professional title, and summary are required.')
@@ -261,7 +344,7 @@ export function PortfolioEditForm({ portfolio, savedNotice, onSaved, onClose, on
     <form className="portfolio-edit-form-wrap" onSubmit={handleSubmit} noValidate>
       <div className="portfolio-edit-body">
         <div className="portfolio-edit-form">
-          {savedNotice && <p className="portfolio-edit-notice" role="status">{savedNotice}</p>}
+          {(notice || savedNotice) && <p className="portfolio-edit-notice" role="status">{notice || savedNotice}</p>}
           {error && <p className="portfolio-edit-error" role="alert">{error}</p>}
 
           <section className="portfolio-edit-group" aria-labelledby="portfolio-edit-basics-title">
@@ -308,13 +391,16 @@ export function PortfolioEditForm({ portfolio, savedNotice, onSaved, onClose, on
           <section className="portfolio-edit-group" aria-labelledby="portfolio-edit-certifications-title">
             <h3 className="portfolio-edit-group-title" id="portfolio-edit-certifications-title">Certifications</h3>
             <p className="portfolio-edit-group-note">
-              Certifications appear on your portfolio with the issuing organization and date. Documents attached when your portfolio was generated stay linked to each certification.
+              Upload the certificate document for each certification: PDF, DOCX, JPG, PNG, or WebP up to 4 MB. Visitors can click a certification on your portfolio to open its document.
             </p>
+            {draft.certificationsFromResume && (
+              <p className="portfolio-edit-group-note">Certifications listed in your resume were added here so you can attach their documents.</p>
+            )}
             {draft.certifications.map((certification, index) => (
               <div className="portfolio-edit-item" key={certification.certificateId}>
                 <div className="portfolio-edit-item-head">
                   <strong>Certification {index + 1}</strong>
-                  <button type="button" className="portfolio-edit-remove" onClick={() => removeCertification(certification.certificateId)} disabled={saving}>Remove</button>
+                  <button type="button" className="portfolio-edit-remove" onClick={() => removeCertification(certification.certificateId)} disabled={busy}>Remove</button>
                 </div>
                 <div className="portfolio-edit-grid">
                   <label className="portfolio-edit-field portfolio-edit-field-full">
@@ -330,19 +416,46 @@ export function PortfolioEditForm({ portfolio, savedNotice, onSaved, onClose, on
                     <input className="portfolio-edit-input" value={certification.issueDate} maxLength={100} placeholder="e.g. 2025" onChange={(event) => updateCertification(certification.certificateId, { issueDate: event.target.value })} />
                   </label>
                 </div>
-                {certification.filePath && certification.fileName && (
-                  <div className="portfolio-edit-file-row">
-                    <span className="portfolio-edit-file-meta">
-                      <Check size={13} aria-hidden="true" />
-                      <span title={certification.fileName}>{certification.fileName}</span>
-                      <small>{getPortfolioCertificateTypeLabel(certification.fileType)}</small>
-                    </span>
-                    <button type="button" className="portfolio-edit-remove" onClick={() => clearCertificateFile(certification.certificateId)} disabled={saving}>Remove document</button>
-                  </div>
+                <div className="portfolio-edit-file-row">
+                  {certification.filePath && certification.fileName ? (
+                    <>
+                      <span className="portfolio-edit-file-meta">
+                        <Check size={13} aria-hidden="true" />
+                        <span title={certification.fileName}>{certification.fileName}</span>
+                        <small>{getPortfolioCertificateTypeLabel(certification.fileType)}</small>
+                      </span>
+                      <label className="portfolio-edit-file-button">
+                        <Upload size={13} aria-hidden="true" /> {uploadingCertificateId === certification.certificateId ? 'Uploading…' : 'Replace document'}
+                        <input
+                          type="file"
+                          accept={portfolioCertificateAccept}
+                          onChange={(event) => void handleCertificateFile(event, certification.certificateId)}
+                          disabled={busy}
+                          aria-label={`Replace certificate document for ${certification.title || `certification ${index + 1}`}`}
+                        />
+                      </label>
+                      <button type="button" className="portfolio-edit-remove" onClick={() => clearCertificateFile(certification.certificateId)} disabled={busy}>Remove document</button>
+                    </>
+                  ) : (
+                    <label className="portfolio-edit-file-button">
+                      <Upload size={13} aria-hidden="true" /> {uploadingCertificateId === certification.certificateId ? 'Uploading…' : 'Upload certificate document'}
+                      <input
+                        type="file"
+                        accept={portfolioCertificateAccept}
+                        onChange={(event) => void handleCertificateFile(event, certification.certificateId)}
+                        disabled={busy}
+                        aria-label={`Upload certificate document for ${certification.title || `certification ${index + 1}`}`}
+                      />
+                    </label>
+                  )}
+                  <span className="portfolio-edit-hint">PDF, DOCX, JPG, PNG, or WebP · up to 4 MB</span>
+                </div>
+                {certificateErrors[certification.certificateId] && (
+                  <p className="portfolio-edit-error" role="alert">{certificateErrors[certification.certificateId]}</p>
                 )}
               </div>
             ))}
-            <button type="button" className="portfolio-edit-add" onClick={addCertification} disabled={saving}>
+            <button type="button" className="portfolio-edit-add" onClick={addCertification} disabled={busy}>
               <Plus size={13} aria-hidden="true" /> Add certification
             </button>
           </section>
@@ -572,9 +685,9 @@ export function PortfolioEditForm({ portfolio, savedNotice, onSaved, onClose, on
       <div className="portfolio-edit-foot">
         <p className="portfolio-edit-foot-note">Changes go live on your public portfolio as soon as you save.</p>
         <div className="portfolio-edit-actions">
-          <button type="button" className="portfolio-edit-secondary" onClick={onClose} disabled={saving}>Close</button>
-          <button type="submit" className="portfolio-edit-primary" disabled={saving}>
-            {saving ? 'Saving…' : 'Save changes'}
+          <button type="button" className="portfolio-edit-secondary" onClick={onClose} disabled={busy}>Close</button>
+          <button type="submit" className="portfolio-edit-primary" disabled={busy}>
+            {saving ? 'Saving…' : uploadingCertificateId ? 'Uploading document…' : 'Save changes'}
           </button>
         </div>
       </div>

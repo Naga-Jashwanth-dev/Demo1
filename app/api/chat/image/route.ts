@@ -1,4 +1,6 @@
+import { createGoogleGenerativeAI } from '@ai-sdk/google'
 import { del, put } from '@vercel/blob'
+import { generateImage } from 'ai'
 import { Buffer } from 'node:buffer'
 import { and, eq } from 'drizzle-orm'
 import { NextResponse } from 'next/server'
@@ -84,6 +86,43 @@ async function generateProfessionalImage(prompt: string) {
   return { imageBytes: validateGeneratedImage(imageBytes, mediaType), mediaType }
 }
 
+const geminiImageModelIds = ['gemini-3.1-flash-image-preview', 'gemini-2.5-flash-image'] as const
+
+function detectImageMediaType(mediaType: string | undefined, bytes: Buffer) {
+  if (mediaType === 'image/png' || mediaType === 'image/jpeg' || mediaType === 'image/webp') return mediaType
+  if (bytes.length >= 8 && bytes[0] === 0x89 && bytes[1] === 0x50 && bytes[2] === 0x4e && bytes[3] === 0x47) return 'image/png'
+  if (bytes.length >= 3 && bytes[0] === 0xff && bytes[1] === 0xd8 && bytes[2] === 0xff) return 'image/jpeg'
+  if (bytes.length >= 12 && bytes.subarray(8, 12).toString() === 'WEBP') return 'image/webp'
+  return null
+}
+
+async function generateGeminiImage(prompt: string) {
+  const apiKey = process.env.GOOGLE_GENERATIVE_AI_API_KEY?.trim()
+  if (!apiKey) throw new Error('GOOGLE_GENERATIVE_AI_API_KEY is not configured.')
+
+  const google = createGoogleGenerativeAI({ apiKey })
+  let lastError: unknown
+  for (const modelId of geminiImageModelIds) {
+    try {
+      const result = await generateImage({
+        model: google.image(modelId),
+        prompt: `Create a polished, professional image that closely follows this creative brief. Make the composition intentional, the lighting and materials convincing, and the details crisp. Avoid adding captions, watermarks, or unrelated elements unless the brief asks for them.\n\nCreative brief: ${prompt}`,
+        maxRetries: 0,
+        abortSignal: AbortSignal.timeout(25_000),
+      })
+      const file = result.images[0] ?? result.image
+      if (!file) throw new Error('Gemini returned no image.')
+      const imageBytes = Buffer.from(file.uint8Array)
+      const mediaType = detectImageMediaType(file.mediaType, imageBytes)
+      if (!mediaType) throw new Error('Gemini returned an unsupported image format.')
+      return { imageBytes: validateGeneratedImage(imageBytes, mediaType), mediaType }
+    } catch (error) {
+      lastError = error
+    }
+  }
+  throw lastError instanceof Error ? lastError : new Error('Gemini image generation failed.')
+}
+
 export async function POST(request: Request) {
   const current = await getCurrentAccount()
   if (!current.authenticated || !current.account?.id) {
@@ -141,13 +180,27 @@ export async function POST(request: Request) {
     }
     let generatedImage: Awaited<ReturnType<typeof generateProfessionalImage>>
     try {
-      generatedImage = await retryProviderOperation(() => generateProfessionalImage(prompt), {
-        attempts: 2,
-        baseDelayMs: 400,
-        maxDelayMs: 1_500,
-        deadline: Date.now() + 40_000,
-        signal: request.signal,
-      })
+      const deadline = Date.now() + 45_000
+      try {
+        generatedImage = await retryProviderOperation(() => generateProfessionalImage(prompt), {
+          attempts: 2,
+          baseDelayMs: 400,
+          maxDelayMs: 1_500,
+          deadline,
+          signal: request.signal,
+        })
+      } catch (cloudflareError) {
+        console.error('Cloudflare image generation failed, trying Google Gemini:', {
+          message: cloudflareError instanceof Error ? cloudflareError.message.slice(0, 200) : 'Unknown error',
+        })
+        generatedImage = await retryProviderOperation(() => generateGeminiImage(prompt), {
+          attempts: 2,
+          baseDelayMs: 400,
+          maxDelayMs: 1_500,
+          deadline,
+          signal: request.signal,
+        })
+      }
     } finally {
       releaseProviderSlot()
     }
