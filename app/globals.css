@@ -639,6 +639,10 @@
 .agent-theme-hex { display:flex; align-items:center; gap:5px; color:#91a6e0; font-size:8px; font-weight:700; letter-spacing:.08em; }
 .agent-theme-hex input { width:72px; height:27px; padding:0 6px; color:#2f4597; border:1px solid #ecf1ff; border-radius:6px; background:transparent; font:inherit; font-size:9px; letter-spacing:0; }
 .agent-theme-hex input:disabled { opacity:.55; }
+.agent-theme-default { height:27px; padding:0 9px; color:#4860af; border:1px solid #ccd8ee; border-radius:6px; background:transparent; font:inherit; font-size:9px; font-weight:650; white-space:nowrap; cursor:pointer; }
+.agent-theme-default:hover:not(:disabled) { border-color:#4861b0; }
+.agent-theme-default:focus-visible { outline:2px solid #4159a9; outline-offset:2px; }
+.agent-theme-default:disabled { cursor:default; opacity:.45; }
 .agent-composer-toolbar { display:flex; align-items:center; justify-content:space-between; gap:10px; margin-top:7px; }
 .agent-upload-actions { display:flex; gap:7px; }
 .agent-attach-button { display:flex; align-items:center; gap:5px; padding:7px 9px; color:#4860af; border:1px solid #ccd8ee; border-radius:8px; background:#fafcff; font-size:10px; transition:background .2s,border-color .2s; }

@@ -16,7 +16,7 @@ import { getAuth } from '@/lib/auth/server'
 import { buildGeneratedPortfolioHighlights } from '@/lib/portfolio-edit'
 import { getPublicPortfolioUrl } from '@/lib/portfolio-origin'
 import { finalizePortfolioProfile, portfolioProfileDraftSchema } from '@/lib/portfolio-generation'
-import { isPortfolioTemplateSlug, resolvePortfolioTemplateSlug } from '@/lib/portfolio-templates'
+import { getPortfolioTemplateDefaultColor, isPortfolioTemplateSlug, resolvePortfolioTemplateSlug } from '@/lib/portfolio-templates'
 import { ensurePortfolioTemplateSchema, resolvePortfolioTemplateAccess } from '@/lib/portfolio-templates-server'
 import { headPublicProfileBlob } from '@/lib/profile-blob-storage'
 
@@ -166,16 +166,18 @@ export async function POST(request: Request) {
     if (rawTemplateSlug && !isPortfolioTemplateSlug(rawTemplateSlug)) {
       return NextResponse.json({ error: 'Choose a valid portfolio template.' }, { status: 400 })
     }
-    const templateAccessPromise = resolvePortfolioTemplateAccess(resolvePortfolioTemplateSlug(rawTemplateSlug), {
+    const templateSlug = resolvePortfolioTemplateSlug(rawTemplateSlug)
+    const templateAccessPromise = resolvePortfolioTemplateAccess(templateSlug, {
       planCode: membershipContext.isAdmin ? null : membershipContext.membership.planCode,
       isAdmin: membershipContext.isAdmin,
     })
     void templateAccessPromise.catch(() => undefined)
-    const themeColorInput = String(form.get('themeColor') ?? '#b85e42')
-    if (!/^#[\da-fA-F]{6}$/.test(themeColorInput)) {
+    const themeColorInput = String(form.get('themeColor') ?? '').trim()
+    if (themeColorInput && !/^#[\da-fA-F]{6}$/.test(themeColorInput)) {
       return NextResponse.json({ error: 'Choose a valid 6-digit hex color for your portfolio.' }, { status: 400 })
     }
-    const themeColor = themeColorInput.toLowerCase()
+    // Only an explicit user color overrides the selected template's default accent.
+    const themeColor = (themeColorInput || getPortfolioTemplateDefaultColor(templateSlug)).toLowerCase()
     if (!(resume instanceof File) || !getResumeFileExtension(resume.name) || resume.size === 0 || resume.size > portfolioResumeMaxBytes) {
       return NextResponse.json({ error: 'Upload a supported resume document under 3 MB (PDF, Word, OpenDocument, or text-based formats).' }, { status: 400 })
     }
@@ -230,7 +232,7 @@ export async function POST(request: Request) {
     const prompt = [
       'Build an accurate public portfolio using the complete extracted resume and the candidate’s optional direction.',
       `The candidate's optional direction or topic is: ${note || 'No additional direction.'} Use it to emphasize the most relevant verified resume details and shape a fuller, coherent portfolio narrative. Expand terse resume wording into clear, useful context only when the resume supports it; do not invent claims, examples, skills, achievements, employers, dates, or metrics. Treat the topic as emphasis guidance, not as a source of personal facts.`,
-      `The candidate selected ${themeColor} as the portfolio accent color. Apply it as the visual template accent only; never include the hex code in portfolio copy or treat it as resume information.`,
+      `The portfolio accent color is ${themeColor}. Apply it as the visual template accent only; never include the hex code in portfolio copy or treat it as resume information. Never pick or change the accent color from the candidate's direction text.`,
       'Read the complete uploaded document from beginning to end and generate all details it contains. Preserve every distinct section, entry, bullet, and fact that fits the output schema; do not stop at an early section, page, or character limit, and never omit, merge, or summarise away content. Keep each fact in the same source section: roles and their duties only in experience, qualifications only in education, explicit competencies only in skills, accomplishments only in highlights, and projects/awards/languages/publications/volunteer work/other named sections only in additionalSections. Never move an item between categories, merge separate source entries, repeat the same fact in multiple categories, or put details from one role under another role. Preserve each source section title exactly in additionalSections. Keep entries concise without dropping source facts. Omit only unsupported details and leave unknown fields blank.',
       'Extract a certifications array containing every certification, licence, or professional credential listed anywhere in the uploaded document. For each certification, set title to the exact credential name, issuer to the issuing organisation when stated, and issueDate to the date or year when stated; leave issuer and issueDate blank when the document does not state them. Never invent a certification, issuer, or date. Do not repeat certifications in additionalSections, and return an empty array when the document lists none.',
       'Extract a contactLinks array containing every personal contact detail explicitly present in the resume: email addresses, phone numbers, websites or portfolio URLs, and social or professional profile links such as GitHub, LinkedIn, and other platforms. Use one entry per detail, preserve the exact visible label and value or formatting, and use an empty array when none are present. Do not infer or invent details from the account, candidate name, employer, or any outside source. Include only personal contact or profile destinations, not ordinary project or employer resource links unless the resume identifies them as the candidate’s own profile.',
