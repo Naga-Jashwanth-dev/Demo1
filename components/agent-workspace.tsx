@@ -29,7 +29,7 @@ import type { MembershipResponse } from '@/lib/membership-types'
 import { isSupportedPortfolioPortraitFile, portfolioPortraitMaxBytes, portfolioPortraitSourceMaxBytes, portfolioResumeMaxBytes } from '@/lib/portfolio-upload-limits'
 import { copyTextToClipboard } from '@/lib/copy-to-clipboard'
 import { adaptiveTimeoutMs } from '@/lib/network-quality'
-import { createTimeoutSignal, isTransientNetworkError } from '@/lib/network-resilience'
+import { createTimeoutSignal, isTransientNetworkError, waitForOnline } from '@/lib/network-resilience'
 import useSWR from 'swr'
 import {
   ArrowUp,
@@ -219,6 +219,61 @@ async function uploadPortraitFile(file: File, signal?: AbortSignal) {
         : 'The portrait could not be uploaded. Please try again.'))
   }
   return portraitResult.portraitPath
+}
+
+const portfolioRetryDelaysMs = [1_200, 2_800]
+
+function createPortfolioRequestId() {
+  try {
+    if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') return crypto.randomUUID()
+  } catch {
+    // Older browsers and insecure contexts may not expose randomUUID.
+  }
+  return `req-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 12)}`
+}
+
+function waitForRetry(ms: number) {
+  return new Promise<void>((resolve) => window.setTimeout(resolve, ms))
+}
+
+function isRetryablePortfolioStatus(status: number) {
+  return status >= 500 && status <= 504
+}
+
+async function requestPortfolioCreation(form: FormData) {
+  let lastError: unknown = new Error('Portfolio generation failed. Please try again.')
+  for (let attempt = 0; attempt <= portfolioRetryDelaysMs.length; attempt += 1) {
+    if (attempt > 0) {
+      if (typeof navigator !== 'undefined' && navigator.onLine === false) await waitForOnline(10_000)
+      await waitForRetry(portfolioRetryDelaysMs[attempt - 1])
+    }
+    const requestTimeout = createTimeoutSignal(adaptiveTimeoutMs(150_000, 240_000))
+    try {
+      const response = await fetch('/api/portfolios', {
+        method: 'POST',
+        credentials: 'same-origin',
+        body: form,
+        signal: requestTimeout.signal,
+      })
+      if (response.ok) {
+        const result = await response.json().catch(() => null)
+        if (result?.portfolio) return result as { portfolio: Portfolio }
+        lastError = new Error('The portfolio service returned an incomplete response. Please try again.')
+        if (attempt < portfolioRetryDelaysMs.length) continue
+        throw lastError
+      }
+      lastError = new Error(await readPortfolioError(response, 'Portfolio generation failed. Please try again.'))
+      if (isRetryablePortfolioStatus(response.status) && attempt < portfolioRetryDelaysMs.length) continue
+      throw lastError
+    } catch (caught) {
+      if (caught === lastError) throw caught
+      if (attempt >= portfolioRetryDelaysMs.length || !isRequestTimeoutOrOfflineError(caught)) throw caught
+      lastError = caught
+    } finally {
+      requestTimeout.cleanup()
+    }
+  }
+  throw lastError instanceof Error ? lastError : new Error('Portfolio generation failed. Please try again.')
 }
 
 const prompts = [
@@ -497,22 +552,10 @@ export function AgentWorkspace({ authBaseUrl }: { authBaseUrl?: string }) {
         setUploadedPortrait({ file: portrait, path: portraitPath })
       }
       form.set('portraitPath', portraitPath)
-      const requestTimeout = createTimeoutSignal(adaptiveTimeoutMs(200_000, 270_000))
-      try {
-        const response = await fetch('/api/portfolios', {
-          method: 'POST',
-          credentials: 'same-origin',
-          body: form,
-          signal: requestTimeout.signal,
-        })
-        if (!response.ok) throw new Error(await readPortfolioError(response, 'Portfolio generation failed. Please try again.'))
-        const result = await response.json().catch(() => null)
-        if (!result?.portfolio) throw new Error('The portfolio service returned an incomplete response. Please try again.')
-        setPortfolio({ ...result.portfolio, publicUrl: result.portfolio.publicUrl ?? null })
-        void refreshPortfolioHistory().catch(() => undefined)
-      } finally {
-        requestTimeout.cleanup()
-      }
+      form.set('requestId', createPortfolioRequestId())
+      const result = await requestPortfolioCreation(form)
+      setPortfolio({ ...result.portfolio, publicUrl: result.portfolio.publicUrl ?? null })
+      void refreshPortfolioHistory().catch(() => undefined)
     } catch (caught) {
       if (isRequestTimeoutOrOfflineError(caught)) {
         setError('Portfolio generation took too long or the connection dropped. Check your internet connection and try again; your files are still attached.')

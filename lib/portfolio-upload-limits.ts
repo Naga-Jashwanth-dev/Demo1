@@ -1,6 +1,10 @@
 export const portfolioResumeMaxBytes = 3 * 1024 * 1024
 export const portfolioPortraitMaxBytes = 3 * 1024 * 1024
 export const portfolioPortraitSourceMaxBytes = 15 * 1024 * 1024
+// Extracted resume text is sent to the AI providers and stored with the
+// portfolio, so very long documents are capped instead of overflowing a model.
+export const portfolioResumePromptMaxChars = 24_000
+export const portfolioResumeSourceMaxChars = 40_000
 
 export const portfolioPortraitMimeTypes = ['image/jpeg', 'image/png', 'image/webp'] as const
 
