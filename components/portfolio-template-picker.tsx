@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useState } from 'react'
+import { useEffect, useState, type ReactNode } from 'react'
 import { Check, Eye, Lock } from 'lucide-react'
 import { getPlanRequirementLabel, type PortfolioTemplateOffering } from '@/lib/portfolio-templates'
 import { PortfolioTemplateExample } from '@/components/portfolio-template-example'
@@ -15,6 +15,7 @@ type PortfolioTemplatePickerProps = {
   isLoading?: boolean
   loadError?: boolean
   highlightRequired?: boolean
+  accentPicker?: ReactNode
 }
 
 export function PortfolioTemplatePicker({
@@ -27,6 +28,7 @@ export function PortfolioTemplatePicker({
   isLoading = false,
   loadError = false,
   highlightRequired = false,
+  accentPicker,
 }: PortfolioTemplatePickerProps) {
   const [previewSlug, setPreviewSlug] = useState(selectedSlug)
 
@@ -52,67 +54,70 @@ export function PortfolioTemplatePicker({
       ) : isLoading ? (
         <p className="builder-template-desc" role="status">Loading portfolio templates…</p>
       ) : (
-        <div className="builder-template-grid" role="group" aria-labelledby="builder-template-title">
-          {templates.map((template) => {
-            const previewClass = template.slug === 'neural-core'
-              ? 'builder-template-preview-neural'
-              : template.slug === 'modern'
-                ? 'builder-template-preview-modern'
-                : 'builder-template-preview-editorial'
-            const selected = selectedSlug === template.slug
+        <>
+          <div className="builder-template-grid" role="group" aria-labelledby="builder-template-title">
+            {templates.map((template) => {
+              const previewClass = template.slug === 'neural-core'
+                ? 'builder-template-preview-neural'
+                : template.slug === 'modern'
+                  ? 'builder-template-preview-modern'
+                  : 'builder-template-preview-editorial'
+              const selected = selectedSlug === template.slug
 
-            if (!template.available) {
+              if (!template.available) {
+                return (
+                  <div key={template.slug} className="builder-template-option is-locked">
+                    <div className={`builder-template-preview ${previewClass}`} aria-hidden="true" />
+                    <div className="builder-template-meta">
+                      <div className="builder-template-name-row">
+                        <strong>{template.name}</strong>
+                        <span className="builder-template-chip builder-template-chip-plan">{template.tagline}</span>
+                      </div>
+                      <span className="builder-template-desc">{template.description}</span>
+                    </div>
+                    <div className="builder-template-lock">
+                      <span>
+                        <Lock size={11} aria-hidden="true" /> Available on {template.enabled ? getPlanRequirementLabel(template) : 'select plans later'}
+                      </span>
+                      <div className="builder-template-lock-actions">
+                        <button type="button" className="is-ghost" onClick={() => setPreviewSlug(template.slug)}>
+                          <Eye size={11} aria-hidden="true" /> Preview example
+                        </button>
+                        <button type="button" onClick={onUpgrade}>View membership plans</button>
+                      </div>
+                    </div>
+                  </div>
+                )
+              }
+
               return (
-                <div key={template.slug} className="builder-template-option is-locked">
+                <button
+                  key={template.slug}
+                  type="button"
+                  aria-pressed={selected}
+                  className="builder-template-option"
+                  onClick={() => onSelect(template.slug)}
+                  disabled={disabled}
+                >
                   <div className={`builder-template-preview ${previewClass}`} aria-hidden="true" />
                   <div className="builder-template-meta">
                     <div className="builder-template-name-row">
                       <strong>{template.name}</strong>
                       <span className="builder-template-chip builder-template-chip-plan">{template.tagline}</span>
+                      {selected && (
+                        <span className="builder-template-chip builder-template-chip-selected">
+                          <Check size={9} aria-hidden="true" /> Selected
+                        </span>
+                      )}
                     </div>
                     <span className="builder-template-desc">{template.description}</span>
                   </div>
-                  <div className="builder-template-lock">
-                    <span>
-                      <Lock size={11} aria-hidden="true" /> Available on {template.enabled ? getPlanRequirementLabel(template) : 'select plans later'}
-                    </span>
-                    <div className="builder-template-lock-actions">
-                      <button type="button" className="is-ghost" onClick={() => setPreviewSlug(template.slug)}>
-                        <Eye size={11} aria-hidden="true" /> Preview example
-                      </button>
-                      <button type="button" onClick={onUpgrade}>View membership plans</button>
-                    </div>
-                  </div>
-                </div>
+                </button>
               )
-            }
-
-            return (
-              <button
-                key={template.slug}
-                type="button"
-                aria-pressed={selected}
-                className="builder-template-option"
-                onClick={() => onSelect(template.slug)}
-                disabled={disabled}
-              >
-                <div className={`builder-template-preview ${previewClass}`} aria-hidden="true" />
-                <div className="builder-template-meta">
-                  <div className="builder-template-name-row">
-                    <strong>{template.name}</strong>
-                    <span className="builder-template-chip builder-template-chip-plan">{template.tagline}</span>
-                    {selected && (
-                      <span className="builder-template-chip builder-template-chip-selected">
-                        <Check size={9} aria-hidden="true" /> Selected
-                      </span>
-                    )}
-                  </div>
-                  <span className="builder-template-desc">{template.description}</span>
-                </div>
-              </button>
-            )
-          })}
-        </div>
+            })}
+          </div>
+          {accentPicker}
+        </>
       )}
       {!loadError && !isLoading && previewTemplate && (
         <div

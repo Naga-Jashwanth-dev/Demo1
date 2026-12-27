@@ -55,7 +55,7 @@ export async function PATCH(request: Request, { params }: RouteContext) {
   return NextResponse.json({
     portfolio: {
       ...updated,
-      publicUrl: updated.published ? getPublicPortfolioUrl(updated.slug, request.url) : null,
+      publicUrl: getPublicPortfolioUrl(updated.slug, request.url),
     },
   })
 }

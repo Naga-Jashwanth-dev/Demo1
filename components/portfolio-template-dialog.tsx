@@ -2,6 +2,7 @@
 
 import { useEffect, useRef } from 'react'
 import { ArrowUp, LoaderCircle, X } from 'lucide-react'
+import { PortfolioAccentPicker } from '@/components/portfolio-accent-picker'
 import { PortfolioTemplatePicker } from '@/components/portfolio-template-picker'
 import type { PortfolioTemplateOffering } from '@/lib/portfolio-templates'
 
@@ -17,6 +18,8 @@ type PortfolioTemplateDialogProps = {
   isLoading?: boolean
   loadError?: boolean
   highlightRequired?: boolean
+  themeColor: string
+  onThemeColorChange: (color: string) => void
   error?: string
   disabled?: boolean
 }
@@ -33,6 +36,8 @@ export function PortfolioTemplateDialog({
   isLoading = false,
   loadError = false,
   highlightRequired = false,
+  themeColor,
+  onThemeColorChange,
   error = '',
   disabled = false,
 }: PortfolioTemplateDialogProps) {
@@ -97,6 +102,13 @@ export function PortfolioTemplateDialog({
           isLoading={isLoading}
           loadError={loadError}
           highlightRequired={highlightRequired}
+          accentPicker={(
+            <PortfolioAccentPicker
+              color={themeColor}
+              onChange={onThemeColorChange}
+              disabled={disabled || isLoading}
+            />
+          )}
         />
         {error && <p className="builder-template-error" role="alert">{error}</p>}
         <div className="builder-template-dialog-actions">

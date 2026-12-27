@@ -16,7 +16,6 @@ import { PortfolioTemplateDialog } from '@/components/portfolio-template-dialog'
 import { getPortfolioTemplateDefinition, type PortfolioTemplateOffering } from '@/lib/portfolio-templates'
 import {
   DEFAULT_PORTFOLIO_COLOR,
-  PORTFOLIO_COLOR_PRESETS,
   getPromptPortfolioColor,
   isValidPortfolioColor,
   resolvePortfolioThemeColor,
@@ -30,7 +29,6 @@ const ProfileSettingsPanel = dynamic(() => import('@/components/profile-settings
 import type { MembershipResponse } from '@/lib/membership-types'
 import { isSupportedPortfolioPortraitFile, portfolioPortraitMaxBytes, portfolioPortraitSourceMaxBytes, portfolioResumeMaxBytes } from '@/lib/portfolio-upload-limits'
 import { copyTextToClipboard } from '@/lib/copy-to-clipboard'
-import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
 import useSWR from 'swr'
 import {
   ArrowUp,
@@ -456,10 +454,12 @@ export function AgentWorkspace({ authBaseUrl }: { authBaseUrl?: string }) {
     if (!isSupportedPortfolioPortraitFile(portrait)) {
       return setError(`Choose a JPG, PNG, or WebP portrait up to ${portfolioPortraitSourceMaxBytes / (1024 * 1024)} MB.`)
     }
+    const finalThemeColor = resolvePortfolioThemeColor(note, themeColor, colorChosenByUser).toLowerCase()
+    if (!isValidPortfolioColor(finalThemeColor)) {
+      return setTemplateChooserError('Enter a valid 6-digit hex color, such as #b85e42.')
+    }
     setTemplateChooserOpen(false)
     setTemplateChooserError('')
-    const finalThemeColor = resolvePortfolioThemeColor(note, themeColor, colorChosenByUser).toLowerCase()
-    if (!isValidPortfolioColor(finalThemeColor)) return setError('Enter a valid 6-digit hex color, such as #b85e42.')
     setThemeColor(finalThemeColor)
     setLoading(true)
     const form = new FormData()
@@ -814,13 +814,15 @@ export function AgentWorkspace({ authBaseUrl }: { authBaseUrl?: string }) {
         ) : portfolio ? (
           <div className="agent-success-wrap">
             <div className="agent-success-icon"><Check size={21} /></div>
-            <p className="agent-eyebrow">{portfolio.published && portfolio.publicUrl ? 'PORTFOLIO PUBLISHED' : portfolio.published ? 'PORTFOLIO SAVED' : 'SAVED PRIVATELY'}</p>
-            <h1>{portfolio.published && portfolio.publicUrl ? 'Your story, ready to share.' : portfolio.published ? 'Your portfolio is saved.' : 'Your portfolio is private.'}</h1>
-            <p className="agent-success-copy">Your portfolio and extracted resume text are saved to your account. {portfolio.published && portfolio.publicUrl ? 'Anyone with the link can view your portfolio; you can make it private anytime.' : portfolio.published ? 'No public deployment URL is available in this session. Open the deployed app on its public domain to share this portfolio.' : 'Your portfolio is currently private and only you can view it.'}</p>
-            {portfolio.published && portfolio.publicUrl && <div className="agent-link-card">
+            <p className="agent-eyebrow">{portfolio.published && portfolio.publicUrl ? 'PORTFOLIO PUBLISHED' : portfolio.published ? 'PORTFOLIO SAVED' : 'PORTFOLIO SAVED · NOT PUBLISHED'}</p>
+            <h1>{portfolio.published && portfolio.publicUrl ? 'Your story, ready to share.' : portfolio.published ? 'Your portfolio is saved.' : 'Your portfolio is ready to publish.'}</h1>
+            <p className="agent-success-copy">Your portfolio and extracted resume text are saved to your account. {portfolio.published && portfolio.publicUrl ? 'Anyone with the link can view your portfolio; you can make it private anytime.' : portfolio.published ? 'No public deployment URL is available in this session. Open the deployed app on its public domain to share this portfolio.' : 'It stays private until you publish it. Publish when you are ready to share your link.'}</p>
+            {portfolio.publicUrl && <div className="agent-link-card">
               <div className="agent-link-icon"><Globe2 size={18} /></div>
-              <div className="agent-link-copy"><span>YOUR PUBLIC PORTFOLIO</span><a href={portfolio.publicUrl} target="_blank" rel="noreferrer">{portfolio.publicUrl}</a></div>
-              <button className="agent-copy-button" type="button" onClick={copyLink}>{copied ? <Check size={16} /> : <Link2 size={16} />}{copied ? 'Copied' : 'Copy link'}</button>
+              {portfolio.published
+                ? <div className="agent-link-copy"><span>YOUR PUBLIC PORTFOLIO</span><a href={portfolio.publicUrl} target="_blank" rel="noreferrer">{portfolio.publicUrl}</a></div>
+                : <div className="agent-link-copy"><span>YOUR PORTFOLIO LINK · PRIVATE UNTIL PUBLISHED</span><p className="agent-link-url">{portfolio.publicUrl}</p></div>}
+              {portfolio.published && <button className="agent-copy-button" type="button" onClick={copyLink}>{copied ? <Check size={16} /> : <Link2 size={16} />}{copied ? 'Copied' : 'Copy link'}</button>}
             </div>}
             {copyLinkError && <p className="agent-error" role="alert">{copyLinkError}</p>}
             {portfolio.published && !portfolio.publicUrl && <div className="agent-link-card" role="status">
@@ -839,7 +841,7 @@ export function AgentWorkspace({ authBaseUrl }: { authBaseUrl?: string }) {
                 <Download size={15} /> {downloadingPortfolio ? 'Preparing PowerPoint…' : 'Download editable PowerPoint'}
               </button>
               <button className="agent-visibility-action" type="button" onClick={() => void updatePortfolioVisibility(portfolio.id, !portfolio.published)} disabled={visibilityUpdatingId === portfolio.id}>
-                {visibilityUpdatingId === portfolio.id ? 'Saving…' : portfolio.published ? 'Make portfolio private' : 'Publish to anyone with the link'}
+                {visibilityUpdatingId === portfolio.id ? 'Saving…' : portfolio.published ? 'Make portfolio private' : 'Publish portfolio'}
               </button>
               <button className="agent-start-over" type="button" onClick={reset}>Create another portfolio</button>
             </div>
@@ -885,63 +887,6 @@ export function AgentWorkspace({ authBaseUrl }: { authBaseUrl?: string }) {
 
             <form className="agent-composer" onSubmit={openTemplateChooser}>
               <textarea ref={inputRef} value={note} onChange={(event) => setNote(event.target.value)} placeholder="What would you like your portfolio to highlight? (optional)" aria-label="Portfolio instructions" rows={2} disabled={loading || !candidate} />
-              <div className="agent-theme-picker">
-                <div className="agent-theme-picker-copy">
-                  <strong>Portfolio accent</strong>
-                  <span>Pick the exact color your generated portfolio uses. A color named in your prompt applies only when you have not picked one here.</span>
-                </div>
-                <div className="agent-theme-picker-controls">
-                  <ToggleGroup
-                    className="agent-theme-options"
-                    value={PORTFOLIO_COLOR_PRESETS.some((preset) => preset.color === activeThemeColor.toLowerCase()) ? [activeThemeColor.toLowerCase()] : []}
-                    onValueChange={(value) => {
-                      const selectedColor = value[0]
-                      if (selectedColor) {
-                        setThemeColor(selectedColor)
-                        setColorChosenByUser(true)
-                        setError('')
-                      }
-                    }}
-                    aria-label="Choose a portfolio color"
-                    disabled={!candidate || loading}
-                  >
-                    {PORTFOLIO_COLOR_PRESETS.map((preset) => (
-                      <ToggleGroupItem
-                        key={preset.color}
-                        className="agent-theme-swatch"
-                        value={preset.color}
-                        aria-label={`${preset.name} ${preset.color}`}
-                        title={`${preset.name} · ${preset.color}`}
-                      ><span style={{ backgroundColor: preset.color }} /></ToggleGroupItem>
-                    ))}
-                  </ToggleGroup>
-                  <label className="agent-theme-custom">
-                    <input
-                      type="color"
-                      aria-label="Choose a custom portfolio color"
-                      value={isValidPortfolioColor(activeThemeColor) ? activeThemeColor : DEFAULT_PORTFOLIO_COLOR}
-                      onChange={(event) => { setThemeColor(event.target.value); setColorChosenByUser(true); setError('') }}
-                      disabled={!candidate || loading}
-                    />
-                    <span>Custom</span>
-                  </label>
-                  <label className="agent-theme-hex">
-                    <span>HEX</span>
-                    <input
-                      type="text"
-                      aria-label="Custom hex color"
-                      value={activeThemeColor}
-                      onChange={(event) => { setThemeColor(event.target.value); setColorChosenByUser(true); setError('') }}
-                      placeholder="#b85e42"
-                      maxLength={7}
-                      pattern="^#[0-9a-fA-F]{6}$"
-                      title="Enter a 6-digit hex color, such as #b85e42."
-                      required
-                      disabled={!candidate || loading}
-                    />
-                  </label>
-                </div>
-              </div>
               {(resume || portrait) && <div className="agent-attachments">{resume && <div className="agent-file-pill"><FileText size={15} /><span>{resume.name}</span><button type="button" aria-label="Remove resume" onClick={() => { setResume(null); if (resumeRef.current) resumeRef.current.value = '' }}><X size={14} /></button></div>}{portrait && <div className="agent-file-pill"><ImagePlus size={15} /><span>{portrait.name}</span><button type="button" aria-label="Remove portrait" onClick={() => { portraitUploadRef.current?.controller.abort(); portraitUploadRef.current = null; setPortrait(null); setUploadedPortrait(null); if (portraitRef.current) portraitRef.current.value = '' }}><X size={14} /></button></div>}</div>}
               <div className="agent-composer-toolbar">
                 <div className="agent-upload-actions">
@@ -1011,11 +956,18 @@ export function AgentWorkspace({ authBaseUrl }: { authBaseUrl?: string }) {
               isLoading={isLoadingTemplates}
               loadError={Boolean(templateError)}
               highlightRequired={templateRequired}
+              themeColor={activeThemeColor}
+              onThemeColorChange={(color) => {
+                setThemeColor(color)
+                setColorChosenByUser(true)
+                setTemplateChooserError('')
+                setError('')
+              }}
               error={templateChooserError}
               disabled={loading}
             />
             {error && <p className="agent-error" role="alert">{error}</p>}
-            <div className="agent-privacy"><span><FileText size={14} /> Your original resume file is not retained</span><span><ImagePlus size={14} /> Resume up to 3 MB · portrait up to {portfolioPortraitSourceMaxBytes / (1024 * 1024)} MB, optimized for upload</span><span><Globe2 size={14} /> New portfolios are public; make them private anytime</span></div>
+            <div className="agent-privacy"><span><FileText size={14} /> Your original resume file is not retained</span><span><ImagePlus size={14} /> Resume up to 3 MB · portrait up to {portfolioPortraitSourceMaxBytes / (1024 * 1024)} MB, optimized for upload</span><span><Globe2 size={14} /> New portfolios stay private until you publish them</span></div>
             {loading && <div className="agent-processing"><LoaderCircle size={16} className="agent-spin" /> Creating your portfolio and shareable URL…</div>}
             <div className="agent-disclaimer">INFINITY CODERS AI creates candidate-owned portfolios. It doesn&apos;t rank candidates or make hiring decisions.</div>
             <LegalPolicyLinks className="agent-legal-links" />

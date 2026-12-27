@@ -710,6 +710,7 @@
 .agent-link-copy p { margin:0; color:#5b75bf; font-size:11px; line-height:1.5; }
 .agent-link-copy span,.agent-preview-label { color:#97ace3; font-size:8px; font-weight:700; letter-spacing:.11em; }
 .agent-link-copy a { overflow:hidden; color:#22367f; font-size:11px; text-overflow:ellipsis; white-space:nowrap; }
+.agent-link-copy .agent-link-url { margin:0; overflow:hidden; color:#22367f; font-size:11px; text-overflow:ellipsis; white-space:nowrap; }
 .agent-copy-button { display:flex; align-items:center; gap:6px; padding:8px 10px; color:#fafcff; border:0; border-radius:8px; background:#112055; font-size:10px; white-space:nowrap; }
 .agent-preview-card { display:flex; align-items:center; gap:17px; margin-top:14px; padding:15px; border:1px solid #ccd8ee; border-radius:12px; text-align:left; }
 .agent-preview-photo { width:64px; height:64px; flex:0 0 64px; border-radius:12px; object-fit:cover; }
@@ -905,7 +906,7 @@
   .agent-privacy { align-items:center; flex-direction:column; }
   .agent-link-card { gap:8px; padding:10px; }
   .agent-copy-button { gap:4px; padding:8px; font-size:9px; }
-  .agent-link-copy a { font-size:9px; }
+  .agent-link-copy a,.agent-link-copy .agent-link-url { font-size:9px; }
   .portfolio-site { padding:0 18px; }
   .portfolio-topbar { min-height:62px; }
   .portfolio-hero { grid-template-columns:1fr; gap:24px; padding:38px 0 34px; }
@@ -942,7 +943,7 @@
   .agent-history-card span { color:#afc1ef; }
   .agent-history-message.is-error { color:#ff8c82; }
   .agent-sidebar-note,.agent-profile-label span,.agent-account-identity span,.agent-eyebrow,.agent-link-copy span,.agent-preview-label { color:#91a6e0; }
-  .agent-profile-label strong,.agent-account-identity strong,.agent-link-copy a { color:#ebf1ff; }
+  .agent-profile-label strong,.agent-account-identity strong,.agent-link-copy a,.agent-link-copy .agent-link-url { color:#ebf1ff; }
   .agent-sidebar-bottom,.agent-topbar,.agent-chat-message,.agent-preview-card,.agent-link-card { border-color:#192b6a; }
   .agent-profile-avatar,.agent-link-icon { color:#e7eeff; background:#192b6a; }
   .agent-profile-menu-button { color:#c4d0e9; border-color:#21357d; }
@@ -4939,6 +4940,7 @@ a.agent-history-card:hover { border-color: var(--halo-hover-line); background: v
 .agent-link-copy span,
 .agent-preview-label { color: var(--halo-muted); }
 .agent-link-copy a,
+.agent-link-copy .agent-link-url,
 .agent-preview-content h2 { color: var(--halo-ink); }
 .agent-preview-content p { color: var(--halo-muted); }
 .agent-copy-button,
