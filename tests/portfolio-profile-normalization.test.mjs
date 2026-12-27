@@ -1,6 +1,10 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { finalizePortfolioProfile } from '../lib/portfolio-generation.ts'
+import {
+  deriveResumeFallbackName,
+  finalizePortfolioProfile,
+  mergePortfolioDrafts,
+} from '../lib/portfolio-generation.ts'
 
 const baseDraft = {
   name: 'Jane Doe',
@@ -53,4 +57,50 @@ test('rejects a draft with no usable name, title, or summary', () => {
     () => finalizePortfolioProfile({ ...baseDraft, summary: ' ' }),
     /does not match the expected schema/,
   )
+})
+
+test('merges the parallel identity and career drafts into one complete profile', () => {
+  const merged = mergePortfolioDrafts(
+    {
+      name: 'Jane Doe',
+      title: 'Software Engineer',
+      location: 'Pune, India',
+      summary: 'Software engineer building web applications.',
+      contactLinks: [{ label: 'Email', value: 'jane@example.com' }],
+      skills: ['React', 'Node.js'],
+      education: [{ degree: 'B.S. Computer Science', school: 'State University', dates: '2021' }],
+      certifications: [{ title: 'AWS Certified', issuer: 'Amazon', issueDate: '2023' }],
+    },
+    {
+      experience: [{ role: 'Software Engineer', company: 'Acme', dates: '2021-2024', description: 'Built web apps.' }],
+      highlights: [{ title: 'Built web apps', evidence: 'Shipped React applications at Acme.' }],
+      additionalSections: [{ title: 'Projects', entries: ['Portfolio builder'] }],
+    },
+  )
+  const profile = finalizePortfolioProfile(merged)
+  assert.equal(profile.name, 'Jane Doe')
+  assert.equal(profile.experience[0].company, 'Acme')
+  assert.equal(profile.highlights[0].title, 'Built web apps')
+  assert.equal(profile.additionalSections[0].title, 'Projects')
+  assert.equal(profile.certifications[0].title, 'AWS Certified')
+})
+
+test('fills blank name, title, and summary from resume fallbacks instead of failing the generation', () => {
+  const profile = finalizePortfolioProfile(
+    { ...baseDraft, name: ' ', title: '', summary: '' },
+    {
+      name: 'Jane Doe',
+      title: 'Software Engineer',
+      summary: 'Software engineer building web applications.',
+    },
+  )
+  assert.equal(profile.name, 'Jane Doe')
+  assert.equal(profile.title, 'Software Engineer')
+  assert.equal(profile.summary, 'Software engineer building web applications.')
+})
+
+test('derives a fallback name from the first name-like resume line', () => {
+  assert.equal(deriveResumeFallbackName('Jane Doe\nPune, India\nExperience'), 'Jane Doe')
+  assert.equal(deriveResumeFallbackName('• 12345\n  • Jane A. Doe  '), 'Jane A. Doe')
+  assert.equal(deriveResumeFallbackName('email@example.com\n+91 98765 43210'), '')
 })

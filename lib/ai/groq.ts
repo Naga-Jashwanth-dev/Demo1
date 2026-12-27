@@ -19,9 +19,9 @@ const groqTextModelIds = {
   advanced: 'openai/gpt-oss-120b',
 } as const
 
+// Llama 4 vision models were retired from Groq's API; qwen/qwen3.8-27b is its current multimodal model.
 const groqVisionModelIds = [
   'qwen/qwen3.8-27b',
-  'meta-llama/llama-4-maverick-17b-128e-instruct',
 ] as const
 
 // New Google API keys reject Gemini 2.5 models as "no longer available to new

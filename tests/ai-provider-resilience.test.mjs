@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { createConcurrencyGate, isRetryableProviderError, retryProviderOperation } from '../lib/ai/provider-resilience.ts'
+import { createConcurrencyGate, isRetryableProviderError, raceHedgedAttempts, retryProviderOperation } from '../lib/ai/provider-resilience.ts'
 
 test('identifies retryable provider errors', () => {
   assert.equal(isRetryableProviderError(Object.assign(new Error('rate limited'), { statusCode: 429 })), true)
@@ -77,4 +77,68 @@ test('concurrency gate returns null when the wait timeout expires', async () => 
   assert.equal(second, null)
   release()
   assert.deepEqual(gate.stats(), { active: 0, queued: 0, limit: 1 })
+})
+
+test('hedged race fails over to the next provider as soon as the first one rejects', async () => {
+  const started = []
+  const result = await raceHedgedAttempts(
+    ['first', 'second'],
+    async (candidate) => {
+      started.push(candidate)
+      if (candidate === 'first') throw Object.assign(new Error('rate limited'), { statusCode: 429 })
+      return 'answer'
+    },
+    { deadline: Date.now() + 5_000, attemptTimeoutMs: 1_000, hedgeDelayMs: 5_000, minAttemptMs: 100 },
+  )
+
+  assert.equal(result, 'answer')
+  assert.deepEqual(started, ['first', 'second'])
+})
+
+test('hedged race starts a parallel attempt for a slow provider and aborts the loser', async () => {
+  let loserAborted = false
+  const result = await raceHedgedAttempts(
+    ['slow', 'fast'],
+    (candidate, signal) => new Promise((resolve, reject) => {
+      if (candidate === 'slow') {
+        signal.addEventListener('abort', () => {
+          loserAborted = true
+          reject(new Error('aborted'))
+        })
+        return
+      }
+      setTimeout(() => resolve('fast answer'), 10)
+    }),
+    { deadline: Date.now() + 5_000, attemptTimeoutMs: 2_000, hedgeDelayMs: 25, minAttemptMs: 500 },
+  )
+
+  assert.equal(result, 'fast answer')
+  await new Promise((resolve) => setTimeout(resolve, 10))
+  assert.equal(loserAborted, true)
+})
+
+test('hedged race rejects once the deadline leaves no time for another attempt', async () => {
+  await assert.rejects(
+    raceHedgedAttempts(
+      ['slow'],
+      (_candidate, signal) => new Promise((_resolve, reject) => {
+        signal.addEventListener('abort', () => reject(new Error('timed out')))
+      }),
+      { deadline: Date.now() + 80, attemptTimeoutMs: 60, hedgeDelayMs: 10, minAttemptMs: 40 },
+    ),
+    /timed out/,
+  )
+})
+
+test('hedged race rejects with the last provider error when every candidate fails', async () => {
+  await assert.rejects(
+    raceHedgedAttempts(
+      ['first', 'second'],
+      async (candidate) => {
+        throw new Error(`${candidate} failed`)
+      },
+      { deadline: Date.now() + 5_000, attemptTimeoutMs: 1_000, hedgeDelayMs: 50, minAttemptMs: 100 },
+    ),
+    /second failed/,
+  )
 })

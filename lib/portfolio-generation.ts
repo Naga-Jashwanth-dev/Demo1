@@ -45,19 +45,74 @@ export const portfolioProfileDraftSchema = z.object({
   additionalSections: z.array(z.object({ title: z.string(), entries: z.array(z.string()) })),
 })
 
+// Generation runs as two smaller structured calls in parallel so a full resume
+// is written by the models at roughly half the latency of one long answer.
+export const portfolioIdentityDraftSchema = z.object({
+  name: z.string(),
+  title: z.string(),
+  location: z.string(),
+  summary: z.string(),
+  contactLinks: z.array(z.object({ label: z.string(), value: z.string() })),
+  skills: z.array(z.string()),
+  education: z.array(z.object({ degree: z.string(), school: z.string(), dates: z.string() })),
+  certifications: z.array(z.object({ title: z.string(), issuer: z.string(), issueDate: z.string() })),
+})
+
+export const portfolioCareerDraftSchema = z.object({
+  experience: z.array(z.object({ role: z.string(), company: z.string(), dates: z.string(), description: z.string() })),
+  highlights: z.array(z.object({ title: z.string(), evidence: z.string() })),
+  additionalSections: z.array(z.object({ title: z.string(), entries: z.array(z.string()) })),
+})
+
+export type PortfolioProfileDraft = z.infer<typeof portfolioProfileDraftSchema>
+export type PortfolioIdentityDraft = z.infer<typeof portfolioIdentityDraftSchema>
+export type PortfolioCareerDraft = z.infer<typeof portfolioCareerDraftSchema>
 export type PortfolioProfile = z.infer<typeof portfolioProfileSchema>
+
+export type PortfolioProfileFallbacks = {
+  name?: string
+  title?: string
+  summary?: string
+}
+
+export function mergePortfolioDrafts(identity: PortfolioIdentityDraft, career: PortfolioCareerDraft): PortfolioProfileDraft {
+  return {
+    name: identity.name,
+    title: identity.title,
+    location: identity.location,
+    summary: identity.summary,
+    contactLinks: identity.contactLinks,
+    skills: identity.skills,
+    education: identity.education,
+    certifications: identity.certifications,
+    experience: career.experience,
+    highlights: career.highlights,
+    additionalSections: career.additionalSections,
+  }
+}
+
+export function deriveResumeFallbackName(resumeText: string) {
+  for (const line of resumeText.split('\n').slice(0, 12)) {
+    const candidate = line.replace(/^[^\p{L}\p{N}]+/u, '').trim()
+    if (candidate.length > 1 && candidate.length <= 80 && /^[\p{L}][\p{L}\p{M} .'’-]*$/u.test(candidate)) return candidate
+  }
+  return ''
+}
 
 function clampText(value: string, maxLength: number) {
   const trimmed = value.trim()
   return trimmed.length <= maxLength ? trimmed : trimmed.slice(0, maxLength).trimEnd()
 }
 
-export function finalizePortfolioProfile(draft: z.infer<typeof portfolioProfileDraftSchema>): PortfolioProfile {
+export function finalizePortfolioProfile(
+  draft: z.infer<typeof portfolioProfileDraftSchema>,
+  fallbacks: PortfolioProfileFallbacks = {},
+): PortfolioProfile {
   const profile = {
-    name: clampText(draft.name, 100),
-    title: clampText(draft.title, 140),
+    name: clampText(draft.name, 100) || clampText(fallbacks.name ?? '', 100),
+    title: clampText(draft.title, 140) || clampText(fallbacks.title ?? '', 140),
     location: clampText(draft.location, 100),
-    summary: clampText(draft.summary, 900),
+    summary: clampText(draft.summary, 900) || clampText(fallbacks.summary ?? '', 900),
     contactLinks: draft.contactLinks
       .map((link) => ({ label: clampText(link.label, 100), value: clampText(link.value, 400) }))
       .filter((link) => link.label && link.value)
