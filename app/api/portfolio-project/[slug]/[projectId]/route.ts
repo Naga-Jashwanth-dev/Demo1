@@ -9,6 +9,7 @@ import {
 } from '@/lib/portfolio-project-files'
 import { isOwnedPortfolioProjectPath } from '@/lib/portfolio-project-path'
 import { isPortfolioUuid } from '@/lib/portfolio-edit'
+import { draftMediaCacheControl, findOwnedUnpublishedPortfolio } from '@/lib/portfolio-preview'
 import { getPortfolioProjectBlob } from '@/lib/profile-blob-storage'
 
 export const runtime = 'nodejs'
@@ -21,7 +22,7 @@ export async function GET(_request: Request, { params }: RouteContext) {
   if (!isPortfolioUuid(projectId)) return new NextResponse('Not found', { status: 404 })
 
   try {
-    const [portfolio] = await db
+    const [publishedPortfolio] = await db
       .select({
         id: portfolios.id,
         ownerUserId: portfolios.ownerUserId,
@@ -31,6 +32,21 @@ export async function GET(_request: Request, { params }: RouteContext) {
       .from(portfolios)
       .where(and(eq(portfolios.slug, slug), eq(portfolios.published, true)))
       .limit(1)
+
+    let portfolio: typeof publishedPortfolio | undefined = publishedPortfolio
+    let cacheControl = 'public, max-age=60, s-maxage=300, stale-while-revalidate=3600'
+    if (!portfolio) {
+      const previewPortfolio = await findOwnedUnpublishedPortfolio(slug)
+      portfolio = previewPortfolio
+        ? {
+            id: previewPortfolio.id,
+            ownerUserId: previewPortfolio.ownerUserId,
+            published: false,
+            highlights: previewPortfolio.highlights,
+          }
+        : undefined
+      cacheControl = draftMediaCacheControl
+    }
 
     if (!portfolio?.ownerUserId) return new NextResponse('Not found', { status: 404 })
 
@@ -59,7 +75,7 @@ export async function GET(_request: Request, { params }: RouteContext) {
       headers: {
         'Content-Type': 'application/octet-stream',
         'Content-Disposition': getPortfolioProjectContentDisposition(fileName),
-        'Cache-Control': 'public, max-age=60, s-maxage=300, stale-while-revalidate=3600',
+        'Cache-Control': cacheControl,
         'X-Content-Type-Options': 'nosniff',
         'Content-Security-Policy': "default-src 'none'; sandbox",
       },

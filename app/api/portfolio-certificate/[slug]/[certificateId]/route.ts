@@ -9,6 +9,7 @@ import {
   sanitizePortfolioCertificateFileName,
 } from '@/lib/portfolio-certificates'
 import { isPortfolioUuid } from '@/lib/portfolio-edit'
+import { draftMediaCacheControl, findOwnedUnpublishedPortfolio } from '@/lib/portfolio-preview'
 import { getPortfolioCertificateBlob } from '@/lib/profile-blob-storage'
 
 export const runtime = 'nodejs'
@@ -21,7 +22,7 @@ export async function GET(request: Request, { params }: RouteContext) {
   if (!isPortfolioUuid(certificateId)) return new NextResponse('Not found', { status: 404 })
 
   try {
-    const [portfolio] = await db
+    const [publishedPortfolio] = await db
       .select({
         id: portfolios.id,
         ownerUserId: portfolios.ownerUserId,
@@ -31,6 +32,21 @@ export async function GET(request: Request, { params }: RouteContext) {
       .from(portfolios)
       .where(and(eq(portfolios.slug, slug), eq(portfolios.published, true)))
       .limit(1)
+
+    let portfolio: typeof publishedPortfolio | undefined = publishedPortfolio
+    let cacheControl = 'public, max-age=60, s-maxage=300, stale-while-revalidate=3600'
+    if (!portfolio) {
+      const previewPortfolio = await findOwnedUnpublishedPortfolio(slug)
+      portfolio = previewPortfolio
+        ? {
+            id: previewPortfolio.id,
+            ownerUserId: previewPortfolio.ownerUserId,
+            published: false,
+            highlights: previewPortfolio.highlights,
+          }
+        : undefined
+      cacheControl = draftMediaCacheControl
+    }
 
     if (!portfolio?.ownerUserId) return new NextResponse('Not found', { status: 404 })
 
@@ -52,7 +68,7 @@ export async function GET(request: Request, { params }: RouteContext) {
 
     const headers = {
       ETag: result.blob.etag,
-      'Cache-Control': 'public, max-age=60, s-maxage=300, stale-while-revalidate=3600',
+      'Cache-Control': cacheControl,
       'X-Content-Type-Options': 'nosniff',
     }
     if (result.statusCode === 304) return new NextResponse(null, { status: 304, headers })

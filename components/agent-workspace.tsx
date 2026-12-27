@@ -14,6 +14,7 @@ import { ScreenWatermark } from '@/components/screen-watermark'
 import { LegalPolicyLinks } from '@/components/legal-policy-page'
 import { PortfolioTemplateDialog } from '@/components/portfolio-template-dialog'
 import { getPortfolioTemplateDefaultColor, getPortfolioTemplateDefinition, type PortfolioTemplateOffering } from '@/lib/portfolio-templates'
+import { getPortfolioPreviewPath } from '@/lib/portfolio-preview-path'
 import {
   DEFAULT_PORTFOLIO_COLOR,
   isValidPortfolioColor,
@@ -31,6 +32,7 @@ import { copyTextToClipboard } from '@/lib/copy-to-clipboard'
 import useSWR from 'swr'
 import {
   ArrowUp,
+  ArrowUpRight,
   BadgeCheck,
   Clock3,
   Check,
@@ -316,7 +318,6 @@ export function AgentWorkspace({ authBaseUrl }: { authBaseUrl?: string }) {
   const [membershipInitialTab, setMembershipInitialTab] = useState<'usage' | 'plans'>('plans')
   const [chatbotDashboardRequest, setChatbotDashboardRequest] = useState<ChatbotDashboardRequest>({ action: 'new-chat', token: 0 })
   const [activeAgent, setActiveAgent] = useState<'portfolio' | 'chatbot'>('portfolio')
-  const [portraitPreview, setPortraitPreview] = useState('')
   const inputRef = useRef<HTMLTextAreaElement>(null)
   const resumeRef = useRef<HTMLInputElement>(null)
   const portraitRef = useRef<HTMLInputElement>(null)
@@ -381,16 +382,6 @@ export function AgentWorkspace({ authBaseUrl }: { authBaseUrl?: string }) {
   useEffect(() => {
     if (candidate) setActiveAgent('portfolio')
   }, [candidate])
-
-  useEffect(() => {
-    if (!portrait) {
-      setPortraitPreview('')
-      return
-    }
-    const url = URL.createObjectURL(portrait)
-    setPortraitPreview(url)
-    return () => URL.revokeObjectURL(url)
-  }, [portrait])
 
   useEffect(() => {
     if (!loading) {
@@ -812,36 +803,52 @@ export function AgentWorkspace({ authBaseUrl }: { authBaseUrl?: string }) {
             dashboardRequest={chatbotDashboardRequest}
           />
         ) : portfolio ? (
-          <div className="agent-success-wrap">
+          <div className="agent-success-wrap agent-review-wrap">
             <div className="agent-success-icon"><Check size={21} /></div>
-            <p className="agent-eyebrow">{portfolio.published && portfolio.publicUrl ? 'PORTFOLIO PUBLISHED' : portfolio.published ? 'PORTFOLIO SAVED' : 'PORTFOLIO SAVED · NOT PUBLISHED'}</p>
-            <h1>{portfolio.published && portfolio.publicUrl ? 'Your story, ready to share.' : portfolio.published ? 'Your portfolio is saved.' : 'Your portfolio is ready to publish.'}</h1>
-            <p className="agent-success-copy">Your portfolio and extracted resume text are saved to your account. {portfolio.published && portfolio.publicUrl ? 'Anyone with the link can view your portfolio; you can make it private anytime.' : portfolio.published ? 'No public deployment URL is available in this session. Open the deployed app on its public domain to share this portfolio.' : 'It stays private until you publish it. Publish when you are ready to share your link.'}</p>
-            {portfolio.publicUrl && <div className="agent-link-card">
+            <p className="agent-eyebrow">{portfolio.published && portfolio.publicUrl ? 'PORTFOLIO PUBLISHED' : portfolio.published ? 'PORTFOLIO SAVED' : 'PORTFOLIO READY · NOT PUBLISHED'}</p>
+            <h1>{portfolio.published && portfolio.publicUrl ? 'Your story, ready to share.' : portfolio.published ? 'Your portfolio is saved.' : 'Review your portfolio before publishing.'}</h1>
+            <p className="agent-success-copy">{portfolio.published && portfolio.publicUrl
+              ? 'Anyone with the link can view your portfolio; you can make it private anytime.'
+              : portfolio.published
+                ? 'No public deployment URL is available in this session. Open the deployed app on its public domain to share this portfolio.'
+                : 'This is the portfolio generated from your resume. It stays private — only you can open this preview — until you publish it.'}</p>
+            {portfolio.publicUrl && portfolio.published && <div className="agent-link-card">
               <div className="agent-link-icon"><Globe2 size={18} /></div>
-              {portfolio.published
-                ? <div className="agent-link-copy"><span>YOUR PUBLIC PORTFOLIO</span><a href={portfolio.publicUrl} target="_blank" rel="noreferrer">{portfolio.publicUrl}</a></div>
-                : <div className="agent-link-copy"><span>YOUR PORTFOLIO LINK · PRIVATE UNTIL PUBLISHED</span><p className="agent-link-url">{portfolio.publicUrl}</p></div>}
-              {portfolio.published && <button className="agent-copy-button" type="button" onClick={copyLink}>{copied ? <Check size={16} /> : <Link2 size={16} />}{copied ? 'Copied' : 'Copy link'}</button>}
+              <div className="agent-link-copy"><span>YOUR PUBLIC PORTFOLIO</span><a href={portfolio.publicUrl} target="_blank" rel="noreferrer">{portfolio.publicUrl}</a></div>
+              <button className="agent-copy-button" type="button" onClick={copyLink}>{copied ? <Check size={16} /> : <Link2 size={16} />}{copied ? 'Copied' : 'Copy link'}</button>
             </div>}
             {copyLinkError && <p className="agent-error" role="alert">{copyLinkError}</p>}
             {portfolio.published && !portfolio.publicUrl && <div className="agent-link-card" role="status">
               <div className="agent-link-icon"><Globe2 size={18} /></div>
               <div className="agent-link-copy"><span>PUBLIC LINK UNAVAILABLE</span><p>Localhost links only work on this device. Deploy the app and open it on its HTTPS public URL to get a shareable portfolio link.</p></div>
             </div>}
-            <div className="agent-preview-card">
-              {portraitPreview && <img src={portraitPreview} alt="Your portrait" className="agent-preview-photo" />}
-              <div className="agent-preview-content"><span className="agent-preview-label">{getPortfolioTemplateDefinition(portfolio.templateSlug).name.toUpperCase()} TEMPLATE · PORTFOLIO PREVIEW</span><h2>{portfolio.name}</h2><p>{portfolio.title}{portfolio.location ? ` · ${portfolio.location}` : ''}</p><div className="agent-skill-row">{portfolio.skills.slice(0, 4).map((skill) => <span key={skill}>{skill}</span>)}</div></div>
-            </div>
+            <section className="agent-preview-stage" aria-labelledby="agent-preview-stage-title">
+              <header className="agent-preview-stage-head">
+                <div>
+                  <span className="agent-preview-label" id="agent-preview-stage-title">{getPortfolioTemplateDefinition(portfolio.templateSlug).name.toUpperCase()} TEMPLATE · GENERATED PORTFOLIO</span>
+                  <p>{portfolio.published
+                    ? 'This is your live portfolio on its public link. Open Edit profile inside the preview to update details.'
+                    : 'This is exactly what visitors will see once you publish. Open Edit profile inside the preview to fix any detail first.'}</p>
+                </div>
+                <a className="agent-preview-open" href={getPortfolioPreviewPath(portfolio.id)} target="_blank" rel="noreferrer">
+                  Open full preview <ArrowUpRight size={14} aria-hidden="true" />
+                </a>
+              </header>
+              <iframe
+                className="agent-preview-frame"
+                src={getPortfolioPreviewPath(portfolio.id)}
+                title={`Preview of ${portfolio.name}'s generated portfolio`}
+              />
+            </section>
             <div className="agent-published-note"><Globe2 size={15} /> Contact details appear on the public portfolio only when listed in your resume. The original resume file is not retained, and its extracted source text stays private.</div>
             {visibilityError && <p className="agent-error" role="alert">{visibilityError}</p>}
             {downloadError && <p className="agent-error" role="alert">{downloadError}</p>}
             <div className="agent-visibility-actions">
-              <button className="agent-visibility-action" type="button" onClick={() => void downloadPortfolioDocument()} disabled={downloadingPortfolio}>
-                <Download size={15} /> {downloadingPortfolio ? 'Preparing PowerPoint…' : 'Download editable PowerPoint'}
-              </button>
               <button className="agent-visibility-action" type="button" onClick={() => void updatePortfolioVisibility(portfolio.id, !portfolio.published)} disabled={visibilityUpdatingId === portfolio.id}>
                 {visibilityUpdatingId === portfolio.id ? 'Saving…' : portfolio.published ? 'Make portfolio private' : 'Publish portfolio'}
+              </button>
+              <button className="agent-visibility-action agent-visibility-secondary" type="button" onClick={() => void downloadPortfolioDocument()} disabled={downloadingPortfolio}>
+                <Download size={15} /> {downloadingPortfolio ? 'Preparing PowerPoint…' : 'Download editable PowerPoint'}
               </button>
               <button className="agent-start-over" type="button" onClick={reset}>Create another portfolio</button>
             </div>
@@ -873,7 +880,8 @@ export function AgentWorkspace({ authBaseUrl }: { authBaseUrl?: string }) {
                       <li key={item.id}>
                         <div><strong>{item.name}</strong><span>{item.title}{item.location ? ` · ${item.location}` : ''}</span><small>{getPortfolioTemplateDefinition(item.templateSlug).name} template · {new Intl.DateTimeFormat('en', { dateStyle: 'medium' }).format(new Date(item.createdAt))} · {item.published ? 'Public' : 'Private'}</small></div>
                         <div className="portfolio-builder-history-actions">
-                          {item.publicUrl && <a href={item.publicUrl} target="_blank" rel="noreferrer">Open</a>}
+                          <a href={getPortfolioPreviewPath(item.id)} target="_blank" rel="noreferrer">Preview</a>
+                          {item.published && item.publicUrl && <a href={item.publicUrl} target="_blank" rel="noreferrer">Open</a>}
                           <button type="button" onClick={() => void updatePortfolioVisibility(item.id, !item.published)} disabled={visibilityUpdatingId === item.id}>{visibilityUpdatingId === item.id ? 'Saving…' : item.published ? 'Make private' : 'Publish'}</button>
                         </div>
                       </li>
