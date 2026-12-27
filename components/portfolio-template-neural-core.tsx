@@ -38,6 +38,8 @@ type ProjectCard = {
   tags: string[]
   featured: boolean
   link: string | null
+  fileHref: string | null
+  fileName: string
 }
 
 type CertificationCard = {
@@ -396,7 +398,7 @@ export function PortfolioNeuralCoreTemplate({ profile }: { profile: Portfolio })
   const experience = profile.experience.filter((item) => [item.role, item.company, item.dates, item.description].some((value) => value.trim()))
   const skills = profile.skills.map((skill) => skill.trim()).filter(Boolean)
   const education = profile.education.filter((item) => [item.degree, item.school, item.dates].some((value) => value.trim()))
-  const highlights = entries.filter((item) => (!item.kind || item.kind === 'highlight') && item.evidence.trim())
+  const highlights = entries.filter((item) => (!item.kind || item.kind === 'highlight') && (item.title.trim() || item.evidence.trim() || item.filePath))
   const certifications = getPortfolioCertifications(entries)
   const resumeSections = entries.filter((item) => item.kind === 'resume-section' && item.evidence.trim()
     && !(certifications.length > 0 && isCertificationResumeSection(item)))
@@ -425,6 +427,10 @@ export function PortfolioNeuralCoreTemplate({ profile }: { profile: Portfolio })
         tags: matchSkills(`${title} ${evidence}`, skills),
         featured: index === 0,
         link: normalizePortfolioProjectLink(item.link),
+        fileHref: item.projectId && item.filePath
+          ? `/api/portfolio-project/${encodeURIComponent(profile.slug)}/${encodeURIComponent(item.projectId)}`
+          : null,
+        fileName: item.fileName?.trim() ?? '',
       })
     })
     resumeSections.forEach((section) => {
@@ -440,11 +446,13 @@ export function PortfolioNeuralCoreTemplate({ profile }: { profile: Portfolio })
           tags: matchSkills(`${parsed.title} ${parsed.evidence}`, skills),
           featured: false,
           link: normalizePortfolioProjectLink(section.links?.[lineIndex]),
+          fileHref: null,
+          fileName: '',
         })
       })
     })
     return items
-  }, [highlights, resumeSections, skills])
+  }, [highlights, resumeSections, skills, profile.slug])
 
   const projectCategories = useMemo(() => {
     const unique = Array.from(new Set(projects.map((project) => project.category)))
@@ -660,6 +668,11 @@ export function PortfolioNeuralCoreTemplate({ profile }: { profile: Portfolio })
                   {project.link && (
                     <a className="neural-cert-link neural-project-link" href={project.link} target="_blank" rel="noopener noreferrer">
                       Open project <ExternalLink size={12} aria-hidden="true" />
+                    </a>
+                  )}
+                  {project.fileHref && (
+                    <a className="neural-cert-link neural-project-link" href={project.fileHref} download>
+                      Download project files <ExternalLink size={12} aria-hidden="true" />
                     </a>
                   )}
                 </article>

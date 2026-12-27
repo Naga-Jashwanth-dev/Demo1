@@ -10,6 +10,7 @@ import { createAppAuthClient } from '@/lib/auth/client'
 import type { ChatbotDashboardRequest } from '@/components/chatbot-agent'
 import { DashboardSidebar, type DashboardOption } from '@/components/dashboard-sidebar'
 import { DashboardHome } from '@/components/dashboard-home'
+import { ScreenWatermark } from '@/components/screen-watermark'
 import { LegalPolicyLinks } from '@/components/legal-policy-page'
 import { PortfolioTemplateDialog } from '@/components/portfolio-template-dialog'
 import { getPortfolioTemplateDefinition, type PortfolioTemplateOffering } from '@/lib/portfolio-templates'
@@ -697,6 +698,7 @@ export function AgentWorkspace({ authBaseUrl }: { authBaseUrl?: string }) {
 
   return (
     <main className="agent-shell">
+      <ScreenWatermark />
       <DashboardSidebar
         isOpen={mobileMenu}
         isSignedIn={Boolean(candidate)}

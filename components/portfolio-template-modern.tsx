@@ -46,6 +46,8 @@ type ProjectCard = {
   tags: string[]
   featured: boolean
   link: string | null
+  fileHref: string | null
+  fileName: string
 }
 
 type CertificationCard = {
@@ -258,7 +260,7 @@ export function PortfolioModernTemplate({ profile }: { profile: Portfolio }) {
   const experience = profile.experience.filter((item) => [item.role, item.company, item.dates, item.description].some((value) => value.trim()))
   const skills = profile.skills.map((skill) => skill.trim()).filter(Boolean)
   const education = profile.education.filter((item) => [item.degree, item.school, item.dates].some((value) => value.trim()))
-  const highlights = entries.filter((item) => (!item.kind || item.kind === 'highlight') && item.evidence.trim())
+  const highlights = entries.filter((item) => (!item.kind || item.kind === 'highlight') && (item.title.trim() || item.evidence.trim() || item.filePath))
   const certifications = getPortfolioCertifications(entries)
   const resumeSections = entries.filter((item) => item.kind === 'resume-section' && item.evidence.trim()
     && !(certifications.length > 0 && isCertificationResumeSection(item)))
@@ -289,6 +291,10 @@ export function PortfolioModernTemplate({ profile }: { profile: Portfolio }) {
         tags: matchSkills(`${title} ${evidence}`, skills),
         featured: index === 0,
         link: normalizePortfolioProjectLink(item.link),
+        fileHref: item.projectId && item.filePath
+          ? `/api/portfolio-project/${encodeURIComponent(profile.slug)}/${encodeURIComponent(item.projectId)}`
+          : null,
+        fileName: item.fileName?.trim() ?? '',
       })
     })
     resumeSections.forEach((section) => {
@@ -304,11 +310,13 @@ export function PortfolioModernTemplate({ profile }: { profile: Portfolio }) {
           tags: matchSkills(`${parsed.title} ${parsed.evidence}`, skills),
           featured: false,
           link: normalizePortfolioProjectLink(section.links?.[lineIndex]),
+          fileHref: null,
+          fileName: '',
         })
       })
     })
     return items
-  }, [highlights, resumeSections, skills])
+  }, [highlights, resumeSections, skills, profile.slug])
 
   const projectCategories = useMemo(() => {
     const unique = Array.from(new Set(projects.map((project) => project.category)))
@@ -600,6 +608,11 @@ export function PortfolioModernTemplate({ profile }: { profile: Portfolio }) {
                         Visit project <ExternalLink size={13} aria-hidden="true" />
                       </a>
                     )}
+                    {featuredProject.fileHref && (
+                      <a className="go-project-link" href={featuredProject.fileHref} download>
+                        Download files <ExternalLink size={13} aria-hidden="true" />
+                      </a>
+                    )}
                     <button
                       type="button"
                       className="go-overview-btn"
@@ -665,11 +678,16 @@ export function PortfolioModernTemplate({ profile }: { profile: Portfolio }) {
                             {project.tags.slice(0, 5).map((tag) => <span key={tag}>{tag}</span>)}
                           </div>
                         )}
-                        {(project.link || project.evidence) && (
+                        {(project.link || project.fileHref || project.evidence) && (
                           <div className="go-project-card-actions">
                             {project.link && (
                               <a className="go-project-link" href={project.link} target="_blank" rel="noopener noreferrer">
                                 Visit project <ExternalLink size={13} aria-hidden="true" />
+                              </a>
+                            )}
+                            {project.fileHref && (
+                              <a className="go-project-link" href={project.fileHref} download>
+                                Download files <ExternalLink size={13} aria-hidden="true" />
                               </a>
                             )}
                             {project.evidence && (

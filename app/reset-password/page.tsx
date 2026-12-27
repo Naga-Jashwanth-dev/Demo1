@@ -3,6 +3,7 @@ import Image from 'next/image'
 import Link from 'next/link'
 import { ResetPasswordForm } from '@/components/reset-password-form'
 import { LegalPolicyLinks } from '@/components/legal-policy-page'
+import { ScreenWatermark } from '@/components/screen-watermark'
 
 export const metadata: Metadata = {
   title: 'Reset password | INFINITY CODERS AI',
@@ -18,6 +19,7 @@ export default async function ResetPasswordPage({ searchParams }: ResetPasswordP
 
   return (
     <main className="login-shell">
+      <ScreenWatermark />
       <header className="login-header">
         <Link className="login-brand" href="/" aria-label="INFINITY CODERS AI home">
           <Image

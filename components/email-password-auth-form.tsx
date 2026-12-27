@@ -313,10 +313,14 @@ export function EmailPasswordAuthForm({
         <label htmlFor={`${mode}-email`}>Email address</label>
         <input
           id={`${mode}-email`}
-          className="login-auth-input"
-          type="email"
+          className="login-auth-input login-auth-email-input"
+          type={audience === 'admin' ? 'text' : 'email'}
+          inputMode="email"
           name="email"
-          autoComplete="email"
+          autoComplete={audience === 'admin' ? 'username' : 'email'}
+          autoCapitalize="none"
+          autoCorrect="off"
+          spellCheck={false}
           value={email}
           onChange={(event) => setEmail(event.target.value)}
           required
