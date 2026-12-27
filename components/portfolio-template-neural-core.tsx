@@ -364,14 +364,18 @@ function NeuralCoreCanvas({ playing, accentColor, className }: { playing: boolea
       animationFrame = 0
     }
 
-    const resizeObserver = new ResizeObserver(resize)
-    resizeObserver.observe(canvas)
-    const intersectionObserver = new IntersectionObserver((entries) => {
-      isVisible = entries.some((entry) => entry.isIntersecting)
-      if (isVisible && playing && !reducedMotion) start()
-      else stop()
-    })
-    intersectionObserver.observe(canvas)
+    // Older Safari and embedded WebViews ship without these observers; fall back to a static frame.
+    const resizeObserver = typeof ResizeObserver === 'function' ? new ResizeObserver(resize) : null
+    resizeObserver?.observe(canvas)
+    const intersectionObserver = typeof IntersectionObserver === 'function'
+      ? new IntersectionObserver((entries) => {
+          isVisible = entries.some((entry) => entry.isIntersecting)
+          if (isVisible && playing && !reducedMotion) start()
+          else stop()
+        })
+      : null
+    intersectionObserver?.observe(canvas)
+    if (!resizeObserver) window.addEventListener('resize', resize)
 
     resize()
     if (shouldAnimate) start()
@@ -383,8 +387,9 @@ function NeuralCoreCanvas({ playing, accentColor, className }: { playing: boolea
 
     return () => {
       stop()
-      resizeObserver.disconnect()
-      intersectionObserver.disconnect()
+      if (!resizeObserver) window.removeEventListener('resize', resize)
+      resizeObserver?.disconnect()
+      intersectionObserver?.disconnect()
     }
   }, [accentColor, playing])
 
