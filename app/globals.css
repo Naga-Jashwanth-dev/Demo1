@@ -5097,10 +5097,10 @@ a.agent-history-card:hover { border-color: var(--halo-hover-line); background: v
   background-position: center;
   background-repeat: no-repeat;
   background-size: min(88vmin, 900px) auto;
-  opacity: 0.09;
+  opacity: 0.035;
 }
 :root.light .screen-watermark {
-  opacity: 0.13;
+  opacity: 0.05;
 }
 @media (max-width: 640px) {
   .screen-watermark { background-size: min(112vw, 640px) auto; }
