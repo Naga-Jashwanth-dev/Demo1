@@ -5078,9 +5078,6 @@ a.agent-history-card:hover { border-color: var(--halo-hover-line); background: v
 
 .portfolio-project-links { display: flex; flex-wrap: wrap; gap: 6px 16px; margin-top: 4px; }
 
-/* Admin sign-in: keep the administrator email readable while typing */
-.login-auth-email-input { -webkit-text-security: none; text-security: none; }
-
 /* Screen watermark: large low-opacity agent logo behind workspace screens */
 .agent-shell,
 .login-shell,
@@ -5097,10 +5094,10 @@ a.agent-history-card:hover { border-color: var(--halo-hover-line); background: v
   background-position: center;
   background-repeat: no-repeat;
   background-size: min(88vmin, 900px) auto;
-  opacity: 0.035;
+  opacity: 0.018;
 }
 :root.light .screen-watermark {
-  opacity: 0.05;
+  opacity: 0.03;
 }
 @media (max-width: 640px) {
   .screen-watermark { background-size: min(112vw, 640px) auto; }
