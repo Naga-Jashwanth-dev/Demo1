@@ -7,6 +7,7 @@ import { ChatbotMarkdown } from '@/components/chatbot-markdown'
 import { parsePendingActionsMarker, type PendingChatAction } from '@/lib/chat-action-approval'
 import { readAgentResponse } from '@/lib/chat-response'
 import { getDocumentGenerationFormat } from '@/lib/chat-document-intent'
+import { isImageGenerationPrompt } from '@/lib/chat-image-intent'
 import { detectSpeechLocale, getVoicesForLocale } from '@/lib/speech-language'
 import { copyTextToClipboard } from '@/lib/copy-to-clipboard'
 import { closeModalDialog, openModalDialog } from '@/lib/dialog-compat'
@@ -128,11 +129,6 @@ async function optimizeChatImage(file: File) {
   } finally {
     URL.revokeObjectURL(objectUrl)
   }
-}
-
-function isImageGenerationPrompt(value: string) {
-  return /\b(?:generate|create|make|draw|paint|illustrate|render)\b/i.test(value)
-    && /\b(?:image|picture|photo|artwork|illustration|wallpaper|poster|logo|icon|graphic)\b/i.test(value)
 }
 
 function readFileAsDataUrl(file: Blob) {
