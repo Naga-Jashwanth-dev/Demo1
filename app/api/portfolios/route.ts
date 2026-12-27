@@ -282,7 +282,7 @@ export async function POST(request: Request) {
         resumeText,
       }),
       photoPath: portraitUrl,
-      published: true,
+      published: false,
     }).returning({ id: portfolios.id, slug: portfolios.slug })
     portfolioSaved = true
 
@@ -291,8 +291,8 @@ export async function POST(request: Request) {
         await recordAgentActivity({
           userId: ownerUserId,
           eventType: 'portfolio_created',
-          summary: 'Created a portfolio from an uploaded resume.',
-          details: { portfolioId: saved.id, slug: saved.slug, published: true },
+          summary: 'Created a private portfolio from an uploaded resume.',
+          details: { portfolioId: saved.id, slug: saved.slug, published: false },
         })
       } catch (activityError) {
         console.error('Portfolio activity could not be recorded:', {
@@ -301,9 +301,10 @@ export async function POST(request: Request) {
       }
     })
 
+    // The owner sees the shareable URL right away; it only resolves for visitors after they publish.
     const publicUrl = getPublicPortfolioUrl(saved.slug, request.url)
     return NextResponse.json({
-      portfolio: { ...output, id: saved.id, themeColor, templateSlug: templateAccess.slug, slug: saved.slug, published: true, publicUrl },
+      portfolio: { ...output, id: saved.id, themeColor, templateSlug: templateAccess.slug, slug: saved.slug, published: false, publicUrl },
     }, { status: 201 })
   } catch (error) {
     if (usageReserved && !portfolioSaved && reservedUserId) {
