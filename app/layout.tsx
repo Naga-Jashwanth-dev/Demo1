@@ -38,10 +38,10 @@ export const metadata: Metadata = {
   openGraph: {
     siteName: 'Infinity Coders',
   },
-    icons: {
-    icon: '/agent-logo-circular.png',
-    shortcut: '/agent-logo-circular.png',
-    apple: '/agent-logo-circular.png',
+  icons: {
+    icon: [{ url: '/infinity-coders-tab-logo.png', type: 'image/png', sizes: '256x256' }],
+    shortcut: '/infinity-coders-tab-logo.png',
+    apple: '/infinity-coders-tab-logo.png',
   },
 }
 

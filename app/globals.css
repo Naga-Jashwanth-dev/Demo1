@@ -5168,31 +5168,3 @@ a.agent-history-card:hover { border-color: var(--halo-hover-line); background: v
   .resume-consultant-sidebar { padding: 14px 12px 18px; }
   .resume-consultant-main { padding: 14px 14px 18px; }
 }
-
-/* ==========================================================================
-   Generated portfolio review: the owner sees the real portfolio inside the
-   workspace before publishing it, and on its own draft preview route.
-   ========================================================================== */
-
-.agent-success-wrap.agent-review-wrap { width: min(1040px, calc(100% - 44px)); }
-.agent-preview-stage { margin-top: 20px; padding: 12px; border: 1px solid var(--halo-line); border-radius: 14px; background: var(--halo-surface); box-shadow: 0 1px 2px rgb(var(--halo-shadow) / 4%), 0 8px 22px rgb(var(--halo-shadow) / 5%); text-align: left; }
-.agent-preview-stage-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 14px; flex-wrap: wrap; padding: 4px 4px 12px; }
-.agent-preview-stage-head p { margin: 6px 0 0; max-width: 62ch; color: var(--halo-muted); font-size: 12px; line-height: 1.55; }
-.agent-preview-open { display: inline-flex; align-items: center; gap: 6px; flex: 0 0 auto; padding: 9px 12px; color: #fafcff; border-radius: 8px; background: var(--halo-azure-solid); font-size: 11px; font-weight: 600; text-decoration: none; white-space: nowrap; }
-.agent-preview-open:hover { background: var(--halo-azure-solid-hover); }
-.agent-preview-open:focus-visible { outline: 2px solid var(--halo-azure); outline-offset: 2px; }
-.agent-preview-frame { display: block; width: 100%; height: clamp(460px, 68vh, 860px); border: 1px solid var(--halo-line); border-radius: 10px; background: var(--halo-surface-soft); }
-.agent-visibility-secondary { color: var(--halo-ink-soft); border-color: var(--halo-line); background: transparent; }
-.agent-visibility-secondary:hover { color: var(--halo-ink); border-color: var(--halo-line-strong); }
-
-.portfolio-preview-bar { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; padding: 10px 18px; color: var(--halo-azure-deep); border-bottom: 1px solid var(--halo-sky-line); background: var(--halo-sky); }
-.portfolio-preview-bar-copy { display: inline-flex; align-items: center; gap: 8px; font-size: 12px; line-height: 1.5; }
-.portfolio-preview-bar-link { display: inline-flex; align-items: center; gap: 6px; color: var(--halo-azure-deep); font-size: 12px; font-weight: 600; text-decoration: underline; }
-.portfolio-preview-bar-link:hover { color: var(--halo-ink); }
-
-@media (max-width: 560px) {
-  .agent-success-wrap.agent-review-wrap { width: calc(100% - 24px); padding: 24px 0; }
-  .agent-preview-stage { padding: 10px; }
-  .agent-preview-frame { height: clamp(380px, 62vh, 560px); }
-  .agent-preview-open { width: 100%; justify-content: center; }
-}

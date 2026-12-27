@@ -24,13 +24,9 @@ const bypassLoadingPaths = [
   '/reset-password',
 ]
 
-// Draft portfolio previews render inside an embedded frame, so the intro loader would only delay them.
-const bypassLoadingPrefixes = ['/portfolio-preview/']
-
 export function AppLoadingGate({ children }: { children: ReactNode }) {
   const pathname = usePathname()
   const shouldBypassLoading = bypassLoadingPaths.includes(pathname)
-    || bypassLoadingPrefixes.some((prefix) => pathname.startsWith(prefix))
   const [isReady, setIsReady] = useState(false)
   const [messageIndex, setMessageIndex] = useState(0)
   const [hasLoadIssue, setHasLoadIssue] = useState(false)
