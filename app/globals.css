@@ -5076,6 +5076,36 @@ a.agent-history-card:hover { border-color: var(--halo-hover-line); background: v
 .resume-template-mini-ats b { width: 62%; background: #2f2f2f; }
 .resume-template-mini-ats i { width: 100%; background: #dcdcdc; }
 
+.portfolio-project-links { display: flex; flex-wrap: wrap; gap: 6px 16px; margin-top: 4px; }
+
+/* Admin sign-in: keep the administrator email readable while typing */
+.login-auth-email-input { -webkit-text-security: none; text-security: none; }
+
+/* Screen watermark: large low-opacity agent logo behind workspace screens */
+.agent-shell,
+.login-shell,
+.admin-shell {
+  isolation: isolate;
+}
+.screen-watermark {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  user-select: none;
+  background-image: url('/infinity-coders-watermark.png');
+  background-position: center;
+  background-repeat: no-repeat;
+  background-size: min(88vmin, 900px) auto;
+  opacity: 0.09;
+}
+:root.light .screen-watermark {
+  opacity: 0.13;
+}
+@media (max-width: 640px) {
+  .screen-watermark { background-size: min(112vw, 640px) auto; }
+}
+
 /* Resume preview: Business Consultant template */
 .resume-preview.resume-template-consultant { padding: 0; overflow: hidden; background: #ffffff; }
 .resume-preview .resume-consultant-header { padding: 22px 22px 16px; border: 0; }

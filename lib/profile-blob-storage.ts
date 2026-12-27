@@ -43,6 +43,14 @@ export async function putPortfolioCertificateBlob(pathname: string, file: Blob, 
   }
 }
 
+export async function putPortfolioProjectBlob(pathname: string, file: Blob, contentType = file.type) {
+  return putPortfolioCertificateBlob(pathname, file, contentType)
+}
+
+export async function getPortfolioProjectBlob(pathname: string, ifNoneMatch?: string | null) {
+  return getPortfolioCertificateBlob(pathname, ifNoneMatch)
+}
+
 export async function getPortfolioCertificateBlob(pathname: string, ifNoneMatch?: string | null) {
   try {
     return await get(pathname, { access: 'public', ifNoneMatch: ifNoneMatch ?? undefined })

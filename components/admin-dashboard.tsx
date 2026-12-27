@@ -10,6 +10,7 @@ import { AdminResumeManagement } from '@/components/admin-resume-management'
 import { AdminTemplateManagement } from '@/components/admin-template-management'
 import { AdminResumeTemplateManagement } from '@/components/admin-resume-template-management'
 import { AdminAppManagement } from '@/components/admin-app-management'
+import { ScreenWatermark } from '@/components/screen-watermark'
 
 type Account = {
   id: string
@@ -199,6 +200,7 @@ export function AdminDashboard({ adminName, adminEmail, adminUserId }: { adminNa
 
   return (
     <main className="admin-shell">
+      <ScreenWatermark />
       <header className="admin-topbar">
         <a className="admin-brand" href="/" aria-label="INFINITY CODERS AI workspace">INFINITY CODERS <span>AI</span></a>
         <div className="admin-topbar-account">

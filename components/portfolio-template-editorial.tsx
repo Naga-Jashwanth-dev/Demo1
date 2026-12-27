@@ -13,7 +13,7 @@ export function PortfolioEditorialTemplate({ profile }: { profile: Portfolio }) 
   const experience = profile.experience.filter((item) => [item.role, item.company, item.dates, item.description].some((value) => value.trim()))
   const skills = profile.skills.map((skill) => skill.trim()).filter(Boolean)
   const education = profile.education.filter((item) => [item.degree, item.school, item.dates].some((value) => value.trim()))
-  const highlights = entries.filter((item) => (!item.kind || item.kind === 'highlight') && item.evidence.trim())
+  const highlights = entries.filter((item) => (!item.kind || item.kind === 'highlight') && (item.title.trim() || item.evidence.trim() || item.filePath))
   const certifications = getPortfolioCertifications(entries)
   const resumeSections = entries.filter((item) => item.kind === 'resume-section' && item.evidence.trim()
     && !(certifications.length > 0 && isCertificationResumeSection(item)))
@@ -90,6 +90,9 @@ export function PortfolioEditorialTemplate({ profile }: { profile: Portfolio }) 
           <div className="portfolio-section-body portfolio-highlights">
             {highlights.map((item, index) => {
               const link = normalizePortfolioProjectLink(item.link)
+              const projectFileHref = item.projectId && item.filePath
+                ? `/api/portfolio-project/${encodeURIComponent(profile.slug)}/${encodeURIComponent(item.projectId)}`
+                : null
               return (
                 <article className="portfolio-highlight" key={`${item.title}-${index}`}>
                   <span>{String(index + 1).padStart(2, '0')}</span>
@@ -99,8 +102,13 @@ export function PortfolioEditorialTemplate({ profile }: { profile: Portfolio }) 
                         ? <a className="portfolio-project-title-link" href={link} target="_blank" rel="noopener noreferrer">{item.title || 'Additional evidence'}</a>
                         : (item.title || 'Additional evidence')}
                     </h3>
-                    <p>{item.evidence}</p>
-                    {link && <a className="portfolio-project-link" href={link} target="_blank" rel="noopener noreferrer">Open project ↗</a>}
+                    {item.evidence.trim() && <p>{item.evidence}</p>}
+                    {(link || projectFileHref) && (
+                      <div className="portfolio-project-links">
+                        {link && <a className="portfolio-project-link" href={link} target="_blank" rel="noopener noreferrer">Open project ↗</a>}
+                        {projectFileHref && <a className="portfolio-project-link" href={projectFileHref} download>Download project files ↓</a>}
+                      </div>
+                    )}
                   </div>
                 </article>
               )

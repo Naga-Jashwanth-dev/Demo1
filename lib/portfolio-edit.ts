@@ -6,6 +6,7 @@ export type PortfolioHighlight = {
   kind?: PortfolioHighlightKind
   link?: string
   links?: string[]
+  projectId?: string
   certificateId?: string
   issuer?: string
   issueDate?: string
@@ -18,7 +19,16 @@ export type PortfolioHighlight = {
 export type EditableContact = { label: string; value: string }
 export type EditableExperience = { role: string; company: string; dates: string; description: string }
 export type EditableEducation = { degree: string; school: string; dates: string }
-export type EditableHighlight = { title: string; evidence: string; link?: string }
+export type EditableHighlight = {
+  title: string
+  evidence: string
+  link?: string
+  projectId?: string
+  filePath?: string
+  fileName?: string
+  fileType?: string
+  fileSize?: number
+}
 export type EditableResumeSection = { title: string; entries: string[]; links?: string[] }
 
 export type EditableCertification = {
@@ -242,8 +252,19 @@ export function toEditablePortfolio(source: PortfolioRecord): EditablePortfolio 
     .filter((item) => item.kind === 'contact' && (item.title.trim() || item.evidence.trim()))
     .map((item) => ({ label: item.title, value: item.evidence }))
   const highlights = entries
-    .filter((item) => (!item.kind || item.kind === 'highlight') && (item.title.trim() || item.evidence.trim()))
-    .map((item) => ({ title: item.title, evidence: item.evidence, link: normalizePortfolioProjectLink(item.link) ?? '' }))
+    .filter((item) => (!item.kind || item.kind === 'highlight') && (item.title.trim() || item.evidence.trim() || item.filePath))
+    .map((item) => {
+      const hasFile = Boolean(item.filePath && item.fileName && item.fileType && typeof item.fileSize === 'number')
+      return {
+        title: item.title,
+        evidence: item.evidence,
+        link: normalizePortfolioProjectLink(item.link) ?? '',
+        projectId: isPortfolioUuid(item.projectId) ? item.projectId : createPortfolioCertificateId(),
+        ...(hasFile
+          ? { filePath: item.filePath, fileName: item.fileName, fileType: item.fileType, fileSize: item.fileSize }
+          : {}),
+      }
+    })
 
   const resumeSectionsAll = entries
     .filter((item) => item.kind === 'resume-section' && item.title.trim())
@@ -303,12 +324,27 @@ export function buildPortfolioHighlights(
   const resumeSources = existing.filter((item) => item.kind === 'resume-source')
   const next: PortfolioHighlight[] = []
 
+  const usedProjectIds = new Set<string>()
   for (const item of input.highlights) {
     const title = item.title.trim()
     const evidence = item.evidence.trim()
-    if (!title && !evidence) continue
-    const link = normalizePortfolioProjectLink(item.link)
-    next.push({ title, evidence, kind: 'highlight', ...(link ? { link } : {}) })
+    const hasFile = Boolean(item.filePath && item.fileName && item.fileType && typeof item.fileSize === 'number')
+    if (!title && !evidence && !hasFile) continue
+
+    let projectId = isPortfolioUuid(item.projectId) ? item.projectId : createPortfolioCertificateId()
+    while (usedProjectIds.has(projectId)) projectId = createPortfolioCertificateId()
+    usedProjectIds.add(projectId)
+
+    const link = hasFile ? null : normalizePortfolioProjectLink(item.link)
+    const entry: PortfolioHighlight = { title, evidence, kind: 'highlight', projectId }
+    if (link) entry.link = link
+    if (hasFile) {
+      entry.filePath = item.filePath
+      entry.fileName = item.fileName
+      entry.fileType = item.fileType
+      entry.fileSize = item.fileSize
+    }
+    next.push(entry)
   }
 
   for (const contact of input.contacts) {

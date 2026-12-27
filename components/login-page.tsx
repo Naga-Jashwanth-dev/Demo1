@@ -2,10 +2,12 @@ import Image from 'next/image'
 import Link from 'next/link'
 import { LoginAccessPanel } from '@/components/login-access-panel'
 import { LegalPolicyLinks } from '@/components/legal-policy-page'
+import { ScreenWatermark } from '@/components/screen-watermark'
 
 export function LoginPage({ authBaseUrl, initialMode = 'login', adminOnly = false, authNotice = null }: { authBaseUrl?: string; initialMode?: 'login' | 'register'; adminOnly?: boolean; authNotice?: string | null }) {
   return (
     <main className="login-shell">
+      <ScreenWatermark />
       <header className="login-header">
         <Link className="login-brand" href="/" aria-label="INFINITY CODERS AI home">
           <Image

@@ -7,6 +7,8 @@ import { portfolios } from '@/lib/db/schema'
 import { isSameOriginRequest } from '@/lib/membership-billing'
 import { isOwnedPortfolioCertificatePath } from '@/lib/portfolio-certificate-path'
 import { isPortfolioCertificateMimeType, portfolioCertificateMaxBytes, sanitizePortfolioCertificateFileName } from '@/lib/portfolio-certificates'
+import { isOwnedPortfolioProjectPath } from '@/lib/portfolio-project-path'
+import { isPortfolioProjectFileType, portfolioProjectFileMaxBytes, sanitizePortfolioProjectFileName } from '@/lib/portfolio-project-files'
 import { buildPortfolioHighlights, createPortfolioCertificateId, isPortfolioUuid, normalizePortfolioProjectLink, toEditablePortfolio, type EditableCertification } from '@/lib/portfolio-edit'
 import { getPortfolioEditAccess } from '@/lib/portfolio-edit-access'
 import { deleteProfileBlob } from '@/lib/profile-blob-storage'
@@ -32,6 +34,11 @@ const editSchema = z.object({
     title: trimmed(180),
     evidence: trimmed(1400),
     link: trimmed(500).optional(),
+    projectId: z.string().trim().max(80).optional(),
+    filePath: z.string().trim().max(500).optional(),
+    fileName: z.string().trim().max(255).optional(),
+    fileType: z.string().trim().max(120).optional(),
+    fileSize: z.number().int().positive().optional(),
   })).max(100),
   resumeSections: z.array(z.object({
     title: trimmed(100),
@@ -103,12 +110,38 @@ export async function PATCH(request: Request, { params }: RouteContext) {
     const experience = data.experience.filter((item) => item.role || item.company || item.dates || item.description)
     const education = data.education.filter((item) => item.degree || item.school || item.dates)
     const highlights = data.highlights
-      .map((item) => ({
-        title: item.title.trim(),
-        evidence: item.evidence.trim(),
-        link: normalizePortfolioProjectLink(item.link) ?? '',
-      }))
-      .filter((item) => item.title || item.evidence)
+      .map((item) => {
+        const fileType = (item.fileType ?? '').trim()
+        const filePath = (item.filePath ?? '').trim()
+        const hasFile = Boolean(
+          filePath
+          && item.fileName
+          && isPortfolioProjectFileType(fileType)
+          && typeof item.fileSize === 'number'
+          && item.fileSize > 0
+          && item.fileSize <= portfolioProjectFileMaxBytes
+          && isOwnedPortfolioProjectPath(userId, portfolio.id, filePath),
+        )
+        const projectId = isPortfolioUuid(item.projectId) ? item.projectId : createPortfolioCertificateId()
+        if (hasFile && item.fileName && typeof item.fileSize === 'number') {
+          return {
+            title: item.title.trim(),
+            evidence: item.evidence.trim(),
+            projectId,
+            filePath,
+            fileName: sanitizePortfolioProjectFileName(item.fileName),
+            fileType,
+            fileSize: item.fileSize,
+          }
+        }
+        return {
+          title: item.title.trim(),
+          evidence: item.evidence.trim(),
+          link: normalizePortfolioProjectLink(item.link) ?? '',
+          projectId,
+        }
+      })
+      .filter((item) => item.title || item.evidence || ('filePath' in item && item.filePath))
     const resumeSections = data.resumeSections
       .map((section) => {
         const pairs = section.entries
@@ -192,8 +225,18 @@ export async function PATCH(request: Request, { params }: RouteContext) {
       .map((item) => item.filePath as string)
       .filter((filePath) => !keptCertificatePaths.has(filePath) && isOwnedPortfolioCertificatePath(userId, portfolio.id, filePath))
 
-    if (removedCertificatePaths.length > 0) {
-      await Promise.allSettled(removedCertificatePaths.map((filePath) => deleteProfileBlob(filePath)))
+    const keptProjectPaths = new Set(
+      nextHighlights
+        .filter((item) => item.kind === 'highlight' && item.filePath)
+        .map((item) => item.filePath as string),
+    )
+    const removedProjectPaths = portfolio.highlights
+      .filter((item) => item.kind === 'highlight' && item.filePath)
+      .map((item) => item.filePath as string)
+      .filter((filePath) => !keptProjectPaths.has(filePath) && isOwnedPortfolioProjectPath(userId, portfolio.id, filePath))
+
+    if (removedCertificatePaths.length > 0 || removedProjectPaths.length > 0) {
+      await Promise.allSettled([...removedCertificatePaths, ...removedProjectPaths].map((filePath) => deleteProfileBlob(filePath)))
     }
 
     try {

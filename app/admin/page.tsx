@@ -3,6 +3,7 @@ import { redirect } from 'next/navigation'
 import { getCurrentAccount } from '@/lib/auth/admin'
 import { canAccessAdmin } from '@/lib/auth/admin-policy'
 import { AdminDashboard } from '@/components/admin-dashboard'
+import { ScreenWatermark } from '@/components/screen-watermark'
 
 export const dynamic = 'force-dynamic'
 
@@ -19,6 +20,7 @@ export default async function AdminPage() {
   if (!canAccessAdmin(account)) {
     return (
       <main className="admin-shell">
+        <ScreenWatermark />
         <section className="admin-access-denied" aria-labelledby="admin-denied-title">
           <span className="admin-kicker">RESTRICTED AREA</span>
           <h1 id="admin-denied-title">Administrator access required</h1>
