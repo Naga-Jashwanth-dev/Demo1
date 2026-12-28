@@ -145,12 +145,14 @@ export function ChatbotAgent({
   isAdmin,
   membership,
   onMembershipRefresh,
+  onConversationChange,
   dashboardRequest,
 }: {
   isSignedIn: boolean
   isAdmin?: boolean
   membership?: MembershipSummary | null
   onMembershipRefresh?: () => void
+  onConversationChange?: (conversationId: string | null) => void
   dashboardRequest: ChatbotDashboardRequest
 }) {
   const [messages, setMessages] = useState<ChatMessage[]>([])
@@ -409,6 +411,7 @@ export function ChatbotAgent({
         const fallbackError = generateImageRequest ? 'The image could not be generated. Please try again.' : 'The document could not be generated. Please try again.'
         if (!payload.conversationId || !payload.userMessageId || !payload.messageId || !payload.content) throw new Error(payload.error || fallbackError)
         setConversationId(payload.conversationId)
+        onConversationChange?.(payload.conversationId)
         setMessages((current) => current.map((message) => message.id === userMessage.id
           ? { ...message, id: payload.userMessageId! }
           : message.id === assistantId
@@ -419,7 +422,10 @@ export function ChatbotAgent({
         return
       }
       const savedConversationId = response.headers.get('X-Conversation-Id')
-      if (savedConversationId) setConversationId(savedConversationId)
+      if (savedConversationId) {
+        setConversationId(savedConversationId)
+        onConversationChange?.(savedConversationId)
+      }
       savedUserMessageId = response.headers.get('X-User-Message-Id')
       const storedUserMessageId = savedUserMessageId
       if (storedUserMessageId) {
@@ -550,6 +556,7 @@ export function ChatbotAgent({
       if (!response.ok || !('messages' in payload)) throw new Error('error' in payload ? payload.error : 'Conversation could not be loaded.')
       setMessages(payload.messages.map((message) => ({ id: message.id, role: message.role, content: message.content, attachmentName: message.attachmentName ?? undefined })))
       setConversationId(id)
+      onConversationChange?.(id)
       setShareUrl('')
       setShareStatus('')
       setEditingMessageId(null)
@@ -1042,6 +1049,7 @@ export function ChatbotAgent({
   function startNewChat() {
     if (isStreaming) return false
     setConversationId(null)
+    onConversationChange?.(null)
     setMessages([])
     setShareUrl('')
     setShareStatus('')

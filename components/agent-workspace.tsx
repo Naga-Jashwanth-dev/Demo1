@@ -379,6 +379,7 @@ export function AgentWorkspace({ authBaseUrl }: { authBaseUrl?: string }) {
   const [membershipCheckoutNotice, setMembershipCheckoutNotice] = useState<'success' | null>(null)
   const [membershipInitialTab, setMembershipInitialTab] = useState<'usage' | 'plans'>('plans')
   const [chatbotDashboardRequest, setChatbotDashboardRequest] = useState<ChatbotDashboardRequest>({ action: 'new-chat', token: 0 })
+  const [chatbotConversationId, setChatbotConversationId] = useState<string | null>(null)
   const [activeAgent, setActiveAgent] = useState<'portfolio' | 'chatbot'>('portfolio')
   const [portraitPreview, setPortraitPreview] = useState('')
   const inputRef = useRef<HTMLTextAreaElement>(null)
@@ -731,7 +732,9 @@ export function AgentWorkspace({ authBaseUrl }: { authBaseUrl?: string }) {
     if (option === 'new-chat' || option === 'images') {
       setDashboardPanel(null)
       setActiveAgent('chatbot')
-      setChatbotDashboardRequest((current) => ({ action: option, token: current.token + 1 }))
+      setChatbotDashboardRequest((current) => option === 'new-chat' && chatbotConversationId
+        ? { action: 'conversation', conversationId: chatbotConversationId, token: current.token + 1 }
+        : { action: option, token: current.token + 1 })
       return
     }
 
@@ -761,6 +764,7 @@ export function AgentWorkspace({ authBaseUrl }: { authBaseUrl?: string }) {
     setDashboardPanel(null)
     setMobileMenu(false)
     setActiveAgent('chatbot')
+    setChatbotConversationId(conversationId)
     setChatbotDashboardRequest((current) => ({ action: 'conversation', conversationId, token: current.token + 1 }))
   }
 
@@ -894,6 +898,7 @@ export function AgentWorkspace({ authBaseUrl }: { authBaseUrl?: string }) {
             isAdmin={isAdminAccount}
             membership={membershipData?.membership}
             onMembershipRefresh={() => void refreshMembership().catch(() => undefined)}
+            onConversationChange={setChatbotConversationId}
             dashboardRequest={chatbotDashboardRequest}
           />
         ) : portfolio ? (

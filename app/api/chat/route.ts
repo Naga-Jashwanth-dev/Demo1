@@ -14,6 +14,7 @@ import {
 } from '@/lib/ai/groq'
 import { getChatProviderOptions } from '@/lib/ai/chat-provider-options'
 import { buildChatSystemPrompt } from '@/lib/ai/chat-system-prompt'
+import { maxChatConversationCharacters, maxChatHistoryMessages, selectChatHistory } from '@/lib/ai/chat-history'
 import { shouldUseLiveSearch } from '@/lib/ai/live-search'
 import { getAiProviderGate, getAiProviderQueueTimeoutMs, isRetryableProviderError } from '@/lib/ai/provider-resilience'
 import { sleep } from '@/lib/network-resilience'
@@ -51,8 +52,6 @@ const requestSchema = z.object({
   }).strict(),
   think: z.boolean().optional().default(false),
 }).strict()
-
-const maxConversationCharacters = 20_000
 
 export async function GET() {
   const current = await getCurrentAccount()
@@ -189,7 +188,7 @@ export async function POST(request: Request) {
           .from(chatMessages)
           .where(and(eq(chatMessages.conversationId, ownedConversationId), eq(chatMessages.userId, current.account.id)))
           .orderBy(desc(chatMessages.createdAt))
-          .limit(10)
+          .limit(maxChatHistoryMessages)
           .then((rows) => rows.reverse())
 
   let conversationId = parsed.data.conversationId ?? null
@@ -229,8 +228,9 @@ export async function POST(request: Request) {
   const newMessageContent = extractedAttachmentText
     ? `${userMessage.content}\n\n[Attached file: ${userMessage.attachmentName || 'attachment'}]\n${extractedAttachmentText}`
     : userMessage.content || (hasImage ? 'Please analyze the attached image.' : '')
+  const selectedPriorMessages = selectChatHistory(priorMessages, newMessageContent.length)
   const modelMessages = [
-    ...priorMessages.slice(-10).map((message) => ({ role: message.role as 'user' | 'assistant', content: message.content })),
+    ...selectedPriorMessages.map((message) => ({ role: message.role as 'user' | 'assistant', content: message.content })),
     {
       role: 'user' as const,
       content: hasImage
@@ -242,7 +242,7 @@ export async function POST(request: Request) {
     },
   ]
   const totalCharacters = modelMessages.reduce((total, message) => total + (typeof message.content === 'string' ? message.content.length : newMessageContent.length), 0)
-  if (totalCharacters > maxConversationCharacters) {
+  if (totalCharacters > maxChatConversationCharacters) {
     return NextResponse.json({ error: 'Keep each conversation under 20,000 characters.' }, { status: 400 })
   }
 
@@ -446,7 +446,7 @@ export async function POST(request: Request) {
           try {
           const responseLanguageInstruction = getChatResponseLanguageInstruction(
             userMessage.content,
-            priorMessages.filter((message) => message.role === 'user').map((message) => message.content),
+            selectedPriorMessages.filter((message) => message.role === 'user').map((message) => message.content),
           )
           const modelTools = {
             ...(chatTools ?? {}),
