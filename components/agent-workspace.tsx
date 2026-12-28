@@ -650,6 +650,18 @@ export function AgentWorkspace({ authBaseUrl }: { authBaseUrl?: string }) {
       const result = await auth.signOut()
       if (result.error) throw new Error(result.error.message)
       await updateSession(null, { revalidate: false })
+      const homeView: WorkspaceHistoryEntry = { selectedDashboardOption: 'home', dashboardPanel: null, activeAgent: 'portfolio' }
+      window.history.replaceState({
+        ...(window.history.state && typeof window.history.state === 'object' ? window.history.state : {}),
+        [workspaceHistoryKey]: homeView,
+      }, '')
+      setSelectedDashboardOption('home')
+      setDashboardPanel(null)
+      setActiveAgent('portfolio')
+      setMobileMenu(false)
+      setResumeToOpenId(null)
+      setShowPortfolioHistory(false)
+      reset()
     } catch (caught) {
       setSignOutError(caught instanceof Error ? caught.message : 'Unable to sign out. Please try again.')
     } finally {
