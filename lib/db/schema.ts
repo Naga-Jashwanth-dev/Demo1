@@ -123,6 +123,7 @@ export const agentActivity = pgTable('agent_activity', {
 export const portfolios = pgTable('candidate_portfolios', {
   id: uuid('id').defaultRandom().primaryKey(),
   ownerUserId: uuid('owner_user_id'),
+  requestId: text('request_id'),
   slug: text('slug').notNull().unique(),
   name: text('name').notNull(),
   title: text('title').notNull(),

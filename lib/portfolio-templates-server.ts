@@ -18,6 +18,10 @@ const schemaState = globalThis as typeof globalThis & { portfolioTemplateSchemaR
 
 async function applyPortfolioTemplateSchema() {
   await pool.query(`ALTER TABLE candidate_portfolios ADD COLUMN IF NOT EXISTS template_slug text NOT NULL DEFAULT 'editorial'`)
+  // Retried portfolio requests carry the same client request id so a network
+  // drop never creates a second portfolio for the same submission.
+  await pool.query(`ALTER TABLE candidate_portfolios ADD COLUMN IF NOT EXISTS request_id text`)
+  await pool.query(`CREATE UNIQUE INDEX IF NOT EXISTS candidate_portfolios_request_idx ON candidate_portfolios (owner_user_id, request_id) WHERE request_id IS NOT NULL`)
   await pool.query(`CREATE TABLE IF NOT EXISTS portfolio_templates (
     slug text PRIMARY KEY,
     name text NOT NULL UNIQUE,

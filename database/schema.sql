@@ -103,6 +103,8 @@ CREATE TABLE IF NOT EXISTS candidate_portfolios (
 );
 
 ALTER TABLE public.candidate_portfolios ADD COLUMN IF NOT EXISTS template_slug text NOT NULL DEFAULT 'editorial';
+ALTER TABLE public.candidate_portfolios ADD COLUMN IF NOT EXISTS request_id text;
+CREATE UNIQUE INDEX IF NOT EXISTS candidate_portfolios_request_idx ON public.candidate_portfolios (owner_user_id, request_id) WHERE request_id IS NOT NULL;
 
 CREATE INDEX IF NOT EXISTS candidate_portfolios_owner_created_idx
   ON candidate_portfolios (owner_user_id, created_at);
