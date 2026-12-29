@@ -7,9 +7,10 @@ import { ResumeBuilder } from '@/components/resume-builder'
 import { AdministratorsPanel } from '@/components/administrators-panel'
 import { HackfinityPanel } from '@/components/hackfinity-panel'
 import { AppBuilderPanel } from '@/components/app-builder-panel'
+import { FeedbackPanel } from '@/components/feedback-panel'
 import type { MembershipSummary } from '@/lib/membership-types'
 
-type DashboardPanelOption = 'scheduled' | 'library' | 'plugins' | 'resume-builder' | 'app-builder' | 'about' | 'hackfinity' | 'administrators'
+type DashboardPanelOption = 'scheduled' | 'library' | 'plugins' | 'resume-builder' | 'app-builder' | 'about' | 'hackfinity' | 'administrators' | 'feedback'
 
 export function DashboardOptionPanel({
   option,
@@ -17,6 +18,8 @@ export function DashboardOptionPanel({
   isAdmin,
   membership,
   resumeId,
+  userName,
+  userEmail,
   onOpenResume,
   onOpenResumeBuilder,
   onOpenPortfolioBuilder,
@@ -27,11 +30,14 @@ export function DashboardOptionPanel({
   resumeId?: string | null
   isAdmin?: boolean
   membership?: MembershipSummary | null
+  userName?: string
+  userEmail?: string
   onOpenResume?: (resumeId: string) => void
   onOpenResumeBuilder?: () => void
   onOpenPortfolioBuilder?: () => void
   onOpenChat?: () => void
 }) {
+  if (option === 'feedback') return <FeedbackPanel initialName={userName} initialEmail={userEmail} />
   if (option === 'hackfinity') return <HackfinityPanel />
   if (option === 'administrators') return <AdministratorsPanel />
   if (option === 'about') return <AboutPanel />
