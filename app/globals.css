@@ -1491,6 +1491,21 @@
 .admin-app-deployment.is-muted,.admin-app-deployment-id { color:var(--admin-muted); }
 .admin-apps-card .admin-status-message { margin-bottom:0; }
 .admin-apps-card .admin-empty-state { padding:25px 20px; }
+.admin-feedback-row { padding:15px 22px; border-bottom:1px solid var(--admin-line); }
+.admin-feedback-row:last-child { border-bottom:0; }
+.admin-feedback-top { display:flex; flex-wrap:wrap; align-items:center; gap:9px; }
+.admin-feedback-category { padding:3px 8px; border-radius:999px; background:var(--admin-accent-soft); color:var(--admin-accent); font-size:9px; font-weight:700; letter-spacing:.04em; text-transform:uppercase; }
+.admin-feedback-rating { display:inline-flex; align-items:center; gap:2px; color:var(--admin-accent); }
+.admin-feedback-rating svg { width:11px; height:11px; }
+.admin-feedback-time { margin-left:auto; color:var(--admin-muted); font-size:9px; }
+.admin-feedback-message { margin:9px 0 0; color:var(--admin-ink); font-size:11px; line-height:1.6; white-space:pre-wrap; overflow-wrap:anywhere; }
+.admin-feedback-meta { display:flex; flex-wrap:wrap; align-items:center; gap:10px 14px; margin-top:10px; color:var(--admin-muted); font-size:9px; }
+.admin-feedback-meta a { display:inline-flex; align-items:center; gap:5px; color:var(--admin-accent); text-decoration:none; }
+.admin-feedback-meta a:hover { text-decoration:underline; }
+.admin-feedback-meta svg { width:11px; height:11px; }
+.admin-feedback-delivery { padding:2px 7px; border:1px solid var(--admin-line); border-radius:999px; }
+.admin-feedback-delivery.is-sent { color:var(--admin-accent); border-color:var(--admin-accent); }
+.admin-feedback-delivery.is-failed { color:#a33e3e; border-color:#e3b4b4; }
 .admin-stat-grid { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:14px; margin-bottom:19px; }
 .admin-stat-card { display:grid; grid-template-columns:35px 1fr; align-items:center; column-gap:12px; padding:17px; border:1px solid var(--admin-line); border-radius:12px; background:var(--admin-surface); }
 .admin-stat-icon { display:grid; grid-row:span 3; place-items:center; width:35px; height:35px; color:var(--admin-accent); border-radius:10px; background:var(--admin-accent-soft); }
