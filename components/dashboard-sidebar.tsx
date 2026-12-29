@@ -1,12 +1,12 @@
 'use client'
 
 import Image from 'next/image'
-import { BadgeCheck, Clock3, House, Info, Library, Pin, Rocket, Settings, ShieldCheck, Trash2, X } from 'lucide-react'
+import { BadgeCheck, Clock3, House, Info, Library, MessageSquareHeart, Pin, Rocket, Settings, ShieldCheck, Trash2, X } from 'lucide-react'
 import { useState } from 'react'
 import useSWR from 'swr'
 import type { MembershipSummary } from '@/lib/membership-types'
 
-export type DashboardOption = 'home' | 'new-chat' | 'images' | 'scheduled' | 'library' | 'plugins' | 'explore' | 'resume-builder' | 'portfolio' | 'app-builder' | 'membership' | 'hackfinity' | 'administrators' | 'about' | 'profile-settings'
+export type DashboardOption = 'home' | 'new-chat' | 'images' | 'scheduled' | 'library' | 'plugins' | 'explore' | 'resume-builder' | 'portfolio' | 'app-builder' | 'membership' | 'hackfinity' | 'administrators' | 'about' | 'feedback' | 'profile-settings'
 
 type PinnedConversation = { id: string; title: string; isPinned: boolean }
 type ChatHistoryResponse = { conversations: PinnedConversation[] }
@@ -24,7 +24,8 @@ const navigationOptions = [
   { id: 'library', label: 'Library', icon: Library },
   { id: 'hackfinity', label: 'Hackfinity', icon: Rocket },
   { id: 'administrators', label: 'Administrators', icon: ShieldCheck },
-  { id: 'about', label: 'About INFINITY CODERS AI', icon: Info }
+  { id: 'about', label: 'About INFINITY CODERS AI', icon: Info },
+  { id: 'feedback', label: 'Feedback & FAQ', icon: MessageSquareHeart }
 ] as const
 
 export function DashboardSidebar({

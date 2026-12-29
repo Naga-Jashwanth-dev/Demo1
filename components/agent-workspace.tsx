@@ -45,6 +45,7 @@ import {
   LoaderCircle,
   LogIn,
   LogOut,
+  MessageSquareHeart,
   PanelLeft,
   Plus,
   ShieldCheck,
@@ -68,7 +69,7 @@ type PortfolioTemplatesResponse = { templates: PortfolioTemplateOffering[]; sign
 type AccountProfileResponse = { profile: { name: string | null; email: string; role: string; createdAt: string; phoneNumber: string | null; gender: 'male' | 'female' | null; profileImageUrl: string | null; isAdmin: boolean } }
 type WorkspaceHistoryEntry = {
   selectedDashboardOption: DashboardOption
-  dashboardPanel: 'scheduled' | 'library' | 'plugins' | 'resume-builder' | 'app-builder' | 'membership' | 'about' | 'hackfinity' | 'administrators' | 'profile-settings' | null
+  dashboardPanel: 'scheduled' | 'library' | 'plugins' | 'resume-builder' | 'app-builder' | 'membership' | 'about' | 'hackfinity' | 'administrators' | 'feedback' | 'profile-settings' | null
   activeAgent: 'portfolio' | 'chatbot'
 }
 
@@ -374,7 +375,7 @@ export function AgentWorkspace({ authBaseUrl }: { authBaseUrl?: string }) {
   const [copyLinkError, setCopyLinkError] = useState('')
   const [mobileMenu, setMobileMenu] = useState(false)
   const [selectedDashboardOption, setSelectedDashboardOption] = useState<DashboardOption>('home')
-  const [dashboardPanel, setDashboardPanel] = useState<'scheduled' | 'library' | 'plugins' | 'resume-builder' | 'app-builder' | 'membership' | 'about' | 'hackfinity' | 'administrators' | 'profile-settings' | null>(null)
+  const [dashboardPanel, setDashboardPanel] = useState<'scheduled' | 'library' | 'plugins' | 'resume-builder' | 'app-builder' | 'membership' | 'about' | 'hackfinity' | 'administrators' | 'feedback' | 'profile-settings' | null>(null)
   const [resumeToOpenId, setResumeToOpenId] = useState<string | null>(null)
   const [membershipCheckoutNotice, setMembershipCheckoutNotice] = useState<'success' | null>(null)
   const [membershipInitialTab, setMembershipInitialTab] = useState<'usage' | 'plans'>('plans')
@@ -710,7 +711,7 @@ export function AgentWorkspace({ authBaseUrl }: { authBaseUrl?: string }) {
         ? { selectedDashboardOption: option, dashboardPanel: null, activeAgent: 'chatbot' }
       : option === 'membership'
         ? { selectedDashboardOption: option, dashboardPanel: 'membership', activeAgent: 'portfolio' }
-        : option === 'about' || option === 'hackfinity' || option === 'administrators'
+        : option === 'about' || option === 'hackfinity' || option === 'administrators' || option === 'feedback'
           ? { selectedDashboardOption: option, dashboardPanel: option, activeAgent: 'portfolio' }
           : option === 'profile-settings'
             ? { selectedDashboardOption: option, dashboardPanel: 'profile-settings', activeAgent: 'portfolio' }
@@ -747,7 +748,7 @@ export function AgentWorkspace({ authBaseUrl }: { authBaseUrl?: string }) {
       return
     }
 
-    if (option === 'scheduled' || option === 'library' || option === 'plugins' || option === 'resume-builder' || option === 'app-builder' || option === 'about' || option === 'hackfinity' || option === 'administrators' || option === 'profile-settings') {
+    if (option === 'scheduled' || option === 'library' || option === 'plugins' || option === 'resume-builder' || option === 'app-builder' || option === 'about' || option === 'hackfinity' || option === 'administrators' || option === 'feedback' || option === 'profile-settings') {
       setDashboardPanel(option)
       setActiveAgent('portfolio')
       return
@@ -826,6 +827,16 @@ export function AgentWorkspace({ authBaseUrl }: { authBaseUrl?: string }) {
           </div>
           <div className="agent-topbar-right"><span className="agent-status-dot" /> <span>AI workspace</span></div>
           <div className="agent-topbar-account-actions">
+            <button
+              className="agent-feedback-shortcut"
+              type="button"
+              onClick={() => selectDashboardOption('feedback')}
+              aria-label="Open feedback form and FAQs"
+              title="Feedback & FAQ"
+            >
+              <MessageSquareHeart aria-hidden="true" size={14} />
+              <span>Feedback</span>
+            </button>
             {candidate && accountProfileData?.profile.isAdmin === false && (
               <button className="agent-membership-shortcut" type="button" onClick={() => selectDashboardOption('membership', 'plans')} aria-label={`View ${membershipData?.membership?.plan.displayName ?? 'Free'} membership plan`} title={`${membershipData?.membership?.plan.displayName ?? 'Free'} membership`}>
                 <BadgeCheck aria-hidden="true" /><span>{membershipData?.membership?.plan.displayName ?? 'Free'}</span>
@@ -879,6 +890,8 @@ export function AgentWorkspace({ authBaseUrl }: { authBaseUrl?: string }) {
             isAdmin={isAdminAccount}
             resumeId={resumeToOpenId}
             membership={membershipData?.membership}
+            userName={candidate ? candidateName : ''}
+            userEmail={candidate?.email || ''}
             onOpenResume={(resumeId) => {
               setResumeToOpenId(resumeId)
               selectDashboardOption('resume-builder')

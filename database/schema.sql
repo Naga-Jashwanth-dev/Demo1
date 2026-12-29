@@ -263,3 +263,20 @@ SET monthly_app_limit = CASE code WHEN 'FREE' THEN 1 WHEN 'GO' THEN 3 WHEN 'PRO'
 WHERE code IN ('FREE', 'GO', 'PRO', 'PREMIUM')
   AND monthly_app_limit = 0
   AND allow_app_builder = false;
+
+-- Dashboard feedback submitted from the Feedback & FAQ panel.
+CREATE TABLE IF NOT EXISTS public.feedback (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  user_id uuid,
+  name text,
+  email text,
+  category text NOT NULL,
+  rating integer,
+  message text NOT NULL,
+  page text,
+  delivery_status text NOT NULL DEFAULT 'pending',
+  provider_email_id text,
+  created_at timestamptz NOT NULL DEFAULT now()
+);
+
+CREATE INDEX IF NOT EXISTS feedback_created_at_idx ON public.feedback (created_at DESC);

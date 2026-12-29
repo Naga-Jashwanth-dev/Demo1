@@ -7,6 +7,7 @@ import {
   FileText,
   Image as ImageIcon,
   Library,
+  MessageSquareHeart,
   MessageSquareText,
   Info,
   Rocket,
@@ -34,6 +35,7 @@ const homeOptions: Array<{
   { id: 'hackfinity', title: 'Hackfinity', description: `Hackathons, events, and problem statements at ${HACKFINITY_SITE_HOST}.`, icon: Rocket },
   { id: 'about', title: 'About INFINITY CODERS AI', description: 'Learn about your workspace and its features.', icon: Info },
   { id: 'administrators', title: 'Administrators', description: 'Contact the workspace administrators for account help.', icon: ShieldCheck },
+  { id: 'feedback', title: 'Feedback & FAQ', description: 'Share feedback with the team and find quick answers.', icon: MessageSquareHeart },
 ]
 
 export function DashboardHome({
