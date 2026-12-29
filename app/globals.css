@@ -5292,15 +5292,10 @@ html[data-save-data="true"] .screen-watermark { display: none; }
 .feedback-faq-chevron { flex: 0 0 auto; color: var(--halo-muted); transition: transform .18s ease; }
 .feedback-faq-item[open] .feedback-faq-chevron { transform: rotate(180deg); }
 .feedback-faq-item p { margin: 0; padding: 0 15px 14px; color: var(--halo-muted); font-size: 12.5px; line-height: 1.65; }
-.agent-feedback-shortcut { display: inline-flex; flex: 0 0 auto; align-items: center; gap: 6px; min-height: 31px; padding: 0 10px; color: var(--halo-ink-soft); border: 1px solid var(--halo-control-line); border-radius: 999px; background: transparent; font: inherit; font-size: 10px; font-weight: 650; cursor: pointer; transition: border-color .16s ease, background-color .16s ease, color .16s ease; }
-.agent-feedback-shortcut svg { width: 14px; height: 14px; color: var(--halo-azure); }
-.agent-feedback-shortcut:hover { color: var(--halo-ink); border-color: var(--halo-hover-line); background: var(--halo-hover-bg); }
-.agent-feedback-shortcut:focus-visible { outline: 2px solid var(--halo-azure); outline-offset: 2px; }
 @media (max-width: 760px) {
   .feedback-form-grid { grid-template-columns: 1fr; }
   .feedback-submit-button,
-  .feedback-secondary-button,
-  .agent-feedback-shortcut { min-height: 44px; }
+  .feedback-secondary-button { min-height: 44px; }
   .feedback-star { width: 44px; height: 44px; }
   .feedback-faq-item summary { min-height: 44px; }
 }
@@ -5309,6 +5304,4 @@ html[data-save-data="true"] .screen-watermark { display: none; }
   .feedback-hero,
   .feedback-card { padding: 18px; }
   .feedback-category-grid { grid-template-columns: 1fr; }
-  .agent-feedback-shortcut { padding: 0 9px; }
-  .agent-feedback-shortcut span { display: none; }
 }
