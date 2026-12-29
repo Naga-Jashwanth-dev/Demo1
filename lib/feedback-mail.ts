@@ -48,6 +48,15 @@ async function postToResend(apiKey: string, from: string, payload: Record<string
   }
 }
 
+// Resend only allows the shared `onboarding@resend.dev` sender to reach the account owner's
+// own address until a sending domain is verified. Its error names that address, so we can
+// still deliver the notification instead of losing it while DNS records are pending.
+function testModeRecipientFrom(message: string) {
+  const match = message.match(/only send testing emails to your own email address \(([^)]+)\)/i)
+  const address = match?.[1]?.replace(/^mailto:/i, '').trim()
+  return address && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(address) ? address : null
+}
+
 export async function sendFeedbackEmail(input: FeedbackEmailInput): Promise<{ id: string | null }> {
   const apiKey = process.env.RESEND_API_KEY?.trim()
   if (!apiKey) throw new FeedbackEmailError('Email delivery is not configured.')
@@ -70,11 +79,16 @@ export async function sendFeedbackEmail(input: FeedbackEmailInput): Promise<{ id
     (primary.status === 403 || primary.status === 422 || primary.status === 400) &&
     /domain|verify|from/i.test(primary.message)
 
-  if (canRetryWithFallback) {
-    const fallback = await postToResend(apiKey, FALLBACK_FROM_ADDRESS, payload)
-    if (fallback.ok) return { id: fallback.id }
-    throw new FeedbackEmailError(fallback.message)
+  if (!canRetryWithFallback) throw new FeedbackEmailError(primary.message)
+
+  const fallback = await postToResend(apiKey, FALLBACK_FROM_ADDRESS, payload)
+  if (fallback.ok) return { id: fallback.id }
+
+  const ownerRecipient = testModeRecipientFrom(fallback.message)
+  if (ownerRecipient && ownerRecipient.toLowerCase() !== FEEDBACK_INBOX_EMAIL.toLowerCase()) {
+    const ownerDelivery = await postToResend(apiKey, FALLBACK_FROM_ADDRESS, { ...payload, to: [ownerRecipient] })
+    if (ownerDelivery.ok) return { id: ownerDelivery.id }
   }
 
-  throw new FeedbackEmailError(primary.message)
+  throw new FeedbackEmailError(fallback.message)
 }

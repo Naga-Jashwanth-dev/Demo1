@@ -22,6 +22,7 @@ export function FeedbackPanel({ initialName = '', initialEmail = '' }: { initial
   const [message, setMessage] = useState('')
   const [website, setWebsite] = useState('')
   const [status, setStatus] = useState<'idle' | 'sending' | 'sent'>('idle')
+  const [emailDelivered, setEmailDelivered] = useState(true)
   const [error, setError] = useState('')
 
   const messageLength = message.trim().length
@@ -53,10 +54,11 @@ export function FeedbackPanel({ initialName = '', initialEmail = '' }: { initial
           website,
         }),
       })
-      const payload = (await response.json().catch(() => null)) as { ok?: boolean; error?: string } | null
+      const payload = (await response.json().catch(() => null)) as { ok?: boolean; error?: string; emailDelivered?: boolean } | null
       if (!response.ok || !payload?.ok) {
         throw new Error(payload?.error || 'We could not send your feedback right now. Please try again.')
       }
+      setEmailDelivered(payload.emailDelivered !== false)
       setStatus('sent')
     } catch (caught) {
       setStatus('idle')
@@ -88,10 +90,16 @@ export function FeedbackPanel({ initialName = '', initialEmail = '' }: { initial
         {status === 'sent' ? (
           <div className="feedback-success" role="status">
             <span className="feedback-success-icon"><Check aria-hidden="true" size={22} strokeWidth={2.2} /></span>
-            <h2 id="feedback-form-title">Thank you — your feedback is on its way.</h2>
+            <h2 id="feedback-form-title">
+              {emailDelivered ? 'Thank you — your feedback is on its way.' : 'Thank you — your feedback has been saved.'}
+            </h2>
             <p>
-              We sent your message to <strong>{ADMIN_EMAIL}</strong>. If you included a reply email, the team will answer you
-              there. For urgent account issues, you can also contact an administrator from the Administrators section.
+              {emailDelivered ? (
+                <>We sent your message to the Infinity Coders AI administrators. If you included a reply email, the team will answer you there.</>
+              ) : (
+                <>Your message was recorded for the Infinity Coders AI team to review. If you included a reply email, the team will answer you there.</>
+              )}{' '}
+              For urgent account issues, you can also contact an administrator from the Administrators section.
             </p>
             <button className="feedback-secondary-button" type="button" onClick={sendAnother}>
               Send another response
