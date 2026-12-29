@@ -45,7 +45,6 @@ import {
   LoaderCircle,
   LogIn,
   LogOut,
-  MessageSquareHeart,
   PanelLeft,
   Plus,
   ShieldCheck,
@@ -827,16 +826,6 @@ export function AgentWorkspace({ authBaseUrl }: { authBaseUrl?: string }) {
           </div>
           <div className="agent-topbar-right"><span className="agent-status-dot" /> <span>AI workspace</span></div>
           <div className="agent-topbar-account-actions">
-            <button
-              className="agent-feedback-shortcut"
-              type="button"
-              onClick={() => selectDashboardOption('feedback')}
-              aria-label="Open feedback form and FAQs"
-              title="Feedback & FAQ"
-            >
-              <MessageSquareHeart aria-hidden="true" size={14} />
-              <span>Feedback</span>
-            </button>
             {candidate && accountProfileData?.profile.isAdmin === false && (
               <button className="agent-membership-shortcut" type="button" onClick={() => selectDashboardOption('membership', 'plans')} aria-label={`View ${membershipData?.membership?.plan.displayName ?? 'Free'} membership plan`} title={`${membershipData?.membership?.plan.displayName ?? 'Free'} membership`}>
                 <BadgeCheck aria-hidden="true" /><span>{membershipData?.membership?.plan.displayName ?? 'Free'}</span>
