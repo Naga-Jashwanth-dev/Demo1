@@ -145,21 +145,18 @@ export async function POST(request: Request) {
       submittedAt,
     })
     if (feedbackId) await recordDelivery(feedbackId, 'sent', sent.id)
+    return NextResponse.json({ ok: true, emailDelivered: true })
   } catch (error) {
     console.error('[feedback] Email delivery failed:', error instanceof Error ? error.message : 'unknown error')
     if (feedbackId) await recordDelivery(feedbackId, 'failed', null)
-    const reason = error instanceof Error ? error.message : ''
-    const needsDomainVerification = /verify a domain|testing emails|verify.*domain|domain.*verif/i.test(reason)
+
+    // The saved submission is the source of truth for admins, so a notification failure
+    // should not reject feedback that was already recorded.
+    if (feedbackId) return NextResponse.json({ ok: true, emailDelivered: false })
+
     return NextResponse.json(
-      {
-        ok: false,
-        error: needsDomainVerification
-          ? 'Feedback email delivery is not active yet: the sending domain still needs to be verified in Resend. Please try again once the domain shows Verified.'
-          : 'We could not send your feedback right now. Please try again in a moment.',
-      },
+      { ok: false, error: 'We could not submit your feedback right now. Please try again in a moment.' },
       { status: 502 },
     )
   }
-
-  return NextResponse.json({ ok: true })
 }
